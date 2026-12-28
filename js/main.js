@@ -35,7 +35,8 @@ try {
 } catch { /* first visit or storage blocked */ }
 for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
 save.bench ??= Object.keys(MOKI).slice(0, BENCH_MAX);
-if (!save.bench.includes(save.active)) save.bench = [save.active, ...save.bench].slice(0, BENCH_MAX);
+if (!save.bench.slice(0, BENCH_MAX).includes(save.active)) save.bench = [save.active, ...save.bench.filter(id => id !== save.active)];
+save.bench.length = Math.min(save.bench.length, BENCH_MAX);
 // Only setups the player has changed are saved, so new suggested attacks reach every device.
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) })); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx });
@@ -66,9 +67,9 @@ function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = sav
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
-const bench = () => `<div class="bench" role="group" aria-label="${t('Bench')}">${save.bench.map(id => [id, MOKI[id]]).map(([id, c]) =>
-  `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}</div>`;
-function wireBench() { page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`)?.focus({ preventScroll: true }); }; }); }
+const bench = () => `<div class="benchtop"><h2>${t('Bench')}</h2><b class="num">${t('{0} of {1}', save.bench.length, BENCH_MAX)}</b><button class="btn" data-tolib>${t('Change in the Library')}</button></div><div class="bench" role="group" aria-label="${t('Bench')}">${save.bench.map(id => [id, MOKI[id]]).map(([id, c]) =>
+  `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}${`<button class="free" data-tolib>${t('Add a Mok')}</button>`.repeat(BENCH_MAX - save.bench.length)}</div>`;
+function wireBench() { page.querySelectorAll('[data-tolib]').forEach(b => { b.onclick = () => { sfx.tap(); box = 'all'; go('lib'); }; }); page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`)?.focus({ preventScroll: true }); }; }); }
 // The Mok in the page: drag (or arrow keys) turns it, a tap makes it move.
 function showMok() {
   const h = $('.hole'); let last = null, moved = 0;
@@ -139,10 +140,10 @@ function drawLibrary() {
     ${c.by.length > 1 ? `<small>${esc(creators(c))}</small>` : ''}
     <button class="btn ${fighter ? 'on' : ''}" data-fight="${id}" ${fighter ? 'disabled' : ''}>${fighter ? t('Your fighter') : t('Choose')}</button>
     <button class="btn" data-bench="${id}" aria-pressed="${on}" ${fighter || (!on && save.bench.length >= BENCH_MAX) ? 'disabled' : ''}>${on ? t('On the bench ✓') : t('Add to bench')}</button></article>`; };
-  const shown = box === 'all' ? BOXES : [box];
+  const byName = ids => ids.sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl')), grid = ids => `<div class="moks">${byName(ids).map(card).join('')}</div>`;
   page.innerHTML = `<div class="libtop"><h2>${t('Library')}</h2><p class="dim">${t('Pick Moki from any box. Your bench: {0} of {1}.', save.bench.length, BENCH_MAX)}</p></div>
     <div class="filter" role="group" aria-label="${t('Boxes')}">${['all', ...BOXES].map(b => `<button data-box="${b}" aria-pressed="${b === box}">${b === 'all' ? t('All boxes') : esc(creator(b))} <span class="num">${b === 'all' ? all.length : inBox(b).length}</span></button>`).join('')}</div>
-    ${shown.map(b => `<section class="boxed"><h3>${t('Box: {0}', esc(creator(b)))}</h3>${inBox(b).length ? `<div class="moks">${inBox(b).map(card).join('')}</div>` : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}</section>`).join('')}`;
+    <section class="boxed">${box === 'all' ? grid([...all]) : `<h3>${t('Box: {0}', esc(creator(box)))}</h3>${inBox(box).length ? grid(inBox(box)) : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}`}</section>`;
   const again = q => { const y = scrollY; drawLibrary(); scrollTo(0, y); $(q)?.focus({ preventScroll: true }); };
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(x => { x.onclick = () => f(x.dataset[k]); });
   each('box', b => { box = b; sfx.tap(); again(`[data-box=${b}]`); });

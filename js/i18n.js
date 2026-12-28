@@ -10,7 +10,7 @@ export function t(text, ...fill) {
 
 export const PL = {
   // Menus
-  'Mokopedia': 'Mokopedia', 'Library': 'Biblioteka', 'Training': 'Trening', 'Lobby': 'Lobby', 'Screens': 'Ekrany', 'Language': 'Język', 'Bench': 'Drużyna', 'Fighter': 'Zawodnik',
+  'Mokopedia': 'Mokopedia', 'Library': 'Biblioteka', 'Training': 'Trening', 'Lobby': 'Lobby', 'Screens': 'Ekrany', 'Language': 'Język', 'Bench': 'Drużyna', '{0} of {1}': '{0} z {1}', 'Change in the Library': 'Zmień w Bibliotece', 'Add a Mok': 'Dodaj Moka', 'Fighter': 'Zawodnik',
   '{0} in 3D: drag to turn, tap to see it move': '{0} w 3D: przeciągnij, aby obrócić, dotknij, aby się poruszył',
   'Drag to turn': 'Przeciągnij, aby obrócić', 'All Moki': 'Wszystkie Moki', 'Size': 'Wzrost', 'Weight': 'Waga', 'Type': 'Typ', 'Bio': 'Opis', 'Fun fact': 'Ciekawostka', 'Author': 'Autor', 'Drawing date': 'Data rysunku', 'Design date': 'Data projektu',
   'No strong or weak side against any type': 'Bez mocnej i słabej strony wobec innych typów',

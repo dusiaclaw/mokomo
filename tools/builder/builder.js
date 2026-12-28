@@ -23,7 +23,7 @@ function status() {
 }
 function draw(focus) {
   const y = scrollY, left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
-  page.innerHTML = `<div class="bench" role="group" aria-label="Load a Mok">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
+  page.innerHTML = `<div class="bench index" role="group" aria-label="Load a Mok">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
   <div class="split" data-el="${e.el}"><div class="col"><button class="hole" style="height:330px;min-height:0" aria-label="See it move"></button>
     <section class="panel col"><label class="f">Name<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="f"><b>Type</b><div class="types" role="group" aria-label="Type">${TYPES.map(t => `<button data-type="${t}" data-el="${t}" aria-pressed="${t === e.el}">${ELEMENTS[t].name}</button>`).join('')}</div></div>

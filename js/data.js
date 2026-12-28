@@ -3,7 +3,7 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.13 · 28 Dec 2026';
+export const VERSION = 'v0.14 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
 export const NET_VERSION = '5.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
@@ -96,7 +96,7 @@ export const SCUFFLE = { name: 'Scuffle', el: 'wild', kind: 'hit', cost: 0, powe
 
 // Library boxes. Only neutral ids here: the real names are in js/creators.local.js, which git ignores.
 export const BOXES = ['c1', 'c2', 'c3', 'c4', 'claude'];
-export const BENCH_MAX = 8;
+export const BENCH_MAX = 6;
 
 export const ARENAS = {
   ruins:   { name: 'Ancient Ruins',   text: 'Torches and glowing runes at sunset', ready: true },
