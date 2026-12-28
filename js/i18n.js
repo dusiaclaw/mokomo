@@ -98,7 +98,7 @@ export const PL = {
   'The Stump Giant': 'Olbrzym z Pnia', 'Counts its age in rings and loses count every winter. The mushrooms on its shoulders do the talking.': 'Liczy swój wiek w słojach i co zimę gubi rachubę. Mówią za niego grzyby rosnące mu na ramionach.',
   'The Thistle Prowler': 'Ostowy Łowca', 'You will smell flowers first. By the time you wonder why, it is already behind you.': 'Najpierw poczujesz zapach kwiatów. Zanim zdążysz się zdziwić, będzie już za Tobą.',
   'The Belly Boxer': 'Brzuchaty Bokser', 'Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.': 'Siedzi spokojnie, okrągły jak głaz, dopóki ktoś nie szturchnie go w brzuch. Nikt jeszcze nie zrobił tego dwa razy.',
-  'The Fan-Winged Dragon': 'Smok o Skrzydłach jak Wachlarze', 'Its spiral eyes make everyone else dizzy. It lands only when its fluffy feet get cold.': 'Od jego spiralnych oczu wszystkim innym kręci się w głowie. Ląduje tylko wtedy, gdy zmarzną mu puchate stopy.',
+  'The Fan-Winged Dragon': 'Smok o Skrzydłach jak Wachlarze', 'Its big eyes notice everything around it. It lands only when its fluffy feet get cold.': 'Jego wielkie oczy dostrzegają wszystko dookoła. Ląduje tylko wtedy, gdy zmarzną mu puchate stopy.',
   // Arenas
   'Ancient Ruins': 'Starożytne Ruiny', 'Torches and glowing runes at sunset': 'Pochodnie i świecące runy o zachodzie słońca', 'Night Stadium': 'Nocny Stadion', 'Floating Island': 'Latająca Wyspa', 'Coming later': 'Pojawi się później',
 };

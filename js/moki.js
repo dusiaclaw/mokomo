@@ -158,7 +158,7 @@ export const MOKI = {
     "title": "The Fan-Winged Dragon",
     "height": "1.6 m",
     "weight": "54 kg",
-    "text": "Its spiral eyes make everyone else dizzy. It lands only when its fluffy feet get cold.",
+    "text": "Its big eyes notice everything around it. It lands only when its fluffy feet get cold.",
     "gift": {"spd":8},
     "extra": "undertow",
     "glb": null,

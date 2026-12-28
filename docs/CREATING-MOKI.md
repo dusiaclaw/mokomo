@@ -47,7 +47,9 @@ Wild is only for moves that every Mok can learn. A new type needs six moves, a c
 Moki are normally built in code, in `builders` in `js/models.js`. That keeps one style and lets every part move.
 
 - Faces **+z**, stands on **y = 0**, about **2 units tall**.
-- Low-poly with visible facets, flat shading and matte surfaces.
+- **New Moki use the smooth, painted style** (first used for `goran`; the older ones are still low-poly with visible facets): melt `stick` and `egg` shapes together with `melt`, and cover them with one smooth skin with `sculpt`. Bones bend the skin at the neck, tail and legs. Wrap shapes in `once`, so they are made only once.
+- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts.
+- `r.livelyEye` makes an eye with a pupil that looks around, and eyelids that blink.
 - Put moving parts in these lists, and they move by themselves:
 
 | Part | What it does |
@@ -63,23 +65,11 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 
 A `.glb` file also works, see the README. Without its own animations it moves as one stiff piece.
 
-## 6. Picture prompt for Gemini (optional)
-Useful when a drawing is hard to read or the sides are unclear. Attach the drawing, and a screenshot of an existing Mok for the style.
+## 6. Picture prompt for Gemini
+Turns the drawing into a design sheet to build from. Attach only the drawing, with names covered. Type the prompt straight into the box as one paragraph; as a text file it failed. Fill in the parts in [brackets].
 
 ```text
-The first attached image is a creature drawn by children. Turn it into a 3D game character while staying faithful to their drawing.
-
-KEEP EXACTLY: the overall silhouette and proportions, the number and position of eyes, limbs, horns, tails and spikes, the facial expression, the colours, and every odd or asymmetrical detail. Do not make it more realistic, more symmetrical or more conventional. Do not add features that are not drawn. If something is unclear, choose the simplest interpretation. If the drawing has no colour, use 3 to 5 harmonious colours.
-
-STYLE: stylised low-poly 3D game model, chunky hand-cut facets, flat shading, matte surfaces, large readable shapes, expressive eyes. No fur strands, no thin or floating parts. If a second image is attached, copy only its rendering style, not its creature.
-
-LAYOUT: one character turnaround sheet with four full-body views of the SAME creature in a row: front, three-quarter front, exact side, back. Same scale in every view, feet on the same ground line, identical colours and details, nothing cropped or overlapping.
-
-POSE: neutral standing pose, limbs slightly away from the body, tail and wings visible, mouth closed.
-
-BACKGROUND: plain light grey, soft even lighting, no scenery, no strong shadows, no text, labels, logos or watermark. Wide 16:9 image.
-
-The creature must be an original design and must not resemble any existing franchise character.
+Create one new wide 16:9 image: a character turnaround sheet. The attached drawing shows an original [kind of creature] that a child in our family invented[, seen from ...]. Show the same creature as a neat, smooth 3D model, staying faithful to the drawing. KEEP FROM THE DRAWING: [every feature, with exact counts, colours and odd details, separated by semicolons]. Do not add anything that is not drawn. Keep it funny and a little clumsy, as the child drew it. STYLE: simple smooth 3D model like a painted toy, large readable shapes, connected body, no fur strands. LAYOUT: four full-body views of the same creature in a row: front, three-quarter front, exact side, back. Same scale, feet on the same ground line, nothing cropped or overlapping. POSE: standing, limbs slightly away from the body, wings and tail visible, mouth closed. BACKGROUND: plain light grey, soft even light, no scenery, no text.
 ```
 
 ## 7. Checklist
