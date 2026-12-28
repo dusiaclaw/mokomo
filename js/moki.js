@@ -130,7 +130,7 @@ export const MOKI = {
     }
   },
   "brawlorian": {
-    "name": "Brawlorian",
+    "name": "Florian",
     "by": ["c3"],
     "el": "brawl",
     "title": "The Belly Boxer",
