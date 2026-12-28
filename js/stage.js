@@ -1,0 +1,222 @@
+// The 3D side of the game: one canvas behind the page. It shows either a single Mok on a pedestal
+// (inside the box of a page element) or a full-screen battle, and it directs the camera.
+import * as THREE from 'three';
+import { makeMok, rough } from './models.js';
+import { ARENA_BUILDERS, runeTexture } from './arenas.js';
+import { FX } from './fx.js';
+import { ELEMENTS, MOKI } from './data.js';
+import { sfx } from './audio.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const SPOT = [V(0, 0, 3.5), V(0, 0, -3.5)]; // 0 = my Mok, near the camera; 1 = the opponent
+const STATUS_COLOR = { burn: '#ff6a2b', slow: '#3aa9c9', weak: '#b48ad6', power: '#ffb545', guard: '#ffd591' };
+
+export class Stage {
+  constructor(canvas) {
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.r.outputColorSpace = THREE.SRGBColorSpace;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
+    this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
+    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0;
+    this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0;
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    this.buildShowcase();
+    this.resize(); addEventListener('resize', () => this.resize());
+    this.slow = 0; this.scale = Math.min(devicePixelRatio || 1, 2);
+    const loop = () => { requestAnimationFrame(loop); this.frame(); };
+    loop();
+  }
+
+  resize() {
+    this.w = innerWidth; this.h = innerHeight;
+    this.r.setPixelRatio(this.scale || Math.min(devicePixelRatio || 1, 2));
+    this.r.setSize(this.w, this.h, false);
+  }
+
+  // ---------- single Mok ----------
+  buildShowcase() {
+    const s = this.show = new THREE.Scene();
+    s.add(new THREE.HemisphereLight('#ffe9cf', '#4a4650', 1.6));
+    const key = new THREE.DirectionalLight('#ffe0b4', 2.8); key.position.set(3, 6, 4); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = 0.03; Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 });
+    const rim = new THREE.DirectionalLight('#79c4d8', 1.8); rim.position.set(-4, 3, -4);
+    s.add(key, rim);
+    const base = new THREE.Mesh(rough(new THREE.CylinderGeometry(1.75, 1.95, 0.4, 14), 0.03), new THREE.MeshStandardMaterial({ color: '#b1967a', flatShading: true, roughness: 0.95 }));
+    base.position.y = -0.21; base.receiveShadow = true; s.add(base);
+    this.disc = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({ map: runeTexture('#ffffff', 512), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.disc.rotation.x = -Math.PI / 2; this.disc.position.y = 0.012; s.add(this.disc);
+  }
+
+  /** Shows one Mok inside the page element `box` (its place is followed while scrolling). */
+  showcase(cid, box) {
+    this.box = box;
+    if (this.mode === 'show' && this.model?.cid === cid) return;
+    this.endBattle(); this.mode = 'show';
+    this.model?.dispose();
+    this.model = makeMok(cid); this.show.add(this.model.root);
+    this.disc.material.color.set(ELEMENTS[MOKI[cid].el].color);
+    this.model.play('enter', { dur: 0.7 });
+  }
+  /** Small pictures of the Moki for the bench. */
+  portraits(ids) {
+    const W = 220, H = 180, { r, cam } = this, out = {}, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); this.disc.visible = false; this.show.children[3].visible = false;
+    cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 28; cam.position.set(2.4, 2.2, 5.6); cam.lookAt(0, 1.15, 0); cam.updateProjectionMatrix();
+    for (const id of ids) {
+      const m = makeMok(id); this.show.add(m.root); m.update(1, 0); r.setClearColor(0, 0); r.clear(); r.render(this.show, cam);
+      g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, 0, W, H); out[id] = c.toDataURL('image/webp', 0.85); m.dispose();
+    }
+    this.disc.visible = this.show.children[3].visible = true; this.resize();
+    return out;
+  }
+  poke() { if (this.mode === 'show' && !this.model.act) { this.model.play(Math.random() < 0.5 ? 'cast' : 'aura'); sfx.cry(this.model.cid); } }
+  hide() { this.endBattle(); this.mode = 'none'; }
+
+  // ---------- battle ----------
+  startBattle(mine, foe, arena) {
+    this.endBattle(); this.mode = 'battle'; this.model?.dispose(); this.model = null;
+    const s = this.scene = new THREE.Scene();
+    this.arena = ARENA_BUILDERS[arena](s);
+    this.fx = new FX(s);
+    this.m = [makeMok(mine), makeMok(foe)];
+    this.m.forEach((m, i) => { m.root.position.copy(SPOT[i]); m.root.rotation.y = i ? 0 : Math.PI; m.root.visible = false; s.add(m.root); });
+    this.setShot('orbit', true);
+  }
+  endBattle() {
+    if (!this.scene) return;
+    this.fx.clear(); this.m.forEach(m => m.dispose());
+    this.scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); o.shadow?.map?.dispose(); });
+    this.scene = null; this.m = null;
+  }
+
+  async intro() {
+    for (const i of [1, 0]) {
+      this.setShot(i ? 'foe' : 'mine', true);
+      const m = this.m[i]; m.root.visible = true;
+      this.fx.ring(SPOT[i], ELEMENTS[MOKI[m.cid].el].color, { r: 2.6, life: 0.9 });
+      setTimeout(() => { if (!this.scene) return; this.kick(0.22 * m.weight); sfx.thud(m.weight); this.fx.burst(V(0, 0.2, SPOT[i].z), 'wild', { n: 24, speed: 3.4, up: 1 }); }, 460);
+      await m.play('enter'); sfx.cry(m.cid);
+      m.play('aura'); await this.wait(1.15);
+    }
+  }
+
+  wait(s) { return new Promise(r => setTimeout(r, s * 1000)); }
+  kick(v) { if (!this.reduced.matches) this.shake = Math.max(this.shake, v); }
+
+  /** Named camera positions. cut = jump there; otherwise glide. */
+  setShot(name, cut = false) {
+    this.shot = name; this.shotT = 0; this.cut = cut;
+    if (name === 'orbit') this.spinBy = cut ? Math.random() * 6 : Math.atan2(this.pos.x, this.pos.z); // carry on from where the camera is
+  }
+  aim(dt) {
+    this.shotT += dt;
+    const t = this.shotT, tall = this.w / this.h < 0.8, calm = this.reduced.matches ? 0 : 1;
+    const back = tall ? 1.28 : 1; // step back on upright phones
+    let p, l, f = tall ? 52 : 42, k = 3.2;
+    switch (this.shot) {
+      case 'choose': { // behind my Mok, looking at the opponent, drifting gently from side to side
+        const a = 0.42 + Math.sin(t * 0.32) * 0.17 * calm, d = 10.6 * back;
+        p = V(Math.sin(a) * d * 0.72, 3.5 + Math.sin(t * 0.21) * 0.25 * calm + (tall ? 1.1 : 0), Math.cos(a) * d * 0.94); l = V(tall ? -0.95 : -0.25, 1.15, -0.9); break;
+      }
+      case 'orbit': { const a = this.spinBy + t * 0.24 * calm; p = V(Math.sin(a) * 11.5 * back, 4.2 + Math.sin(t * 0.2), Math.cos(a) * 11.5 * back); l = V(0, 1, 0); k = 1.8; break; }
+      case 'mine': { const a = -0.55 + t * 0.2 * calm; p = V(Math.sin(a) * 5.2 * back, 1.7, 3.5 - Math.cos(a) * 5.2 * back); l = V(0, 1.15, 3.5); break; }
+      case 'foe':  { const a = 0.5 - t * 0.2 * calm; p = V(Math.sin(a) * 5.2 * back, 1.7, -3.5 + Math.cos(a) * 5.2 * back); l = V(0, 1.15, -3.5); break; }
+      case 'side': { p = V(tall ? 17 : 9.4, tall ? 3.8 : 2.6, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1, 0); k = 4; f = tall ? 70 : 46; break; }
+      case 'sky':  { p = V(6.4, 1.1, 5.4); l = V(0, 3.2 - Math.min(1, t) * 1.6, this.skyZ); f = 58; k = 6; break; }
+      default: return;
+    }
+    if (this.cut) { this.pos.copy(p); this.look.copy(l); this.fov = f; this.cut = false; }
+    const s = 1 - Math.exp(-k * dt);
+    this.pos.lerp(p, s); this.look.lerp(l, s); this.fov += (f - this.fov) * s;
+  }
+
+  // ---------- showing battle events (side 0 = me, 1 = opponent) ----------
+  async act(ev) { // a Mok uses a move; ends at the moment of impact
+    const me = ev.side, you = 1 - me, a = this.m[me], z = SPOT[you].z, big = ev.power >= 34;
+    const target = V(0, 1.2, z), dir = me ? 1 : -1;
+    if (ev.fx === 'aura') {
+      this.setShot(me ? 'foe' : 'mine', true);
+      sfx.aura(ev.el); this.fx.aura(SPOT[me], ev.el); a.play('aura');
+      return this.wait(0.7);
+    }
+    if (ev.fx === 'melee') {
+      this.setShot('side', true);
+      if (ev.el !== 'wild' || big) { sfx.charge(ev.el); await this.fx.burst(V(0, 1, SPOT[me].z), ev.el, { n: 22, speed: 1.6, life: 0.4, grav: 1 }); }
+      if (!this.scene) return;
+      a.play('lunge', { dist: 5.2 }); sfx.whoosh();
+      return this.wait(0.44);
+    }
+    if (ev.fx === 'sky') {
+      this.setShot(me ? 'foe' : 'mine', true);
+      a.play('cast'); sfx.charge(ev.el); this.fx.aura(SPOT[me], ev.el);
+      await this.wait(0.85); if (!this.scene) return;
+      this.skyZ = z; this.setShot('sky', true); sfx.fall();
+      return this.fx.sky(SPOT[you], ev.el);
+    }
+    this.setShot(me ? 'foe' : 'mine', true); sfx.charge(ev.el);
+    a.play('cast'); await this.wait(0.42); if (!this.scene) return;
+    const from = a.mouthWorld(); from.z += dir * 0.2;
+    this.setShot('side'); sfx.shoot(ev.el);
+    if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); return this.wait(0.5); }
+    return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
+  }
+
+  hit(ev) {
+    const m = this.m[ev.side], at = V(0, 1.2, SPOT[ev.side].z);
+    if (ev.burn) { m.hurtFlash('#ff5a1f'); this.fx.burst(at, 'ember', { n: 22, speed: 2, grav: 2 }); sfx.burn(); m.play('hit'); return; }
+    const force = Math.min(1, ev.amount / 55);
+    m.hurtFlash(); m.play('hit');
+    if (ev.guard) this.fx.shield(SPOT[ev.side]);
+    this.fx.burst(at, ev.el || 'wild', { n: 18 + Math.round(force * 40), speed: 3 + force * 5, size: 0.1 + force * 0.09 });
+    this.kick(0.12 + force * 0.4 + (ev.crit ? 0.2 : 0)); sfx.hit(force, ev.crit);
+  }
+  dodge(side) { this.m[side].play('dodge'); sfx.whoosh(); }
+  heal(side) { this.m[side].hurtFlash('#8df08a'); this.fx.aura(SPOT[side], 'heal'); sfx.heal(); }
+  status(side, s) {
+    this.m[side].hurtFlash(STATUS_COLOR[s]); this.fx.ring(SPOT[side], STATUS_COLOR[s], { r: 2.4, life: 0.8, y: 0.8 });
+    if (s === 'guard') this.fx.shield(SPOT[side]);
+    s === 'power' || s === 'guard' ? sfx.up() : sfx.down();
+  }
+  async faint(side) { this.setShot(side ? 'foe' : 'mine', true); sfx.cry(this.m[side].cid, 0.62); await this.m[side].play('faint'); }
+  victory(side) { this.setShot(side ? 'foe' : 'mine', true); this.m[side].play('win'); sfx.cry(this.m[side].cid, 1.15); }
+
+  /** Where to put floating numbers, in page pixels. */
+  screenPoint(side) {
+    const v = V(0, 2.3, SPOT[side].z).project(this.cam);
+    return { x: Math.max(50, Math.min(this.w - 50, (v.x + 1) / 2 * this.w)), y: Math.max(90, Math.min(this.h - 60, (1 - v.y) / 2 * this.h)) };
+  }
+
+  // ---------- drawing ----------
+  frame() {
+    const now = performance.now(), raw = (now - this.last) / 1000, dt = Math.min(0.05, raw);
+    this.last = now; this.t += dt;
+    // Slow device: draw fewer pixels
+    if (raw < 0.5) this.slow = this.slow * 0.97 + raw * 0.03;
+    if (this.mode === 'battle' && this.slow > 0.034 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
+
+    const { r, cam } = this;
+    if (this.mode === 'battle' && this.scene) {
+      this.arena.update(this.t); this.m.forEach(m => m.update(this.t, dt)); this.fx.update(dt); this.aim(dt);
+      cam.fov = this.fov; cam.aspect = this.w / this.h; cam.position.copy(this.pos);
+      if (this.shake > 0.002) { cam.position.add(V((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); this.shake *= Math.exp(-6 * dt); }
+      cam.lookAt(this.look);
+      cam.setViewOffset(this.w, this.h, 0, this.bottom / 2, this.w, this.h); // keep the action above the buttons
+      r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.setClearColor('#1c3046', 1); r.clear();
+      r.render(this.scene, cam);
+      return;
+    }
+    r.setScissorTest(false); r.setClearColor(0, 0); r.clear();
+    if (this.mode !== 'show' || !this.model) return;
+    const b = this.box?.isConnected && this.box.getBoundingClientRect();
+    if (!b || b.width < 10 || b.bottom < 0 || b.top > this.h) return;
+    this.model.update(this.t, dt);
+    this.model.root.rotation.y = this.reduced.matches ? 0.5 : Math.sin(this.t * 0.45) * 0.95 + 0.2;
+    this.disc.rotation.z = this.t * 0.12;
+    cam.clearViewOffset(); cam.aspect = b.width / b.height; cam.fov = 30;
+    const d = 7.4 * Math.max(1, 1.02 / cam.aspect);
+    cam.position.set(0, 2.1, d); cam.lookAt(0, 1.12, 0); cam.updateProjectionMatrix();
+    r.setViewport(b.left, this.h - b.bottom, b.width, b.height); r.setScissor(b.left, this.h - b.bottom, b.width, b.height); r.setScissorTest(true);
+    r.render(this.show, cam);
+  }
+}
