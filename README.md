@@ -40,7 +40,7 @@ Put a `.glb` file in the project and set its path in `glb` in `js/moki.js`. It i
 Double-click `Mokomo.bat` (or run `node tools/play/server.mjs`). It shows the address to open on each phone, tablet or PC. Only the game's own files are shared, not the project history, tools or notes. Devices need internet for the short handshake that connects two players.
 
 ## Moki-Builder
-Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type or attacks, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `dev` branch. If anything fails, it puts everything back. It works on this PC only and never pushes. Undo a build with `git revert <number>`.
+Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type or attacks, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `main` branch. If anything fails, it puts everything back. It works on this PC only and never pushes. Undo a build with `git revert <number>`.
 
 ## Tests
 - `node tests/texts.test.mjs`: every text has a Polish version

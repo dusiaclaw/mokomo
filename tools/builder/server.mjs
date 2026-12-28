@@ -1,5 +1,5 @@
 // Moki-Builder: node tools/builder/server.mjs, then open http://127.0.0.1:8773
-// Shows the editor and, on Build, checks the change, writes js/moki.js, runs the tests and commits to the local dev branch.
+// Shows the editor and, on Build, checks the change, writes js/moki.js, runs the tests and commits to the local main branch.
 // It listens on this PC only and never pushes.
 import { createServer } from 'node:http'; import { readFile, writeFile } from 'node:fs/promises'; import { execFile } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url'; import path from 'node:path';
@@ -13,7 +13,7 @@ const load = async () => (await import(`${pathToFileURL(FILE)}?v=${Date.now()}`)
 
 async function state() {
   const branch = (await run('git', 'branch', '--show-current')).out, dirty = (await run('git', 'status', '--porcelain', '--', 'js/moki.js')).out;
-  return { branch, blocked: branch !== 'dev' ? `The project is on branch "${branch}". The builder only works on dev.` : dirty ? 'js/moki.js has changes that are not committed yet. Commit or undo them first.' : '' };
+  return { branch, blocked: branch !== 'main' ? `The project is on branch "${branch}". The builder only works on main.` : dirty ? 'js/moki.js has changes that are not committed yet. Commit or undo them first.' : '' };
 }
 
 let busy = false;
