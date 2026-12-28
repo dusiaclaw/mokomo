@@ -36,11 +36,15 @@ const assert = require('node:assert/strict'), out = process.env.OUT || '.';
   assert.deepEqual(await B.evaluate(() => [__mokomo.fight.picks, __mokomo.fight.busy]), [[null, null], false]);
   assert.match(await A.textContent('.say'), /Waiting/);
   await A.waitForTimeout(1400); await A.screenshot({ path: out + '/duel-wait.png' });
+  // Both devices must show every move at the same moment
+  await Promise.all([A, B].map(p => p.evaluate(() => { window.seen = []; for (const k of ['act', 'hit', 'dodge', 'faint']) { const f = __mokomo.stage[k].bind(__mokomo.stage); __mokomo.stage[k] = (...a) => { seen.push([k, performance.timeOrigin + performance.now()]); return f(...a); }; } })));
   let turns = 0; const t0 = Date.now();
   const play = async p => { while (Date.now() - t0 < 100000) { await free(p); if (await p.evaluate(() => !!__mokomo.fight.over)) return;
     const n = p.locator('.moves button:not(:disabled)'); const c = await n.count(); if (c) { await n.nth(Math.floor(Math.random() * c)).click({ timeout: 2000 }).catch(() => {}); if (p === A) turns++; } await p.waitForTimeout(150); } throw Error('battle did not end'); };
   setTimeout(() => B.screenshot({ path: out + '/duel-phone.png' }).catch(() => {}), 9000);
   await Promise.all([play(A), play(B)]);
+  const [sa, sb] = await Promise.all([A, B].map(p => p.evaluate(() => seen))); assert.deepEqual(sa.map(x => x[0]), sb.map(x => x[0]));
+  const late = Math.max(...sa.map((x, i) => Math.abs(x[1] - sb[i][1]))); console.log('moves', sa.length, '| largest difference between devices:', Math.round(late), 'ms'); assert.ok(late < 150);
   const end = p => p.evaluate(() => [document.querySelector('.banner strong').textContent, __mokomo.fight.queue.length]);
   await Promise.all([A, B].map(p => p.waitForSelector('#again'))); const [ea, eb] = await Promise.all([end(A), end(B)]);
   console.log('turns', turns, '| host:', ea[0], '| guest:', eb[0], '| seconds', Math.round((Date.now() - t0) / 1000));

@@ -3,9 +3,9 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.20 · 28 Dec 2026';
+export const VERSION = 'v0.21 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
-export const NET_VERSION = '7.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+export const NET_VERSION = '8.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;

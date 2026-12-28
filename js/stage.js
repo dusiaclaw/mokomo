@@ -117,14 +117,16 @@ export class Stage {
     this.scene = null; this.m = null;
   }
 
-  async intro() {
+  /** step(ms) waits until that much later in the battle's timetable. */
+  async intro(step) {
     for (const i of [1, 0]) {
+      if (!this.scene) return;
       this.setShot(i ? 'foe' : 'mine', true);
       const m = this.m[i]; m.root.visible = true;
       this.fx.ring(SPOT[i], ELEMENTS[MOKI[m.cid].el].color, { r: 2.6, life: 0.9 });
       setTimeout(() => { if (!this.scene) return; this.kick(0.22 * m.weight); sfx.thud(m.weight); this.fx.burst(V(0, 0.2, SPOT[i].z), 'wild', { n: 24, speed: 3.4, up: 1 }); }, 460);
-      await m.play('enter'); sfx.cry(m.cid);
-      m.play('aura'); await this.wait(1.15);
+      m.play('enter'); await step(930); if (!this.scene) return;
+      sfx.cry(m.cid); m.play('aura'); await step(1150);
     }
   }
 
@@ -163,6 +165,13 @@ export class Stage {
   }
 
   // ---------- showing battle events (side 0 = me, 1 = opponent) ----------
+  /** Milliseconds from the start of a move to its impact. Keep in step with act(). */
+  actTime(ev) {
+    if (ev.fx === 'aura') return 700;
+    if (ev.fx === 'melee') return (ev.el !== 'wild' || ev.power >= 34 ? 400 : 0) + 480;
+    if (ev.fx === 'sky') return 850 + (ev.el === 'waterfall' ? 600 : 1050) + 40;
+    return 960;
+  }
   async act(ev) { // a Mok uses a move; ends at the moment of impact
     const me = ev.side, you = 1 - me, a = this.m[me], z = SPOT[you].z, big = ev.power >= 34;
     const target = V(0, 1.2, z), dir = me ? 1 : -1;
@@ -213,7 +222,7 @@ export class Stage {
   }
   /** After a turn: a Mok is small only while it is tiny, and nobody stays invisible. */
   settle(side, f) { const m = this.m?.[side]; if (m) { m.small = f.tiny > 0; m.unseen = false; } }
-  async faint(side) { this.setShot(side ? 'foe' : 'mine', true); sfx.cry(this.m[side].cid, 0.62); await this.m[side].play('faint'); }
+  faint(side) { this.setShot(side ? 'foe' : 'mine', true); sfx.cry(this.m[side].cid, 0.62); this.m[side].play('faint'); }
   victory(side) { this.setShot(side ? 'foe' : 'mine', true); this.m[side].play('win'); sfx.cry(this.m[side].cid, 1.15); }
 
   /** Where to put floating numbers, in page pixels. */
@@ -225,16 +234,19 @@ export class Stage {
   // ---------- drawing ----------
   frame() {
     const now = performance.now(), raw = (now - this.last) / 1000, dt = Math.min(0.05, raw);
-    this.last = now; this.t += dt;
+    // In a battle a slow device skips pictures but keeps to real time, so that both players see the same moment
+    const battle = this.mode === 'battle' && this.scene, steps = battle ? Math.max(1, Math.ceil(Math.min(0.6, raw) / 0.05)) : 1, bit = battle ? Math.min(0.6, raw) / steps : dt, from = this.t;
+    this.last = now; this.t += bit * steps;
     // Slow device: draw fewer pixels
     if (raw < 0.5) this.slow = this.slow * 0.97 + raw * 0.03;
     if (this.mode === 'battle' && this.slow > 0.034 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
 
     const { r, cam } = this;
-    if (this.mode === 'battle' && this.scene) {
-      this.arena.update(this.t); this.m.forEach(m => m.update(this.t, dt)); this.fx.update(dt); this.aim(dt);
+    if (battle) {
+      this.arena.update(this.t);
+      for (let i = 1; i <= steps; i++) { this.m.forEach(m => m.update(from + bit * i, bit)); this.fx.update(bit); this.aim(bit); }
       cam.fov = this.fov; cam.aspect = this.w / this.h; cam.position.copy(this.pos);
-      if (this.shake > 0.002) { cam.position.add(V((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); this.shake *= Math.exp(-6 * dt); }
+      if (this.shake > 0.002) { cam.position.add(V((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); this.shake *= Math.exp(-6 * bit * steps); }
       cam.lookAt(this.look);
       cam.setViewOffset(this.w, this.h, 0, this.bottom / 2, this.w, this.h); // keep the action above the buttons
       r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.setClearColor('#1c3046', 1); r.clear();

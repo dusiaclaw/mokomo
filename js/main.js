@@ -337,7 +337,7 @@ function guestHears(n, m) {
   } else if (m.t === 'welcome') { n.other = cleanCard(m.card); n.state = 'ready'; sfx.up(); go('lobby'); }
   else if (m.t === 'look' && (!fight || fight.over)) { if (choice) choice.look(knownArena(m.arena)); else openChoice(knownArena(m.arena), n); }
   else if (m.t === 'start') beginFight({ st: m.st, side: 1, arena: knownArena(m.arena), at: m.at, net: n });
-  else if (m.t === 'turn' && fight?.net === n) fight.show(m.st, m.ev);
+  else if (m.t === 'turn' && fight?.net === n) fight.show(m.st, m.ev, m.at);
   else if (m.t === 'again' && fight?.net === n) fight.wantAgain(0);
   else if (m.t === 'no') fail(String(m.why).slice(0, 120));
   else if (m.t === 'busy') fail('That room is already full.');
@@ -412,11 +412,15 @@ function openChoice(first, n, onStart) {
 let wake = null;
 function beginFight(o) { closeChoice(); fight?.close(); fight = new Fight(o); fight.start(); }
 
+const LEAD = 350; // ms between the host working out a turn and both devices starting it: time for the message to arrive
 class Fight {
   constructor({ st, side, arena, at, net: n }) {
     Object.assign(this, { st, side, arena, at, net: n, picks: [null, null], again: [false, false], open: true, busy: true, queue: [] });
   }
   near(who) { return who === this.side ? 0 : 1; } // battle seat -> place on this screen
+  /** The timetable: everything in a battle happens at a time on the clock both devices share. A device that is late waits less and catches up. */
+  clock() { return this.net ? sharedClock() : performance.now(); }
+  async step(ms) { this.due += ms; const left = this.due - this.clock(); if (left > 0) await pause(left); }
   get me() { return this.st.f[this.side]; }
   get foe() { return this.st.f[1 - this.side]; }
 
@@ -433,10 +437,10 @@ class Fight {
     [0, 1].forEach(w => this.drawPlate(w)); this.drawMoves(false); this.say('');
     navigator.wakeLock?.request('screen').then(w => { this.open ? wake = w : w.release(); }).catch(() => {});
     stage.startBattle(this.me.cid, this.foe.cid, this.arena);
-    menuMusic(null); startMusic(this.arena, this.at, this.net ? sharedClock : () => performance.now());
+    menuMusic(null); startMusic(this.arena, this.at, () => this.clock());
 
-    this.banner(`${esc(this.me.name)}<br>vs<br>${esc(this.foe.name)}`); await pause(1700); if (!this.open) return;
-    this.banner(''); await stage.intro(); if (!this.open) return;
+    this.banner(`${esc(this.me.name)}<br>vs<br>${esc(this.foe.name)}`); this.due = this.at - 900; await this.step(1700); if (!this.open) return;
+    this.banner(''); await stage.intro(ms => this.step(ms)); if (!this.open) return;
     this.banner(t('Fight!')); sfx.count(true); this.choose(); await pause(800); if (this.open && this.st.winner === null) this.banner('');
   }
 
@@ -477,15 +481,16 @@ class Fight {
   settle() {
     if (this.side !== 0 || this.busy || this.picks.includes(null)) return;
     const { state, events } = R.resolveTurn(this.st, this.picks);
-    this.net?.link.send({ t: 'turn', st: state, ev: events });
-    this.show(state, events);
+    const at = this.clock() + (this.net ? LEAD : 0);
+    this.net?.link.send({ t: 'turn', st: state, ev: events, at });
+    this.show(state, events, at);
   }
   /** Queued, so a turn that arrives early waits for the running animation. */
-  show(st, ev) { this.queue.push([st, ev]); if (!this.showing) this.runQueue(); }
+  show(st, ev, at) { this.queue.push([st, ev, at]); if (!this.showing) this.runQueue(); }
   async runQueue() {
     this.showing = true;
     while (this.queue.length && this.open) {
-      const [st, ev] = this.queue.shift();
+      const [st, ev, at] = this.queue.shift(), now = this.clock(); this.due = Number.isFinite(at) ? Math.min(at, now + 1500) : now;
       this.busy = true; clearTimeout(this.idle); this.picks = [null, null]; this.banner(''); this.drawMoves(false);
       await this.play(ev); if (!this.open) return;
       this.st = st; this.shown = st.f.map(f => ({ hp: f.hp, max: f.max })); [0, 1].forEach(w => { this.drawPlate(w); stage.settle(this.near(w), st.f[w]); });
@@ -505,19 +510,19 @@ class Fight {
       if (!this.open) return;
       const side = e.who === undefined ? 0 : this.near(e.who), f = this.st.f[e.who], name = f && MOKI[f.cid].name;
       if (e.k === 'use') {
-        await pause(250); if (!this.open) return;
-        this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = MOVES[e.move]?.look || e.el; await stage.act({ ...e, side, el: lastEl });
-      } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t(e.unseen ? 'Where is {0}? Nobody sees it!' : '{0} got out of the way!', name)); await pause(950); }
+        await this.step(250); if (!this.open) return;
+        this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = MOVES[e.move]?.look || e.el; { const move = { ...e, side, el: lastEl }; stage.act(move); await this.step(stage.actTime(move)); }
+      } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t(e.unseen ? 'Where is {0}? Nobody sees it!' : '{0} got out of the way!', name)); await this.step(950); }
       else if (e.k === 'dmg') {
-        if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await pause(350); if (!this.open) return; this.say(t('{0} is hurt by the fire.', name)); }
-        if (e.recoil) { await pause(350); if (!this.open) return; this.say(t('{0} hurt itself too.', name)); }
+        if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await this.step(350); if (!this.open) return; this.say(t('{0} is hurt by the fire.', name)); }
+        if (e.recoil) { await this.step(350); if (!this.open) return; this.say(t('{0} hurt itself too.', name)); }
         stage.hit({ ...e, side, el: lastEl });
         this.shown[e.who].hp = e.hp; this.drawPlate(e.who);
         this.pop(e.who, e.amount, e.crit ? 'crit' : '', e.crit ? t('Critical!') : e.guard ? t('Blocked') : e.eff > 1 ? t('Strong hit') : e.eff < 1 ? t('Weak hit') : '');
-        await pause(e.burn || e.recoil ? 750 : 1050);
-      } else if (e.k === 'heal') { stage.heal(side); this.shown[e.who].hp = e.hp; this.drawPlate(e.who); this.pop(e.who, `+${e.amount}`, 'heal'); await pause(950); }
-      else if (e.k === 'status') { stage.status(side, e.s); this.say(t({ burn: '{0} is burning!', slow: '{0} is slowed down!', weak: '{0} is weakened!', power: '{0} is powered up!', guard: '{0} braces itself!', tiny: '{0} is tiny now!', hide: '{0} has vanished!' }[e.s], name)); await pause(850); }
-      else if (e.k === 'faint') { this.say(t('{0} is out of the fight!', name)); await stage.faint(side); }
+        await this.step(e.burn || e.recoil ? 750 : 1050);
+      } else if (e.k === 'heal') { stage.heal(side); this.shown[e.who].hp = e.hp; this.drawPlate(e.who); this.pop(e.who, `+${e.amount}`, 'heal'); await this.step(950); }
+      else if (e.k === 'status') { stage.status(side, e.s); this.say(t({ burn: '{0} is burning!', slow: '{0} is slowed down!', weak: '{0} is weakened!', power: '{0} is powered up!', guard: '{0} braces itself!', tiny: '{0} is tiny now!', hide: '{0} has vanished!' }[e.s], name)); await this.step(850); }
+      else if (e.k === 'faint') { this.say(t('{0} is out of the fight!', name)); stage.faint(side); await this.step(1550); }
       else if (e.k === 'end') return this.finish(e.winner);
     }
   }
