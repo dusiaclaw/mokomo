@@ -1,6 +1,6 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js';
 const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
@@ -15,6 +15,9 @@ for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.t
 for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); }
 for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
 for (const id of Object.keys(D.MOKI)) assert.ok(partsOf(id).length, id + ' needs its colour parts in js/parts.js');
+for (const [v, day, en, pl] of CHANGES) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && en.length && en.length === pl?.length, `changelog ${v} needs a number, a day and the same lines in English and Polish`);
+for (const [v, day, list] of BUILDER) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && list.length, `builder changelog ${v}`);
+for (const list of [CHANGES, BUILDER]) assert.equal(new Set(list.map(c => c[0])).size, list.length, 'a version is listed twice');
 need.delete('Connection problem');
 const missing = [...need].filter(k => !Object.hasOwn(PL, k)), unused = Object.keys(PL).filter(k => !need.has(k));
 const holes = s => (s.match(/\{\d\}/g) || []).sort().join();

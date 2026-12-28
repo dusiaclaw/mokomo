@@ -95,4 +95,4 @@ Name, type, attacks and colours of a finished Mok can be changed later with the 
 - [ ] Name fits its tile on a phone (390 px wide)
 - [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass (ignore the balance report for now)
 - [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters
-- [ ] `VERSION` raised in `js/data.js` (devices notice changed Moki by themselves)
+- [ ] New version at the top of `js/changelog.js`, in English and Polish (devices notice changed Moki by themselves)

@@ -18,7 +18,8 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 
 ## Files
 - `js/moki.js`: the Moki: names, types, Mokopedia texts, drawing dates, suggested setups. Written by the Moki-Builder.
-- `js/data.js`: types, skills, moves, arenas, version. Change balance here.
+- `js/data.js`: types, skills, moves, arenas. Change balance here.
+- `js/changelog.js`: what is new in each version, in English and Polish. Its first line is the version number of the game. The Moki-Builder has its own in `tools/builder/changelog.js`.
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements

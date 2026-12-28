@@ -5,6 +5,8 @@ import {
   ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, BOXES, BENCH_MAX, ARENAS, learnable, typesOf,
 } from './data.js';
 import * as R from './rules.js';
+import { CHANGES } from './changelog.js';
+import { changeList, longDate as dateIn } from './changelist.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
 import { Stage } from './stage.js';
 import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, musicPlace, musicName, sfx } from './audio.js';
@@ -68,6 +70,8 @@ function askSound(parent) {
   dialog(parent, `<h2>${t('Sound')}</h2>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"></label>`).join('')}<button class="btn main">${t('Done')}</button>`,
     d => d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; }));
 }
+$('#ver').textContent = VERSION;
+$('#ver').onclick = () => { sfx.tap(); dialog(document.body, `<h2>${t('What is new')}</h2>${changeList(CHANGES, getLang() === 'pl' ? 3 : 2, locale())}<button class="btn main">${t('Close')}</button>`, () => {}); };
 $('#sound').onclick = () => { sfx.tap(); askSound(document.body); };
 
 // ---------- navigation ----------
@@ -82,7 +86,7 @@ function chooseLang(l) {
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
   const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby') };
   document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
-  $('#sound').textContent = t('Sound'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
+  $('#sound').textContent = t('Sound'); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
 function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
@@ -116,7 +120,7 @@ const plain = a => a.join(', ').replace(/<\/?em>/g, '');
 // ---------- Mokopedia ----------
 // An encyclopedia of every Mok. Fighters are chosen in the Library and trained in Training.
 const metric = s => (getLang() === 'pl' ? s.replace('.', ',') : s);
-const longDate = d => new Date(`${d}T12:00`).toLocaleDateString(getLang() === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const locale = () => (getLang() === 'pl' ? 'pl-PL' : 'en-GB'), longDate = d => dateIn(d, locale());
 function drawDex() {
   const c = MOKI[sel], at = $('.index')?.scrollLeft;
   const all = visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
@@ -129,7 +133,7 @@ function drawDex() {
       <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
       <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
       <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${c.by.includes('claude') ? t('Design date') : t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>
-    </div></article><p class="ver">Mokomo ${VERSION}</p>`;
+    </div></article>`;
   wireBench(); showMok();
   const row = $('.index'), on = $('[aria-pressed=true]', row); // on a phone the row scrolls sideways: keep the chosen Mok in view
   row.scrollLeft = at ?? 0;

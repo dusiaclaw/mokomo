@@ -1,9 +1,10 @@
 // Game content: elements, skills, moves, arenas. The Moki themselves are in moki.js.
 
 import { MOKI } from './moki.js';
+import { CHANGES } from './changelog.js';
 export { MOKI };
 
-export const VERSION = 'v0.21 · 28 Dec 2026';
+export const VERSION = 'v' + CHANGES[0][0]; // a new version starts with a new line in changelog.js
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
 export const NET_VERSION = '8.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 

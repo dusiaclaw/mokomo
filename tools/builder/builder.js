@@ -4,6 +4,8 @@ import { moveCost, canUpgrade, upgraded } from '/js/rules.js';
 import { Stage } from '/js/stage.js';
 import { repaint } from '/js/paint.js';
 import { partsOf } from '/js/parts.js';
+import { CHANGES } from './changelog.js';
+import { changeList } from '/js/changelist.js';
 import { problems, canLearn, canBorrow, TYPES } from './check.mjs';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build');
@@ -93,5 +95,10 @@ go.onclick = async () => {
   sessionStorage.setItem(KEY, JSON.stringify({ id, note: { good: true, text: `${e.name} is built and saved (${r.commit}). It wins ${w}% of test battles.${hint} Reload the game to see it.` } }));
   location.reload();
 };
+$('#ver').textContent = 'v' + CHANGES[0][0]; $('#ver').title = 'What is new';
+$('#ver').onclick = () => {
+  const d = document.createElement('dialog'); d.innerHTML = `<form method="dialog"><h2>What is new</h2>${changeList(CHANGES, 2, 'en-GB')}<button class="btn main">Close</button></form>`;
+  document.body.append(d); d.onclose = () => d.remove(); d.showModal();
+};
 draw();
-fetch('/api/state').then(r => r.json()).then(s => { blocked = s.blocked; status(); });
+fetch('/api/state').then(r => r.json()).then(s => { blocked = s.blocked || (s.fresh ? '' : 'An old copy of the Moki-Builder is still running. Close its black window, start Moki-Builder.bat again and reload this page.'); status(); });
