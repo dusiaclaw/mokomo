@@ -97,8 +97,8 @@ const bench = () => `<div class="benchtop"><h2>${t('Bench')}</h2><b class="num">
   `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}${`<button class="free" data-tolib>${t('Add a Mok')}</button>`.repeat(BENCH_MAX - save.bench.length)}</div>`;
 function wireBench() { page.querySelectorAll('[data-tolib]').forEach(b => { b.onclick = () => { sfx.tap(); box = 'all'; go('lib'); }; }); page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`)?.focus({ preventScroll: true }); }; }); }
 // The Mok in the page: drag (or arrow keys) turns it, a tap makes it move.
-function showMok() {
-  const h = $('.hole'); let last = null, moved = 0;
+function showMok(h = $('.hole')) {
+  let last = null, moved = 0;
   stage.showcase(sel, h);
   h.onpointerdown = e => { if (e.button) return; last = [e.clientX, e.clientY, e.timeStamp]; moved = 0; h.setPointerCapture(e.pointerId); };
   h.onpointermove = e => {
@@ -122,23 +122,34 @@ const plain = a => a.join(', ').replace(/<\/?em>/g, '');
 const metric = s => (getLang() === 'pl' ? s.replace('.', ',') : s);
 const locale = () => (getLang() === 'pl' ? 'pl-PL' : 'en-GB'), longDate = d => dateIn(d, locale());
 function drawDex() {
-  const c = MOKI[sel], at = $('.index')?.scrollLeft;
+  const c = MOKI[sel], was = $('.index'), at = [was?.scrollLeft || 0, was?.scrollTop || 0];
   const all = visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
-  page.innerHTML = `<div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${MOKI[id].name}</button>`).join('')}</div>
+  page.innerHTML = `<div class="dex"><div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${MOKI[id].name}</button>`).join('')}</div>
     <article class="split" data-el="${c.el}">
     <div class="turn"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><p class="dim">${t('Drag to turn')}</p></div>
     <div class="info">
-      <div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>
+      <header><div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>${c.drawing ? `<button class="btn" id="drawing">${t('Show the drawing')}</button>` : ''}</header>
       <dl class="sheet"><div><dt>${t('Size')}</dt><dd>${metric(c.height)}</dd></div><div><dt>${t('Weight')}</dt><dd>${metric(c.weight)}</dd></div><div><dt>${t('Type')}</dt><dd>${typeChips(c)}</dd></div></dl>
       <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
       <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
       <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${c.by.includes('claude') ? t('Design date') : t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>
-    </div></article>`;
-  wireBench(); showMok();
-  const row = $('.index'), on = $('[aria-pressed=true]', row); // on a phone the row scrolls sideways: keep the chosen Mok in view
-  row.scrollLeft = at ?? 0;
+    </div></article></div>`;
+  wireBench(); showMok(); scrollTo(0, 0);
+  const b = $('#drawing'); if (b) b.onclick = () => { sfx.tap(); showDrawing(c); };
+  const row = $('.index'), on = $('[aria-pressed=true]', row); // the list scrolls (sideways on a phone): keep the chosen Mok in view
+  [row.scrollLeft, row.scrollTop] = at;
   const r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
   if (o.left < r.left || o.right > r.right) row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
+  if (o.top < r.top || o.bottom > r.bottom) row.scrollTop += o.top - r.top - (r.height - o.height) / 2;
+}
+/** The drawing beside the 3D model. The canvas moves into the popup, because nothing outside can be drawn above it. */
+function showDrawing(c) {
+  const gl = $('#gl');
+  dialog(document.body, `<h2>${c.name}</h2><div class="pair" data-el="${c.el}"><figure><img src="${c.drawing}" alt="${t('The drawing of {0}', c.name)}"><figcaption>${t('Drawing')}</figcaption></figure>
+    <figure><button type="button" class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><figcaption>${t('In the game')}</figcaption></figure></div><button class="btn main" autofocus>${t('Close')}</button>`, d => {
+    d.classList.add('wide'); d.append(gl); stage.turn = null; showMok($('.hole', d)); // facing the player
+    d.onclose = () => { $('#top').before(gl); d.remove(); if (screen === 'dex' && !fight && !choice) showMok(); $('#drawing')?.focus({ preventScroll: true }); };
+  });
 }
 
 // Browsers offer the clipboard only on https, so on the home Wi-Fi address the old way is used.

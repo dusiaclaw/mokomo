@@ -86,6 +86,7 @@ Create one new wide 16:9 image: a character turnaround sheet. The attached drawi
 Name, type, attacks and colours of a finished Mok can be changed later with the Moki-Builder (see the README).
 
 - [ ] Drawing, its date, name, type and special power agreed with the artist
+- [ ] The drawing itself, upright and cropped, without anybody's name, as `img/drawings/<id>.webp` (at most 1,000 px), with `drawing` in `js/moki.js`
 - [ ] Entry in `js/moki.js`, with the right creator in `by`
 - [ ] Builder in `js/models.js`
 - [ ] Its parts in `js/parts.js`, so the Moki-Builder can recolour it. Shapes made with `once` are found by that name; give other painted shapes a `geometry.name`

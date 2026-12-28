@@ -1,5 +1,5 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
-import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict'; import { existsSync, readFileSync } from 'node:fs';
 import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js';
 const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
@@ -12,7 +12,7 @@ for (const e of ['Burning', 'Slowed', 'Weakened', 'Powered up', 'Tiny']) need.ad
 for (const e of Object.values(D.ELEMENTS)) need.add(e.name);
 for (const s of D.SKILLS) need.add(s.name).add(s.hint);
 for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.text);
-for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); }
+for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); assert.ok(c.drawing ? existsSync(new URL('../' + c.drawing, import.meta.url)) : c.by.includes('claude'), c.name + ' needs its drawing in img/drawings'); }
 for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
 for (const id of Object.keys(D.MOKI)) assert.ok(partsOf(id).length, id + ' needs its colour parts in js/parts.js');
 for (const [v, day, en, pl] of CHANGES) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && en.length && en.length === pl?.length, `changelog ${v} needs a number, a day and the same lines in English and Polish`);

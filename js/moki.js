@@ -1,5 +1,5 @@
 // The Moki. The Moki-Builder (tools/builder) rewrites this file, so keep it plain data without comments inside.
-// Mokopedia: look (what it looks like), text (how it lives), fact (fun fact), drawn (day of the drawing, year-month-day).
+// Mokopedia: look (what it looks like), text (how it lives), fact (fun fact), drawn (day of the drawing, year-month-day), drawing (its picture, if there is one).
 // el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
 // extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
 // paint: colours that differ from the 3D model, by part (see js/parts.js).
@@ -160,6 +160,7 @@ export const MOKI = {
     "text": "Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.",
     "fact": "It trains every day: ten minutes of boxing, then six hours of napping.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/brawlorian.webp",
     "gift": {"def":8},
     "extra": "cinderspit",
     "glb": null,
@@ -185,6 +186,7 @@ export const MOKI = {
     "text": "Its big eyes notice everything around it. It lands only when its fluffy feet get cold.",
     "fact": "It can fold one wing and use it as a fan on hot days.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/goran.webp",
     "gift": {"spd":8},
     "extra": "undertow",
     "glb": null,
@@ -209,6 +211,7 @@ export const MOKI = {
     "text": "It waves to everybody, even to trees. Its hat is so tall that it always knows first when it starts to rain.",
     "fact": "It once waved to a windmill for a whole day, because the windmill kept waving back.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/dziwak.webp",
     "gift": {"luk":8},
     "extra": "bellybump",
     "glb": null,
@@ -234,6 +237,7 @@ export const MOKI = {
     "text": "It lifts weights before sunrise and then wakes the whole village. Nobody has ever dared to press snooze.",
     "fact": "It has never been late in its life. It has also never let anybody else be late.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/kogut.webp",
     "gift": {"atk":8},
     "extra": "stokeheart",
     "glb": null,
@@ -258,6 +262,7 @@ export const MOKI = {
     "text": "It proudly guards every bathroom in the land. Its plunger has never lost a fight.",
     "fact": "It washes its hands more often than any other Mok, and always sings while doing it.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/mokakka.webp",
     "gift": {"def":8},
     "extra": "bellybump",
     "glb": null,
@@ -282,6 +287,7 @@ export const MOKI = {
     "text": "It flutters proudly even when there is no wind. The smell of fresh pierogi makes it twice as brave.",
     "fact": "On wash day it hangs on the line by itself and enjoys the view.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/polmoki.webp",
     "gift": {"spd":8},
     "extra": "haymaker",
     "glb": null,
@@ -306,6 +312,7 @@ export const MOKI = {
     "text": "It is the only cat in the world that loves baths. Wherever it sits down for a while, a waterfall soon appears.",
     "fact": "It can sit perfectly still for three hours. After that it changes its ear.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/pucik.webp",
     "gift": {"hp":8},
     "extra": "tailsweep",
     "glb": null,
@@ -330,6 +337,7 @@ export const MOKI = {
     "text": "It can shrink until it fits inside a snail shell. The snail was not asked first.",
     "fact": "When it is tiny, it uses a clover leaf as an umbrella.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/mip.webp",
     "gift": {"spd":8},
     "extra": "nosepoke",
     "glb": null,
@@ -355,6 +363,7 @@ export const MOKI = {
     "text": "Half bee, half butterfly, and as warm as a candle. It wins every game of hide-and-seek, because nobody sees it.",
     "fact": "It once hid so well that it had to look for itself.",
     "drawn": "2026-12-28",
+    "drawing": "img/drawings/koko.webp",
     "gift": {"luk":8},
     "extra": "pollenhaze",
     "glb": null,

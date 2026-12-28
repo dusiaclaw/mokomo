@@ -75,6 +75,20 @@ nav button[aria-current]{background:var(--torch);color:#2a1c08}
 
 /* Mokopedia */
 .bench.index{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.info header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
+@media (min-width:761px){
+  .dex{display:grid;grid-template-columns:212px minmax(0,1fr);gap:30px;align-items:start}
+  .dex .index{display:flex;flex-direction:column;gap:5px;position:sticky;top:12px;max-height:calc(100dvh - 100px);overflow-y:auto;margin:0;padding:3px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .dex .index button{flex:none;display:flex;align-items:center;gap:12px;padding:3px 12px 3px 6px;text-align:left;font-size:18px}
+  .dex .index img{width:58px;height:46px}
+}
+@media (min-width:761px) and (max-width:1000px){.dex .split{grid-template-columns:minmax(0,1fr);gap:10px}.dex .hole{height:300px}}
+dialog.wide{width:min(980px,calc(100vw - 24px))}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair figure{margin:0;display:grid;gap:8px;text-align:center;font-weight:700;min-width:0}
+.pair img,.pair .hole{width:100%;height:min(58vh,460px);min-height:0;border-radius:12px}
+.pair img{object-fit:contain;background:#efeae2}
+.pair .hole{background:var(--night);touch-action:none}
 .sheet{margin:0;display:flex;flex-wrap:wrap;gap:12px 34px}
 .sheet dt{color:var(--dim);font-size:15px}
 .sheet dd{margin:0;font-weight:800;font-size:19px}
@@ -223,6 +237,8 @@ dialog h2{font-size:26px}
   .bench.index{display:flex;overflow-x:auto;margin-inline:-16px;padding:0 16px 6px;scrollbar-width:none}.bench.index button{flex:0 0 82px}
   .split,.lobby{grid-template-columns:minmax(0,1fr);gap:14px}
   .hole{height:270px;min-height:0}
+  .pair{grid-template-columns:1fr;gap:10px}.pair figure{gap:4px}.pair img,.pair .hole{height:min(33dvh,300px)}
+  dialog.wide{padding:14px}dialog.wide form{gap:10px}
   .info h2{font-size:34px}
   .panel{padding:14px}
   .moves{grid-template-columns:1fr 1fr}

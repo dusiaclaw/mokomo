@@ -1,6 +1,8 @@
 // What changed in each version of the game, newest first. The first line gives the game its version number,
 // so a new version starts with a new line here: [number, day, English, Polish]. Players read it: plain words, no names of real people.
 export const CHANGES = [
+  ['0.23', '2026-12-28', ['A button in the Mokopedia shows the original drawing of a Mok beside its 3D model.', 'On a PC the Mokopedia has the list of Moki on the left and the details on the right.'],
+    ['Przycisk w Mokopedii pokazuje oryginalny rysunek Moka obok modelu 3D.', 'Na komputerze lista Moków w Mokopedii jest po lewej, a szczegóły po prawej.']],
   ['0.22', '2026-12-28', ['The version number is next to the name of the game. Tap it to read what is new.'],
     ['Numer wersji jest obok nazwy gry. Dotknij go, aby przeczytać, co nowego.']],
   ['0.21', '2026-12-28', ['In a two-player battle, every move happens at the same moment on both devices.'],
