@@ -28,6 +28,9 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/i18n.js`: Polish texts and the language switch
 - `img/`, `audio/`: background pictures and battle music made with Gemini
 
+## Creating a new Mok
+Follow [docs/CREATING-MOKI.md](docs/CREATING-MOKI.md).
+
 ## Using your own 3D model
 Put a `.glb` file in the project and set its path in `glb:` in `js/data.js`. It is scaled automatically and should face forward (+z). Animations named `idle`, `attack`, `cast`, `hit`, `faint` and `win` are used when present.
 

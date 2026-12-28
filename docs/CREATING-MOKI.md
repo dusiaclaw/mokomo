@@ -1,0 +1,89 @@
+# Creating a Mok
+
+The rules for adding a new creature to Mokomo, from a drawing to the finished 3D model. One creature is a **Mok**, several are **Moki** (Mokomki in Polish).
+
+## 1. Design rules
+1. **The drawing decides.** Keep its proportions, number of limbs, expression and funny details. Do not correct uneven or odd parts.
+2. **Add as little as possible.** Only invent what the drawing cannot show, such as the back or missing colours, and tell the artist what was added.
+3. **Original only.** No names, characters, logos or close lookalikes from Pokémon or any other series.
+4. **Recognisable as a small picture.** It needs a clear outline and one feature nobody else has (a pond on its back, a bowl of fire, a round belly).
+5. **3 to 5 main colours**, different from the existing Moki.
+6. **Chunky parts.** No loose hair strands. Thin parts such as whiskers only when the drawing has them.
+7. **Friendly to children.** No blood, no realistic weapons.
+
+## 2. Name and texts
+- **Name:** one invented word, about 6 to 10 letters, easy to say in English and Polish. Mix two ideas: brawl + a cat's name = Brawlorian. The name is the same in both languages.
+- **Privacy:** this repository is public. Never write a child's or relative's name here, and crop names out of drawings before sharing them.
+- **Title:** "The ..." plus two or three words (The Pond Bearer).
+- **Text:** two short, slightly funny sentences about how it lives. Use "it".
+- **Height and weight:** as in `1.2 m` and `88 kg`.
+- Every title, text and move needs a Polish version in `js/i18n.js`.
+
+## 3. Type
+| Type | id | Strong against | Weak against |
+|---|---|---|---|
+| Ember | `ember` | Bloom | Tide |
+| Tide | `tide` | Ember | Bloom |
+| Bloom | `bloom` | Tide | Ember |
+| Fighting | `brawl` | nothing | nothing |
+
+Wild is only for moves that every Mok can learn. A new type needs six moves, a colour in `js/data.js` and `css/style.css`, and effects in `js/fx.js`.
+
+## 4. Numbers
+- **Skills:** the suggested setup spends exactly 100 points over Health, Attack, Defence, Speed and Luck, at most 50 in one.
+- **Gift:** 8 extra points in one skill that suits the creature.
+- **Moves:** it learns the 6 moves of its type, the 6 Wild moves and 1 `extra` move from another type.
+- **Suggested moves:** up to 4, costing 90 to 100 points with upgrades (5 points each, at most 3 per value).
+- **Stronger moves** must miss more often and have no more uses than weaker ones.
+- **Balance goal:** an average win rate of about 40 to 60% in the report from `tests/rules.test.mjs`. (Tarnox is slightly above this in v0.3.)
+
+## 5. The 3D model
+Moki are normally built in code, in `builders` in `js/models.js`. That keeps one style and lets every part move.
+
+- Faces **+z**, stands on **y = 0**, about **2 units tall**.
+- Low-poly with visible facets, flat shading and matte surfaces.
+- Put moving parts in these lists, and they move by themselves:
+
+| Part | What it does |
+|---|---|
+| `r.head` | looks around and nods |
+| `r.legs` | run during attacks |
+| `r.arms` | rise or punch (`userData`: rest, swing, raise, punch) |
+| `r.tail` | sways |
+| `r.eyes` | blink |
+
+- Set `r.weight` (light 0.8, heavy 1.5) and `r.mouth`, the point where ranged attacks start.
+- Look at it from the **back** too: in battle, players mostly see their own Mok from behind.
+
+A `.glb` file also works, see the README. Without its own animations it moves as one stiff piece.
+
+## 6. Picture prompt for Gemini (optional)
+Useful when a drawing is hard to read or the sides are unclear. Attach the drawing, and a screenshot of an existing Mok for the style.
+
+```text
+The first attached image is a creature drawn by children. Turn it into a 3D game character while staying faithful to their drawing.
+
+KEEP EXACTLY: the overall silhouette and proportions, the number and position of eyes, limbs, horns, tails and spikes, the facial expression, the colours, and every odd or asymmetrical detail. Do not make it more realistic, more symmetrical or more conventional. Do not add features that are not drawn. If something is unclear, choose the simplest interpretation. If the drawing has no colour, use 3 to 5 harmonious colours.
+
+STYLE: stylised low-poly 3D game model, chunky hand-cut facets, flat shading, matte surfaces, large readable shapes, expressive eyes. No fur strands, no thin or floating parts. If a second image is attached, copy only its rendering style, not its creature.
+
+LAYOUT: one character turnaround sheet with four full-body views of the SAME creature in a row: front, three-quarter front, exact side, back. Same scale in every view, feet on the same ground line, identical colours and details, nothing cropped or overlapping.
+
+POSE: neutral standing pose, limbs slightly away from the body, tail and wings visible, mouth closed.
+
+BACKGROUND: plain light grey, soft even lighting, no scenery, no strong shadows, no text, labels, logos or watermark. Wide 16:9 image.
+
+The creature must be an original design and must not resemble any existing franchise character.
+```
+
+## 7. Checklist
+- [ ] Drawing, name, type and special power agreed with the artist
+- [ ] Entry in `MOKI` in `js/data.js`
+- [ ] Builder in `js/models.js`
+- [ ] Voice in `BASE` in `js/audio.js`
+- [ ] Polish texts in `js/i18n.js`
+- [ ] Compared with the drawing from the front, side and back
+- [ ] Name fits its tile on a phone (390 px wide)
+- [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass, balance report read
+- [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters
+- [ ] `VERSION` and `NET_VERSION` raised in `js/data.js`
