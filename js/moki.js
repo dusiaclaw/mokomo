@@ -192,5 +192,69 @@ export const MOKI = {
         {"id":"secondwind","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "kogut": {
+    "name": "Kogut",
+    "by": ["c1"],
+    "el": "sky",
+    "el2": "brawl",
+    "title": "The Flexing Alarm Clock",
+    "height": "1.5 m",
+    "weight": "62 kg",
+    "text": "It lifts weights before sunrise and then wakes the whole village. Nobody has ever dared to press snooze.",
+    "gift": {"atk":8},
+    "extra": "stokeheart",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
+      "moves": [
+        {"id":"morningalarm","p":0,"a":0,"u":0},
+        {"id":"haymaker","p":0,"a":0,"u":0},
+        {"id":"wingpower","p":0,"a":0,"u":0},
+        {"id":"pawjab","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "mokakka": {
+    "name": "Mokakka",
+    "by": ["c1"],
+    "el": "plain",
+    "title": "The Plunger Knight",
+    "height": "1.3 m",
+    "weight": "74 kg",
+    "text": "It proudly guards every bathroom in the land. Its plunger has never lost a fight.",
+    "gift": {"def":8},
+    "extra": "bellybump",
+    "glb": null,
+    "build": {
+      "skills": {"hp":32,"atk":20,"def":28,"spd":8,"luk":12},
+      "moves": [
+        {"id":"cloggedtoilet","p":0,"a":0,"u":0},
+        {"id":"bellybump","p":0,"a":0,"u":0},
+        {"id":"secondwind","p":0,"a":0,"u":0},
+        {"id":"stonestance","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "polmoki": {
+    "name": "Polmoki",
+    "by": ["c1"],
+    "el": "sky",
+    "title": "The Living Flag",
+    "height": "1.7 m",
+    "weight": "12 kg",
+    "text": "It flutters proudly even when there is no wind. The smell of fresh pierogi makes it twice as brave.",
+    "gift": {"spd":8},
+    "extra": "haymaker",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":24,"def":18,"spd":24,"luk":12},
+      "moves": [
+        {"id":"polskiesmaki","p":1,"a":0,"u":0},
+        {"id":"recklessdive","p":0,"a":0,"u":0},
+        {"id":"protection","p":0,"a":0,"u":0},
+        {"id":"firstclaw","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

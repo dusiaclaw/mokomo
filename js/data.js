@@ -3,7 +3,7 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.10 · 28 Dec 2026';
+export const VERSION = 'v0.11 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
 export const NET_VERSION = '4.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
@@ -64,18 +64,21 @@ export const MOVES = {
   bigpurr:     { name: 'Big Purr',      el: 'brawl', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
   haymaker:    { name: 'Haymaker',      el: 'brawl', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'A huge swing from far behind the ear.' },
   giantpaw:    { name: 'Giant Paw',     el: 'brawl', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'An enormous paw drops from the sky.' },
-  // Flying (three moves: a Flying Mok usually has a second type)
+  // Flying
   featherdart: { name: 'Feather Dart',  el: 'sky',   kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt',  text: 'One feather, straight as an arrow.' },
   wingpower:   { name: 'Wing Power',    el: 'sky',   kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'Both wings strike with full force.' },
   protection:  { name: 'Protection',    el: 'sky',   kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', effect: 'guard', first: true, text: 'Goes first. Blocks 65% of damage this turn.' },
+  morningalarm:{ name: 'Morning Alarm', el: 'sky',   kind: 'hit',  cost: 24, power: 22, acc: 92, uses: 6,  fx: 'spray', look: 'alarm', effect: 'slow', text: 'Cock-a-doodle-doo! Half asleep, the target moves at half speed for 3 turns.' },
+  polskiesmaki:{ name: 'Polskie Smaki', el: 'sky',   kind: 'hit',  cost: 25, power: 22, acc: 92, uses: 5,  fx: 'spray', look: 'food', effect: 'drain', text: 'Pierogi, sausage and gherkins! Heals the user for half the damage.' },
   // Dragon (three moves)
   fireattack:  { name: 'Fire Attack',   el: 'drake', kind: 'hit',  cost: 23, power: 16, acc: 93, uses: 6,  fx: 'spray', effect: 'burn', text: 'Sets the target burning for 3 turns.' },
   healing:     { name: 'Healing',       el: 'drake', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
   dragoncomet: { name: 'Dragon Comet',  el: 'drake', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'A burning comet follows its roar.' },
-  // Normal (three moves)
+  // Normal
   nosepoke:    { name: 'Nose Poke',     el: 'plain', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'Long, pointy and right on target.' },
   heartkisses: { name: 'Heart Kisses',  el: 'plain', kind: 'hit',  cost: 22, power: 20, acc: 93, uses: 6,  fx: 'spray', look: 'heart', effect: 'weak', text: 'Hearts everywhere! The target hits 25% softer for 3 turns.' },
   hatwhack:    { name: 'Hat Whack',     el: 'plain', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'One big swing with whatever is on its head.' },
+  cloggedtoilet:{ name: 'Clogged Toilet', el: 'plain', kind: 'hit', cost: 35, power: 40, acc: 78, uses: 4,  fx: 'sky', look: 'toilet', effect: 'slow', text: 'A giant toilet drops in. The target is stuck: half speed for 3 turns.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },

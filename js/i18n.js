@@ -86,6 +86,9 @@ export const PL = {
   'Nose Poke': 'Ukłucie Nosem', 'Long, pointy and right on target.': 'Długi, spiczasty i zawsze trafia w punkt.',
   'Heart Kisses': 'Serduszkowe Buziaki', 'Hearts everywhere! The target hits 25% softer for 3 turns.': 'Wszędzie serduszka! Przez 3 tury cel bije o 25% słabiej.',
   'Hat Whack': 'Cios Czapką', 'One big swing with whatever is on its head.': 'Jeden wielki zamach tym, co ma na głowie.',
+  'Morning Alarm': 'Poranny Alarm', 'Cock-a-doodle-doo! Half asleep, the target moves at half speed for 3 turns.': 'Kukuryku! Zaspany cel przez 3 tury rusza się o połowę wolniej.',
+  'Clogged Toilet': 'Zatkana Toaleta', 'A giant toilet drops in. The target is stuck: half speed for 3 turns.': 'Z góry spada olbrzymia toaleta. Cel grzęźnie: przez 3 tury ma o połowę mniejszą szybkość.',
+  'Polskie Smaki': 'Polskie Smaki', 'Pierogi, sausage and gherkins! Heals the user for half the damage.': 'Pierogi, kiełbasa i ogórki! Leczy o połowę zadanych obrażeń.',
   'First Claw': 'Pierwszy Pazur', 'Always goes before normal moves.': 'Zawsze wyprzedza zwykłe ataki.',
   'Shoulder Crash': 'Cios Barkiem', 'Full body weight, no tricks.': 'Cała masa ciała, żadnych sztuczek.',
   'Stone Stance': 'Kamienna Postawa', 'Goes first. Blocks 65% of damage this turn.': 'Działa pierwsza. W tej turze blokuje 65% obrażeń.',
@@ -103,6 +106,9 @@ export const PL = {
   'The Belly Boxer': 'Brzuchaty Bokser', 'Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.': 'Siedzi spokojnie, okrągły jak głaz, dopóki ktoś nie szturchnie go w brzuch. Nikt jeszcze nie zrobił tego dwa razy.',
   'The Fan-Winged Dragon': 'Smok o Skrzydłach jak Wachlarze', 'Its big eyes notice everything around it. It lands only when its fluffy feet get cold.': 'Jego wielkie oczy dostrzegają wszystko dookoła. Ląduje tylko wtedy, gdy zmarzną mu puchate stopy.',
   'The Long-Nosed Oddball': 'Długonosy Wesołek', 'It waves to everybody, even to trees. Its hat is so tall that it always knows first when it starts to rain.': 'Macha do wszystkich, nawet do drzew. Ma tak wysoką czapkę, że zawsze pierwszy wie, kiedy zaczyna padać.',
+  'The Flexing Alarm Clock': 'Umięśniony Budzik', 'It lifts weights before sunrise and then wakes the whole village. Nobody has ever dared to press snooze.': 'Przed wschodem słońca podnosi ciężary, a potem budzi całą wieś. Nikt jeszcze nie odważył się włączyć drzemki.',
+  'The Plunger Knight': 'Rycerz Przepychacza', 'It proudly guards every bathroom in the land. Its plunger has never lost a fight.': 'Dumnie strzeże wszystkich łazienek w kraju. Jego przepychacz nie przegrał jeszcze żadnej walki.',
+  'The Living Flag': 'Żywa Flaga', 'It flutters proudly even when there is no wind. The smell of fresh pierogi makes it twice as brave.': 'Powiewa dumnie nawet wtedy, gdy nie ma wiatru. Zapach świeżych pierogów dodaje jej odwagi.',
   // Arenas
   'Ancient Ruins': 'Starożytne Ruiny', 'Torches and glowing runes at sunset': 'Pochodnie i świecące runy o zachodzie słońca', 'Night Stadium': 'Nocny Stadion', 'Floating Island': 'Latająca Wyspa', 'Coming later': 'Pojawi się później',
 };

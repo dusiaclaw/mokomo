@@ -31,7 +31,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 | Dragon | `drake` | nothing | nothing |
 | Normal | `plain` | nothing | nothing |
 
-A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Flying, Dragon and Normal have three moves each; Flying and Dragon work best together or as a second type. A move can show other particles than its type with `look` (Heart Kisses uses `heart`).
+A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Dragon has only three moves, so it works best together with another type. A move can show other particles than its type with `look` (`heart`, `food`, `alarm`, `toilet` in `js/fx.js`).
 
 Wild is only for moves that every Mok can learn. A new type needs six moves, a colour in `js/data.js` and `css/style.css`, and effects in `js/fx.js`.
 
@@ -49,7 +49,7 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 
 - Faces **+z**, stands on **y = 0**, about **2 units tall**.
 - **New Moki use the smooth, painted style** (first used for `goran`; the older ones are still low-poly with visible facets): melt `stick` and `egg` shapes together with `melt`, and cover them with one smooth skin with `sculpt`. Bones bend the skin at the neck, tail and legs. Wrap shapes in `once`, so they are made only once.
-- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts. `spun` stacks flat rings into upright bodies, heads and hats: use it for crisp stripes, which blur on a `sculpt` skin (see `dziwak`).
+- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts. `spun` stacks flat rings into upright bodies, heads and hats: use it for crisp stripes, which blur on a `sculpt` skin (see `dziwak`). `cloth3d` makes thin fluttering cloth, and `metalSky` as `envMap` makes metal shine (see `kogut`).
 - `r.livelyEye` makes an eye with a pupil that looks around, and eyelids that blink.
 - Put moving parts in these lists, and they move by themselves:
 
@@ -60,6 +60,11 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 | `r.arms` | rise or punch (`userData`: rest, swing, raise, punch) |
 | `r.hands` | wave from the wrist (joints inside the arms; `shift` in the arms' `userData` makes them take turns) |
 | `r.tail` | sways |
+| `r.wings` | flap against the body |
+| `r.brows` | eyebrows that show the mood (`userData`: tilt, y) |
+| `r.jaws`, `r.mouths` | open for shouting, winning and getting hit |
+| `r.lips` | a mouth from `lips` that really changes shape; `MOODS` lists the faces (smirk, calm, happy, grumpy, surprised, and one per action) |
+| `r.ticks` | your own movement: a function `(time, lift)` called on every frame (elbows, springs, fluttering cloth) |
 | `r.eyes` | blink |
 
 - Set `r.weight` (light 0.8, heavy 1.5) and `r.mouth`, the point where ranged attacks start.
