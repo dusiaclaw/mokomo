@@ -18,7 +18,7 @@ const EFFECTS = { burn: ['Burning', '#ff8a5c'], slow: ['Slowed', '#7fd0e6'], wea
 
 // Real names of the creators, only on this PC. Without the file the boxes are called Creator 1, 2, 3.
 const people = await import('./creators.local.js').then(m => m.default, () => ({}));
-const creator = id => (id === 'start' ? t('Starter box') : people[id] || t('Creator {0}', id.slice(1)));
+const creator = id => (id === 'claude' ? 'Claude' : people[id] || t('Creator {0}', id.slice(1)));
 const creators = c => c.by.map(creator).join(' + ');
 
 // ---------- saved data ----------
@@ -79,7 +79,7 @@ function drawDex() {
     <button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
     <div class="info">
       <div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>
-      <p>${c.by.includes('start') ? t('From the starter box') : t('Created by {0}', esc(creators(c)))}</p>
+      <p>${t('Created by {0}', esc(creators(c)))}</p>
       <div class="facts">${elChip(c.el)}<span>${getLang() === 'pl' ? c.height.replace('.', ',') : c.height}</span><span>${c.weight}</span></div>
       <p>${t(c.text)}</p>
       <p>${beats ? t('Strong against {0} and weak against {1}', elChip(beats), elChip(loses)) : t('No strong or weak side against any type')}</p>
@@ -112,7 +112,7 @@ function drawLibrary() {
   const shown = box === 'all' ? BOXES : [box];
   page.innerHTML = `<div class="libtop"><h2>${t('Library')}</h2><p class="dim">${t('Pick Moki from any box. Your bench: {0} of {1}.', save.bench.length, BENCH_MAX)}</p></div>
     <div class="filter" role="group" aria-label="${t('Boxes')}">${['all', ...BOXES].map(b => `<button data-box="${b}" aria-pressed="${b === box}">${b === 'all' ? t('All boxes') : esc(creator(b))} <span class="num">${b === 'all' ? all.length : inBox(b).length}</span></button>`).join('')}</div>
-    ${shown.map(b => `<section class="boxed"><h3>${b === 'start' ? creator(b) : t('Box: {0}', esc(creator(b)))}</h3>${inBox(b).length ? `<div class="moks">${inBox(b).map(card).join('')}</div>` : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}</section>`).join('')}`;
+    ${shown.map(b => `<section class="boxed"><h3>${t('Box: {0}', esc(creator(b)))}</h3>${inBox(b).length ? `<div class="moks">${inBox(b).map(card).join('')}</div>` : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}</section>`).join('')}`;
   const again = q => { const y = scrollY; drawLibrary(); scrollTo(0, y); $(q)?.focus({ preventScroll: true }); };
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(x => { x.onclick = () => f(x.dataset[k]); });
   each('box', b => { box = b; sfx.tap(); again(`[data-box=${b}]`); });

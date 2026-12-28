@@ -14,7 +14,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 ## 2. Name and texts
 - **Name:** one invented word, about 6 to 10 letters, easy to say in English and Polish. Mix two ideas: brawl + a cat's name = Brawlorian. The name is the same in both languages.
 - **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The names on the Library boxes live only in `js/creators.local.js`, which git ignores.
-- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, or `start` for the starter Moki). A shared creation lists several, such as `['c2', 'c3']`.
+- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, or `claude` for Moki designed by Claude). A shared creation lists several, such as `['c2', 'c3']`.
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
 - **Text:** two short, slightly funny sentences about how it lives. Use "it".
 - **Height and weight:** as in `1.2 m` and `88 kg`.

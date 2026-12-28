@@ -18,7 +18,7 @@ export const PL = {
   'Your fighter': 'Twój zawodnik', 'Choose {0}': 'Wybierz: {0}', 'Train {0}': 'Trenuj: {0}',
   'Power': 'Moc', 'Heals': 'Leczy', 'Hits': 'Trafia', 'Left': 'Zostało', 'Uses': 'Użycia', '{0} uses': 'użycia: {0}',
   // Library
-  'Starter box': 'Pudełko startowe', 'Creator {0}': 'Twórca {0}', 'From the starter box': 'Z pudełka startowego', 'Created by {0}': 'Autor: {0}', 'Show {0} in the Mokopedia': 'Pokaż w Mokopedii: {0}',
+  'Creator {0}': 'Twórca {0}', 'Created by {0}': 'Autor: {0}', 'Show {0} in the Mokopedia': 'Pokaż w Mokopedii: {0}',
   'Choose': 'Wybierz', 'On the bench ✓': 'W drużynie ✓', 'Add to bench': 'Do drużyny', 'Pick Moki from any box. Your bench: {0} of {1}.': 'Wybieraj Moki z każdego pudełka. Twoja drużyna: {0} z {1}.',
   'Boxes': 'Pudełka', 'All boxes': 'Wszystkie', 'Box: {0}': 'Pudełko: {0}', 'This box is still empty. Draw a Mok to fill it!': 'To pudełko jest jeszcze puste. Narysuj Moka, aby je zapełnić!',
   // Training

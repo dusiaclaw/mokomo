@@ -5,7 +5,7 @@
 export const MOKI = {
   "cindram": {
     "name": "Cindram",
-    "by": ["start"],
+    "by": ["claude"],
     "el": "ember",
     "title": "The Coalfleece Ram",
     "height": "1.4 m",
@@ -26,7 +26,7 @@ export const MOKI = {
   },
   "brazork": {
     "name": "Brazork",
-    "by": ["start"],
+    "by": ["claude"],
     "el": "ember",
     "title": "The Walking Brazier",
     "height": "1.7 m",
@@ -47,7 +47,7 @@ export const MOKI = {
   },
   "tarnox": {
     "name": "Tarnox",
-    "by": ["start"],
+    "by": ["claude"],
     "el": "tide",
     "title": "The Pond Bearer",
     "height": "1.8 m",
@@ -68,7 +68,7 @@ export const MOKI = {
   },
   "quillfin": {
     "name": "Quillfin",
-    "by": ["start"],
+    "by": ["claude"],
     "el": "tide",
     "title": "The Air Swimmer",
     "height": "2.1 m",
@@ -89,7 +89,7 @@ export const MOKI = {
   },
   "mossgnarl": {
     "name": "Mossgnarl",
-    "by": ["start"],
+    "by": ["claude"],
     "el": "bloom",
     "title": "The Stump Giant",
     "height": "2.0 m",
@@ -110,7 +110,7 @@ export const MOKI = {
   },
   "petalynx": {
     "name": "Petalynx",
-    "by": ["start"],
+    "by": ["claude"],
     "el": "bloom",
     "title": "The Thistle Prowler",
     "height": "1.1 m",
@@ -131,7 +131,7 @@ export const MOKI = {
   },
   "brawlorian": {
     "name": "Brawlorian",
-    "by": ["c2","c3"],
+    "by": ["c3"],
     "el": "brawl",
     "title": "The Belly Boxer",
     "height": "1.2 m",
