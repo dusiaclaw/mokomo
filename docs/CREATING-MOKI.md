@@ -40,7 +40,8 @@ Wild is only for moves that every Mok can learn. A new type needs six moves, a c
 - **Moves:** it learns the 6 moves of its type, the 6 Wild moves and 1 `extra` move from another type.
 - **Suggested moves:** up to 4, costing 90 to 100 points with upgrades (5 points each, at most 3 per value).
 - **Stronger moves** must miss more often and have no more uses than weaker ones.
-- **Balance goal:** an average win rate of about 40 to 60% in the report from `tests/rules.test.mjs`. (Tarnox is slightly above this in v0.3.)
+- **Balance comes later.** While many new Moki are being added, do not test or tune how strong each one is. Give it sensible numbers and move on; all Moki get balanced together at the end.
+- **Balance goal (for that later round):** an average win rate of about 40 to 60% in the report from `tests/rules.test.mjs`. (Tarnox is slightly above this in v0.3.)
 
 ## 5. The 3D model
 Moki are normally built in code, in `builders` in `js/models.js`. That keeps one style and lets every part move.
@@ -91,6 +92,6 @@ Name, type and attacks of a finished Mok can be changed later with the Moki-Buil
 - [ ] Polish texts in `js/i18n.js`
 - [ ] Compared with the drawing from the front, side and back
 - [ ] Name fits its tile on a phone (390 px wide)
-- [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass, balance report read
+- [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass (ignore the balance report for now)
 - [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters
 - [ ] `VERSION` raised in `js/data.js` (devices notice changed Moki by themselves)
