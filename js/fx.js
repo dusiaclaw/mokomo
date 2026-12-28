@@ -7,12 +7,13 @@ const PALETTE = {
   ember: ['#ffd76a', '#ff8a2b', '#e2431e'],
   tide:  ['#d9fbff', '#4fc6e6', '#2386c4'],
   bloom: ['#e4f59a', '#9acb45', '#e08ac6'],
+  brawl: ['#f4ecff', '#a985e6', '#5a4fa8'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
   heal:  ['#f3ffd0', '#a9f08a', '#5fd3a0'],
 };
 const GEO = {
   ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
-  bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), heal: new THREE.OctahedronGeometry(0.8),
+  bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
 };
 
 export class FX {
@@ -96,6 +97,12 @@ export class FX {
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
     if (el === 'ember') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
+    else if (el === 'brawl') { // a giant paw, pads down
+      const part = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, flatShading: true, emissive: color, emissiveIntensity: 0.2 })); m.position.set(x, y, z); g.add(m); };
+      part(rough(new THREE.CylinderGeometry(0.8, 0.95, 4, 10), 0.05), '#f2e4cb', 0, 2.2, 0); part(rough(new THREE.IcosahedronGeometry(1.35, 2), 0.05).scale(1, 0.6, 1), '#f2e4cb', 0, 0.2, 0);
+      part(new THREE.IcosahedronGeometry(0.6, 1).scale(1.1, 0.4, 0.9), '#e59aa2', 0, -0.5, -0.2);
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.62, z = 1.05 - Math.abs(i - 1.5) * 0.25; part(rough(new THREE.IcosahedronGeometry(0.46, 1), 0.05, i), '#f2e4cb', x, 0, z); part(new THREE.IcosahedronGeometry(0.22, 1).scale(1, 0.5, 1), '#e59aa2', x, -0.38, z); }
+    }
     else {
       const wood = new THREE.MeshStandardMaterial({ color: '#7a5638', flatShading: true }), leaf = new THREE.MeshStandardMaterial({ color: '#7fae3a', flatShading: true });
       g.add(new THREE.Mesh(rough(new THREE.CylinderGeometry(0.4, 0.6, 4.4, 9), 0.08), wood));
@@ -104,7 +111,7 @@ export class FX {
     return this.run(g, 1.05, (p, dt, s) => {
       const f = Math.max(0, (p - 0.3) / 0.7);
       g.position.set(to.x, 11 - f * f * 10, to.z); g.scale.setScalar(0.25 + Math.min(1, p / 0.3) * 0.75);
-      if (el === 'bloom') g.rotation.z = f * 1.2; else g.rotation.y = s * 5;
+      if (el === 'bloom') g.rotation.z = f * 1.2; else if (el !== 'brawl') g.rotation.y = s * 5;
     }).then(() => {
       this.ring(to, PALETTE[el][1], { r: 6, life: 0.8 }); this.ring(to, PALETTE[el][0], { r: 4, life: 0.6 });
       this.burst(V(to.x, 0.8, to.z), el, { n: 80, speed: 8, life: 1.2, size: 0.22, up: 4, grav: -9 });

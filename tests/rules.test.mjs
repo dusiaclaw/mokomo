@@ -102,7 +102,7 @@ for (const a of ids) {
   for (const b of ids) {
     let w = 0;
     for (let i = 0; i < N; i++) { const [win, n] = fight(std(a), std(b)); if (win === 0) w++; else if (win === -1) w += 0.5; turns += n; fights++; }
-    if (a !== b) wins[a] += w / N / 5;
+    if (a !== b) wins[a] += w / N / (ids.length - 1);
     line += String(Math.round(w / N * 100)).padStart(8);
   }
   console.log(line);

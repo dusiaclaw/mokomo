@@ -1,5 +1,5 @@
-// All sound is made here with Web Audio: no sound files. The battle music is an original drum piece.
-// Every note is placed on a clock shared by both devices, so they play the same beat at the same moment.
+// Sound effects are made here with Web Audio. The battle music is an original track made with Gemini.
+// It follows a clock shared by both devices, so they play the same beat at the same moment.
 import { MOKI } from './data.js';
 
 let ctx, master, musicBus, sfxBus, noiseBuf, timer = null, song = null;
@@ -13,11 +13,11 @@ export function unlockAudio() {
     musicBus = ctx.createGain(); sfxBus = ctx.createGain(); musicBus.connect(master); sfxBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVolume();
+    applyVolume(); loadTrack();
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-export function applyVolume() { if (ctx) { musicBus.gain.value = volume.music * 0.55; sfxBus.gain.value = volume.sfx * 0.7; } }
+export function applyVolume() { if (ctx) { musicBus.gain.cancelScheduledValues(0); musicBus.gain.value = volume.music * 0.8; sfxBus.gain.value = volume.sfx * 0.7; } }
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -41,62 +41,55 @@ function noise(at, type, f0, f1, q, peak, attack, decay, out) {
 }
 
 // ---------- music ----------
-const BPM = 126, STEP = 60000 / BPM / 4, BAR = 16;
-const row = s => [...s.replace(/\s/g, '')].map(c => (c === '.' ? 0 : c === 'x' ? 1 : 0.55));
-const DRUMS = {
-  a: { low: row('x..o ..x. x.o. ..x.'), mid: row('..x. o... ..x. oox.'), hat: row('o.oo o.oo o.oo o.oo') },
-  b: { low: row('x..x ..x. x..x .xx.'), mid: row('.ox. .ox. .ox. xoxx'), hat: row('xooo xooo xooo xooo') },
-};
-// Scale steps over a low D; null = rest. Two eight-step phrases per bar.
-const SCALE = [0, 1, 4, 5, 7, 8, 10];
-const LEAD = [
-  [4, null, null, 5, 4, null, 2, null], [3, null, 2, 1, 0, null, null, null], [4, null, null, 5, 7, null, 8, null], [7, 5, 4, null, 2, null, 1, null],
-  [7, null, 7, 8, 9, null, 8, 7], [5, null, 4, null, 5, 7, null, null], [9, null, 8, null, 7, 5, 4, 2], [3, 2, 1, null, 0, null, null, null],
-];
-const BASS = [0, 0, 1, 0, 0, 5, 3, 1];
-const note = (deg, root) => root + 12 * Math.floor(deg / 7) + SCALE[((deg % 7) + 7) % 7];
+// The track plays from its beginning, then repeats a 64-bar stretch (120 BPM) that ends as it began.
+const LOOP_FROM = 20.04, LOOP_TO = 148.04, FADE = 0.03, LOOP = LOOP_TO - LOOP_FROM;
+let track = null, loading = null;
+function loadTrack() {
+  loading ??= fetch(new URL('../audio/battle.mp3', import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })
+    .then(b => ctx.decodeAudioData(b)).then(b => { track = b; }).catch(e => { loading = null; console.warn('Music could not be loaded', e); });
+}
+/** Place in the file for a time (seconds) since the music began. */
+const placeAt = s => (s + 0.001 < LOOP_TO ? s : LOOP_FROM + Math.max(0, (s - LOOP_FROM + 0.001) % LOOP - 0.001)); // the millisecond absorbs rounding at the loop point
 
-function playStep(n, at) {
-  const bar = Math.floor(n / BAR), s = n % BAR, part = Math.floor(bar / 8) % 4, b8 = bar % 8, out = musicBus;
-  const hot = song.heat, d = part % 2 || hot > 0.5 ? DRUMS.b : DRUMS.a, start = bar < 2;
-  if (d.low[s]) { tone(at, 'sine', 118, 43, 0.95 * d.low[s], 0.003, 0.34, out); noise(at, 'lowpass', 900, 120, 0.5, 0.3 * d.low[s], 0.002, 0.07, out); }
-  if (!start && d.mid[s]) { tone(at, 'triangle', 236, 128, 0.42 * d.mid[s], 0.002, 0.16, out); noise(at, 'bandpass', 1500, 700, 1.2, 0.2 * d.mid[s], 0.001, 0.06, out); }
-  if (!start) noise(at, 'highpass', 7600, 7600, 0.7, 0.075 * d.hat[s], 0.001, 0.035, out);
-  if (b8 === 7 && s >= 12) tone(at, 'sine', 210 - (s - 12) * 28, 70, 0.7, 0.002, 0.2, out);
-  if (n % (BAR * 8) === 0 && bar) noise(at, 'highpass', 4200, 2600, 0.4, 0.26, 0.004, 1.3, out);
-  if (s % 4 === 0 || (hot > 0.5 && s % 2 === 0)) tone(at, 'sawtooth', hz(note(BASS[b8], 38)), hz(note(BASS[b8], 38)), 0.24, 0.008, 0.2, out, 620 + hot * 700);
-  if (s === 0 && !(bar % 2)) for (const k of [50, 57]) tone(at, 'triangle', hz(k), hz(k), 0.07, 0.3, 3.2, out);
-  if (part !== 0 && s % 2 === 0) { // plucked lead, answered by a flute an octave up in later parts
-    const deg = LEAD[(b8 + (part === 3 ? 4 : 0)) % 8][s / 2];
-    if (deg !== null) {
-      const f = hz(note(deg, 62));
-      tone(at, 'sawtooth', f, f, 0.15, 0.004, 0.3, out, 2600); tone(at, 'triangle', f * 2, f * 2, 0.06, 0.003, 0.18, out);
-      if (part >= 2) tone(at + 0.01, 'sine', f * 2, f * 2, 0.085, 0.04, 0.42, out);
-    }
-  }
+/** Plays from the place that belongs to shared time `s` up to the loop point, starting at audio time `at`. */
+function playPart(s, at) {
+  const from = placeAt(s), src = ctx.createBufferSource(), g = ctx.createGain(), end = at + LOOP_TO - from;
+  src.buffer = track; src.connect(g); g.connect(musicBus);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + FADE);
+  g.gain.setValueAtTime(1, end); g.gain.linearRampToValueAtTime(0, end + FADE); // overlaps with the next part
+  src.start(at, from); src.stop(end + FADE);
+  song.parts = [...song.parts.slice(-1), { src, at, from }]; song.until = s + LOOP_TO - from;
 }
 
 /** startAt is a time on the shared clock; clock() returns the shared time now (milliseconds). */
 export function startMusic(startAt, clock) {
   stopMusic(); if (!ctx) return;
-  song = { startAt, clock, next: 0, heat: 0 };
-  musicBus.gain.cancelScheduledValues(0); applyVolume();
+  loadTrack(); song = { startAt, clock, parts: [], until: null }; applyVolume();
   const tick = () => {
-    if (!song || ctx.state !== 'running') return;
-    const now = song.clock(), delay = (ctx.outputLatency || ctx.baseLatency || 0) * 1000;
-    song.next = Math.max(song.next, Math.ceil((now + delay + 15 - song.startAt) / STEP)); // after a pause, join in at the right place
-    for (let when; (when = song.startAt + song.next * STEP - now - delay) < 260; song.next++) playStep(song.next, ctx.currentTime + when / 1000);
+    if (!song || !track || ctx.state !== 'running') return;
+    const now = (song.clock() - song.startAt) / 1000 + (ctx.outputLatency || ctx.baseLatency || 0);
+    if (song.until !== null && song.until < now) song.until = null; // was paused: join in at the right place
+    if (song.until === null) { const s = Math.max(0, now + 0.12); if (s - now < 1.5) playPart(s, ctx.currentTime + s - now); }
+    else if (song.until - now < 1.5) playPart(song.until, ctx.currentTime + song.until - now);
   };
-  timer = setInterval(tick, 60); tick();
+  timer = setInterval(tick, 100); tick();
 }
-export function musicHeat(v) { if (song) song.heat = v; }
-export function stopMusic() { clearInterval(timer); timer = null; if (song && ctx) musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.25); song = null; }
-/** For tests: which step is playing now. */
-export const musicStep = () => (song ? (song.clock() - song.startAt) / STEP : null);
+export function stopMusic() {
+  clearInterval(timer); timer = null; if (!song) return;
+  const old = song.parts; song = null;
+  musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+  old.forEach(p => { try { p.src.stop(ctx.currentTime + 0.9); } catch { /* already ended */ } });
+}
+/** For tests: the place in the file being heard now, in seconds. */
+export function musicPlace() {
+  const p = song?.parts.findLast(x => x.at <= ctx.currentTime);
+  return p ? p.from + ctx.currentTime - p.at - (ctx.outputLatency || ctx.baseLatency || 0) : null;
+}
+export const _test = { placeAt, LOOP_FROM, LOOP_TO };
 
 // ---------- sound effects ----------
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'] };
+const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),

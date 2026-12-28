@@ -1,6 +1,6 @@
 # Mokomo
 
-A turn-based 3D creature battle game for two devices, in the browser. Prototype v0.1.
+A turn-based 3D creature battle game for two devices, in the browser. Prototype v0.3.
 The creatures (Moki), moves, arena, music and artwork are original to this game.
 
 ## Play
@@ -14,7 +14,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - 100 skill points per Mok over Health, Attack, Defence, Speed and Luck (50 at most in one), plus a small natural gift.
 - 100 attack points buy up to 4 moves. Left-over points buy upgrades (5 points each): more power, better accuracy, more uses.
 - Stronger moves miss more often and have fewer uses.
-- Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember.
+- Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting has no strong or weak side.
 
 ## Files
 - `js/data.js`: names, texts, numbers, version. Change balance here.
@@ -22,17 +22,19 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/models.js`: the Moki and their movements
 - `js/arenas.js`: arenas. Add a builder here and set `ready: true` in `data.js`.
 - `js/fx.js`, `js/stage.js`: effects, camera
-- `js/audio.js`: music and sounds, all generated; the music follows a clock shared by both devices
+- `js/audio.js`: sound effects and the battle music, which follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games
 - `js/main.js`: the four screens and online play
-- `img/`: background pictures made with Gemini
+- `js/i18n.js`: Polish texts and the language switch
+- `img/`, `audio/`: background pictures and battle music made with Gemini
 
 ## Using your own 3D model
 Put a `.glb` file in the project and set its path in `glb:` in `js/data.js`. It is scaled automatically and should face forward (+z). Animations named `idle`, `attack`, `cast`, `hit`, `faint` and `win` are used when present.
 
 ## Tests
+- `node tests/texts.test.mjs`: every text has a Polish version
 - `node tests/rules.test.mjs`: rules and a balance report
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
 
 ## Licences
-Three.js (MIT), PeerJS (MIT), Lilita One and Alegreya Sans (OFL).
+Three.js (MIT), PeerJS (MIT), Grandstander and Alegreya Sans (OFL).

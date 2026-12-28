@@ -1,0 +1,22 @@
+// Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
+import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js';
+const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
+const need = new Set();
+for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
+for (const m of src.matchAll(/(?:fail\(|error: |why: )'([^']+)'/g)) need.add(m[1]);
+for (const m of src.matchAll(/'(\{0\} [^']+)'/g)) need.add(m[1]);
+for (const m of net.matchAll(/(?:return|onError\()\s*'([^']{12,})'/g)) need.add(m[1].replace(/\\u2019/g, '’'));
+for (const e of ['Burning', 'Slowed', 'Weakened', 'Powered up']) need.add(e);
+for (const e of Object.values(D.ELEMENTS)) need.add(e.name);
+for (const s of D.SKILLS) need.add(s.name).add(s.hint);
+for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.text);
+for (const c of Object.values(D.MOKI)) need.add(c.title).add(c.text);
+for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
+need.delete('Connection problem');
+const missing = [...need].filter(k => !Object.hasOwn(PL, k)), unused = Object.keys(PL).filter(k => !need.has(k));
+const holes = s => (s.match(/\{\d\}/g) || []).sort().join();
+console.log(need.size, 'texts; missing:', missing, '; not used:', unused);
+assert.equal(missing.length, 0); for (const [k, v] of Object.entries(PL)) assert.equal(holes(k), holes(v), k);
+setLang('pl'); assert.equal(t('Choose {0}', 'X'), 'Wybierz: X'); setLang('xx'); assert.equal(t('Join'), 'Join');
+console.log('All texts have a Polish version.');

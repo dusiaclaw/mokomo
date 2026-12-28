@@ -2,11 +2,12 @@
 // Online, the host's device runs the battle; the guest sends its choices and shows what the host reports.
 import {
   VERSION, NET_VERSION, SKILL_POINTS, ATTACK_POINTS, SKILL_MAX, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX,
-  ELEMENTS, SKILLS, MOVES, MOKI, ARENAS, learnable,
+  ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, ARENAS, learnable,
 } from './data.js';
 import * as R from './rules.js';
+import { t, setLang, getLang, LANGS } from './i18n.js';
 import { Stage } from './stage.js';
-import { unlockAudio, applyVolume, volume, startMusic, stopMusic, musicHeat, musicStep, sfx } from './audio.js';
+import { unlockAudio, applyVolume, volume, startMusic, stopMusic, musicPlace, sfx } from './audio.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -17,10 +18,11 @@ const EFFECTS = { burn: ['Burning', '#ff8a5c'], slow: ['Slowed', '#7fd0e6'], wea
 
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
-const save = { name: '', active: 'cindram', arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
+const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
+  if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
@@ -33,7 +35,7 @@ const stage = new Stage($('#gl'));
 let screen = 'dex', sel = save.active, net = null, fight = null, thumbs = {};
 
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
 
 // ---------- navigation ----------
@@ -43,30 +45,38 @@ function go(to) {
   draw(); scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.go); }; });
+function chooseLang(l) {
+  save.lang = l; setLang(l);
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+  const names = { dex: t('Mokopedia'), train: t('Training'), lobby: t('Lobby') };
+  document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
+  $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
+}
+document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
 function draw() { ({ dex: drawDex, train: drawTrain, lobby: drawLobby })[screen](); }
 
-const elChip = el => `<span class="chip" data-el="${el}">${ELEMENTS[el].name}</span>`;
-const bench = () => `<div class="bench" role="group" aria-label="Bench">${Object.entries(MOKI).map(([id, c]) =>
-  `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? '<span class="star">Fighter</span>' : ''}</button>`).join('')}</div>`;
+const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
+const bench = () => `<div class="bench" role="group" aria-label="${t('Bench')}">${Object.entries(MOKI).map(([id, c]) =>
+  `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}</div>`;
 function wireBench() { page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`).focus({ preventScroll: true }); }; }); }
 const showMok = () => { const h = $('.hole'); stage.showcase(sel, h); h.onclick = () => stage.poke(); };
-const moveFacts = m => [m.power ? `Power <em>${m.power}</em>` : '', m.heal ? `Heals <em>${m.heal}%</em>` : '', m.kind === 'hit' ? `Hits <em>${m.acc}%</em>` : ''].filter(Boolean);
+const moveFacts = m => [m.power ? `${t('Power')} <em>${m.power}</em>` : '', m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : '', m.kind === 'hit' ? `${t('Hits')} <em>${m.acc}%</em>` : ''].filter(Boolean);
 const plain = a => a.join(', ').replace(/<\/?em>/g, '');
 
 // ---------- Mokopedia ----------
 function drawDex() {
   const c = MOKI[sel], b = save.builds[sel], beats = ELEMENTS[c.el].beats, loses = Object.keys(ELEMENTS).find(e => ELEMENTS[e].beats === c.el);
   page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
-    <button class="hole" aria-label="${c.name}: tap to see it move"></button>
+    <button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
     <div class="info">
-      <div><h2>${c.name}</h2><p class="dim">${c.title}</p></div>
-      <div class="facts">${elChip(c.el)}<span>${c.height}</span><span>${c.weight}</span></div>
-      <p>${c.text}</p>
-      <p>Strong against ${elChip(beats)} and weak against ${elChip(loses)}</p>
-      <div class="stats">${SKILLS.map(k => { const v = b.skills[k.id], g = c.gift[k.id] || 0; return `<div class="stat"><span>${k.name}</span><div class="bar"><i style="width:${v / 58 * 100}%"></i>${g ? `<i class="gift" style="width:${g / 58 * 100}%"></i>` : ''}</div><span class="num">${v}${g ? ` +${g}` : ''}</span></div>`; }).join('')}</div>
-      <p class="dim">The pale part is ${c.name}’s natural gift: ${Object.entries(c.gift).map(([k, v]) => `+${v} ${SKILLS.find(s => s.id === k).name}`)}, on top of your 100 points.</p>
-      <div class="rows">${b.moves.map(x => { const m = R.upgraded(x); return `<div class="mrow"><b>${m.name}</b>${elChip(m.el)}<small>${[...moveFacts(m), `${m.uses} uses`].join(', ').replace(/<\/?em>/g, '')}</small></div>`; }).join('')}</div>
-      <div class="acts">${sel === save.active ? '<button class="btn" disabled>Your fighter</button>' : `<button class="btn main" id="use">Choose ${c.name}</button>`}<button class="btn" id="edit">Train ${c.name}</button></div>
+      <div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>
+      <div class="facts">${elChip(c.el)}<span>${getLang() === 'pl' ? c.height.replace('.', ',') : c.height}</span><span>${c.weight}</span></div>
+      <p>${t(c.text)}</p>
+      <p>${beats ? t('Strong against {0} and weak against {1}', elChip(beats), elChip(loses)) : t('No strong or weak side against any type')}</p>
+      <div class="stats">${SKILLS.map(k => { const v = b.skills[k.id], g = c.gift[k.id] || 0; return `<div class="stat"><span>${t(k.name)}</span><div class="bar"><i style="width:${v / 58 * 100}%"></i>${g ? `<i class="gift" style="width:${g / 58 * 100}%"></i>` : ''}</div><span class="num">${v}${g ? ` +${g}` : ''}</span></div>`; }).join('')}</div>
+      <p class="dim">${t('The pale part is a natural gift ({0}) on top of your 100 points.', Object.entries(c.gift).map(([k, v]) => `+${v} ${t(SKILLS.find(s => s.id === k).name)}`).join(', '))}</p>
+      <div class="rows">${b.moves.map(x => { const m = R.upgraded(x); return `<div class="mrow"><b>${t(m.name)}</b>${elChip(m.el)}<small>${plain([...moveFacts(m), t('{0} uses', m.uses)])}</small></div>`; }).join('')}</div>
+      <div class="acts">${sel === save.active ? `<button class="btn" disabled>${t('Your fighter')}</button>` : `<button class="btn main" id="use">${t('Choose {0}', c.name)}</button>`}<button class="btn" id="edit">${t('Train {0}', c.name)}</button></div>
     </div></div><p class="ver">Mokomo ${VERSION}</p>`;
   wireBench(); showMok();
   const u = $('#use'); if (u) u.onclick = () => { save.active = sel; store(); sfx.up(); stage.poke(); draw(); };
@@ -80,20 +90,20 @@ function drawTrain() {
   const others = learnable(sel).filter(id => !b.moves.some(m => m.id === id));
   const up = (m, i, k, label, val) => {
     const can = R.canUpgrade[k](MOVES[m.id]) && val !== null;
-    return can ? `<div class="up">${label}<br><b class="num">${val}</b><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="Less ${label}">−</button><span class="num" aria-label="${m[k]} of ${UPGRADE_MAX} upgrades">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && aLeft >= UPGRADE_COST && !(k === 'a' && R.upgraded(m).acc >= 100) ? '' : 'disabled'} aria-label="More ${label}">+</button></div></div>` : '';
+    return can ? `<div class="up">${label}<br><b class="num">${val}</b><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${t('Less {0}', label)}">−</button><span class="num" aria-label="${t('{0} of {1} upgrades', m[k], UPGRADE_MAX)}">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && aLeft >= UPGRADE_COST && !(k === 'a' && R.upgraded(m).acc >= 100) ? '' : 'disabled'} aria-label="${t('More {0}', label)}">+</button></div></div>` : '';
   };
   page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
-    <div class="col"><button class="hole" style="height:290px;min-height:0" aria-label="${c.name}: tap to see it move"></button>
-      <section class="panel"><div class="budget"><h2>Skills</h2><b class="num">${left} left</b><div class="bar"><i style="width:${100 - left}%"></i></div></div>
-      ${SKILLS.map(k => `<div class="skill"><span>${k.name}</span><button class="sq" data-sk="${k.id},-1" aria-label="Less ${k.name}" ${b.skills[k.id] ? '' : 'disabled'}>−</button><input type="range" min="0" max="${SKILL_MAX}" value="${b.skills[k.id]}" data-range="${k.id}" aria-label="${k.name}"><button class="sq" data-sk="${k.id},1" aria-label="More ${k.name}" ${left && b.skills[k.id] < SKILL_MAX ? '' : 'disabled'}>+</button><output class="num">${b.skills[k.id]}</output><small>${k.hint}${c.gift[k.id] ? ` (+${c.gift[k.id]} natural gift)` : ''}</small></div>`).join('')}
+    <div class="col"><button class="hole" style="height:290px;min-height:0" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
+      <section class="panel"><div class="budget"><h2>${t('Skills')}</h2><b class="num">${t('{0} left', left)}</b><div class="bar"><i style="width:${100 - left}%"></i></div></div>
+      ${SKILLS.map(k => `<div class="skill"><span>${t(k.name)}</span><button class="sq" data-sk="${k.id},-1" aria-label="${t('Less {0}', t(k.name))}" ${b.skills[k.id] ? '' : 'disabled'}>−</button><input type="range" min="0" max="${SKILL_MAX}" value="${b.skills[k.id]}" data-range="${k.id}" aria-label="${t(k.name)}"><button class="sq" data-sk="${k.id},1" aria-label="${t('More {0}', t(k.name))}" ${left && b.skills[k.id] < SKILL_MAX ? '' : 'disabled'}>+</button><output class="num">${b.skills[k.id]}</output><small>${t(k.hint)}${c.gift[k.id] ? ' ' + t('(+{0} natural gift)', c.gift[k.id]) : ''}</small></div>`).join('')}
       </section></div>
-    <section class="panel"><div class="budget"><h2>Attacks</h2><b class="num">${aLeft} left</b><div class="bar"><i style="width:${100 - aLeft}%"></i></div></div>
-      <div class="picked">${b.moves.map((m, i) => { const u = R.upgraded(m); return `<div class="card"><header><div><b>${u.name}</b> ${elChip(u.el)}</div><span class="cost num">${R.moveCost(m)} points</span></header>
-        <p class="dim">${u.text}</p><div class="ups">${up(m, i, 'p', u.heal ? 'Heals %' : 'Power', u.power || u.heal || null)}${up(m, i, 'a', 'Hits %', u.acc)}${up(m, i, 'u', 'Uses', u.uses)}</div>
-        ${b.moves.length > 1 ? `<div style="text-align:right;margin-top:10px"><button class="x" data-drop="${i}">Remove</button></div>` : ''}</div>`; }).join('')}</div>
-      <p style="margin-bottom:12px">${b.moves.length < MAX_MOVES ? `Add up to ${MAX_MOVES - b.moves.length} more. Each upgrade costs ${UPGRADE_COST} points.` : `Four moves is the limit. Remove one to swap it. Each upgrade costs ${UPGRADE_COST} points.`}</p>
-      <div class="rows">${others.map(id => { const m = MOVES[id]; return `<button class="pick" data-add="${id}" ${b.moves.length < MAX_MOVES && m.cost <= aLeft ? '' : 'disabled'}><span><b>${m.name}</b> ${elChip(m.el)}</span><span class="cost num">${m.cost} points</span><small>${[plain(moveFacts(m)), `${m.uses} uses`].filter(Boolean).join(', ')}. ${m.text}</small></button>`; }).join('')}</div>
-      <div class="acts" style="margin-top:18px"><button class="btn" id="reset">Use suggested setup</button></div>
+    <section class="panel"><div class="budget"><h2>${t('Attacks')}</h2><b class="num">${t('{0} left', aLeft)}</b><div class="bar"><i style="width:${100 - aLeft}%"></i></div></div>
+      <div class="picked">${b.moves.map((m, i) => { const u = R.upgraded(m); return `<div class="card"><header><div><b>${t(u.name)}</b> ${elChip(u.el)}</div><span class="cost num">${t('{0} points', R.moveCost(m))}</span></header>
+        <p class="dim">${t(u.text)}</p><div class="ups">${up(m, i, 'p', u.heal ? t('Heals %') : t('Power'), u.power || u.heal || null)}${up(m, i, 'a', t('Hits %'), u.acc)}${up(m, i, 'u', t('Uses'), u.uses)}</div>
+        ${b.moves.length > 1 ? `<div style="text-align:right;margin-top:10px"><button class="x" data-drop="${i}">${t('Remove')}</button></div>` : ''}</div>`; }).join('')}</div>
+      <p style="margin-bottom:12px">${b.moves.length < MAX_MOVES ? t('Add up to {0} more. Each upgrade costs {1} points.', MAX_MOVES - b.moves.length, UPGRADE_COST) : t('Four moves is the limit. Remove one to swap it. Each upgrade costs {0} points.', UPGRADE_COST)}</p>
+      <div class="rows">${others.map(id => { const m = MOVES[id]; return `<button class="pick" data-add="${id}" ${b.moves.length < MAX_MOVES && m.cost <= aLeft ? '' : 'disabled'}><span><b>${t(m.name)}</b> ${elChip(m.el)}</span><span class="cost num">${t('{0} points', m.cost)}</span><small>${[plain(moveFacts(m)), t('{0} uses', m.uses)].filter(Boolean).join(', ')}. ${t(m.text)}</small></button>`; }).join('')}</div>
+      <div class="acts" style="margin-top:18px"><button class="btn" id="reset">${t('Use suggested setup')}</button></div>
     </section></div>`;
   wireBench(); showMok();
   const changed = q => { store(); const y = scrollY; drawTrain(); scrollTo(0, y); if (q) $(q)?.focus({ preventScroll: true }); };
@@ -103,7 +113,7 @@ function drawTrain() {
     const k = x.dataset.range;
     x.oninput = () => { // keep the slider itself in place while dragging
       setSkill(k, Number(x.value)); x.value = b.skills[k]; x.parentElement.querySelector('output').textContent = b.skills[k];
-      const l = SKILL_POINTS - R.skillTotal(b), box = x.closest('.panel'); $('.budget b', box).textContent = `${l} left`; $('.budget i', box).style.width = `${100 - l}%`;
+      const l = SKILL_POINTS - R.skillTotal(b), box = x.closest('.panel'); $('.budget b', box).textContent = t('{0} left', l); $('.budget i', box).style.width = `${100 - l}%`;
     };
     x.onchange = () => changed(`[data-range=${k}]`);
   });
@@ -114,7 +124,7 @@ function drawTrain() {
 }
 
 // ---------- Lobby ----------
-const myName = () => save.name.trim() || 'Player';
+const myName = () => save.name.trim() || t('Player');
 const myCard = () => ({ name: myName(), cid: save.active, build: save.builds[save.active] });
 function cleanCard(p) {
   const build = p && R.cleanBuild(p.cid, p.build);
@@ -125,19 +135,19 @@ function drawLobby() {
   sel = save.active;
   const c = MOKI[sel], state = net?.state;
   let right;
-  if (state === 'hosting') right = `<section class="panel col center"><h2>Your room</h2>${net.code
-    ? `<p>Tell the other player this code</p><div class="big" id="roomcode">${net.code}</div><button class="btn" id="share">Share link</button><p class="dim">The battle starts by itself when they join. Keep this screen open.</p>`
-    : `<p>${net.error ? '' : 'Opening a room…'}</p>`}${net.error ? `<p class="err">${esc(net.error)}</p>` : ''}<button class="btn" id="cancel">Close room</button></section>`;
-  else if (state === 'joining') right = `<section class="panel col center"><h2>Joining ${esc(net.code)}…</h2><p class="dim">This usually takes a few seconds.</p><button class="btn" id="cancel">Cancel</button></section>`;
-  else if (state === 'ready') right = `<section class="panel col center"><h2>Connected!</h2><p class="versus">${esc(net.me.name)} vs ${esc(net.other?.name || '…')}</p><p class="dim">Entering the arena…</p></section>`;
-  else right = `<section class="panel col"><h2>Play together</h2><button class="btn main" id="host">Host a game</button>
-      <form class="join" id="jf"><input type="text" id="code" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(net?.want || '')}"><button class="btn">Join</button></form>
-      ${net?.error ? `<p class="err" role="alert">${esc(net.error)}</p>` : ''}</section>
-    <section class="panel col"><h2>Play alone</h2><p>Practise against the computer with a random Mok.</p><button class="btn" id="solo">Start practice battle</button></section>
-    <section class="panel col"><h2>Arena</h2><div class="arenas">${Object.entries(ARENAS).map(([id, a]) => `<button data-arena="${id}" aria-pressed="${id === save.arena}" ${a.ready ? '' : 'disabled'}><b>${a.name}</b><small>${a.text}</small></button>`).join('')}</div><p class="dim">The host’s arena is used.</p></section>`;
-  page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${c.name}: tap to see it move"></button>
-    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${elChip(c.el)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>Change fighter</button></div>
-    <label class="f">Your name<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="Player" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
+  if (state === 'hosting') right = `<section class="panel col center"><h2>${t('Your room')}</h2>${net.code
+    ? `<p>${t('Tell the other player this code')}</p><div class="big" id="roomcode">${net.code}</div><button class="btn" id="share">${t('Share link')}</button><p class="dim">${t('The battle starts by itself when they join. Keep this screen open.')}</p>`
+    : `<p>${net.error ? '' : t('Opening a room…')}</p>`}${net.error ? `<p class="err">${esc(t(net.error))}</p>` : ''}<button class="btn" id="cancel">${t('Close room')}</button></section>`;
+  else if (state === 'joining') right = `<section class="panel col center"><h2>${t('Joining {0}…', esc(net.code))}</h2><p class="dim">${t('This usually takes a few seconds.')}</p><button class="btn" id="cancel">${t('Cancel')}</button></section>`;
+  else if (state === 'ready') right = `<section class="panel col center"><h2>${t('Connected!')}</h2><p class="versus">${esc(net.me.name)} vs ${esc(net.other?.name || '…')}</p><p class="dim">${t('Entering the arena…')}</p></section>`;
+  else right = `<section class="panel col"><h2>${t('Play together')}</h2><button class="btn main" id="host">${t('Host a game')}</button>
+      <form class="join" id="jf"><input type="text" id="code" maxlength="4" placeholder="${t('CODE')}" aria-label="${t('Room code')}" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(net?.want || '')}"><button class="btn">${t('Join')}</button></form>
+      ${net?.error ? `<p class="err" role="alert">${esc(t(net.error))}</p>` : ''}</section>
+    <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>
+    <section class="panel col"><h2>${t('Arena')}</h2><div class="arenas">${Object.entries(ARENAS).map(([id, a]) => `<button data-arena="${id}" aria-pressed="${id === save.arena}" ${a.ready ? '' : 'disabled'}><b>${t(a.name)}</b><small>${t(a.text)}</small></button>`).join('')}</div><p class="dim">${t('The host’s arena is used.')}</p></section>`;
+  page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
+    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${elChip(c.el)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>${t('Change fighter')}</button></div>
+    <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
     <div class="col">${right}</div></div>`;
   showMok();
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
@@ -148,7 +158,7 @@ function drawLobby() {
   on('#solo', () => { sfx.tap(); startSolo(); });
   on('#share', async () => {
     const url = new URL(location.href); url.hash = ''; url.searchParams.set('room', net.code);
-    try { if (navigator.share) await navigator.share({ title: 'Mokomo', text: `Battle me in Mokomo! Room ${net.code}`, url: url.href }); else { await navigator.clipboard.writeText(url.href); toast('Link copied'); } } catch (e) { if (e.name !== 'AbortError') toast(url.href); }
+    try { if (navigator.share) await navigator.share({ title: 'Mokomo', text: t('Battle me in Mokomo! Room {0}', net.code), url: url.href }); else { await navigator.clipboard.writeText(url.href); toast(t('Link copied')); } } catch (e) { if (e.name !== 'AbortError') toast(url.href); }
   });
   page.querySelectorAll('[data-arena]').forEach(x => { x.onclick = () => { save.arena = x.dataset.arena; store(); sfx.tap(); drawLobby(); }; });
   const jf = $('#jf'); if (jf) jf.onsubmit = e => { e.preventDefault(); const code = normalizeCode($('#code').value); if (code.length === 4) startJoin(code); else { net = { error: 'A room code has 4 characters.', want: code }; sfx.no(); drawLobby(); } };
@@ -162,7 +172,7 @@ function leaveNet() {
   try { n.room?.destroy(); } catch { /* already closed */ }
   try { n.link?.close(); } catch { /* already closed */ }
 }
-const fail = msg => { leaveNet(); net = { error: msg }; if (screen === 'lobby' && !fight) drawLobby(); else toast(msg); };
+const fail = msg => { leaveNet(); net = { error: msg }; if (screen === 'lobby' && !fight) drawLobby(); else toast(t(msg)); };
 const sharedClock = () => performance.now() + (net?.offset || 0); // the host's clock
 
 function startHost() {
@@ -233,7 +243,7 @@ function guestHears(n, m) {
   else if (m.t === 'bye') lost();
 }
 function lost() {
-  const f = fight, name = net?.other?.name || 'The other player';
+  const f = fight, name = net?.other?.name || t('The other player');
   leaveNet();
   if (f) f.lost(name); else { net = { error: 'The connection was lost. Open or join a room again.' }; if (screen === 'lobby') drawLobby(); }
 }
@@ -241,7 +251,7 @@ function lost() {
 function startSolo() {
   leaveNet();
   const ids = Object.keys(MOKI).filter(i => i !== save.active), cid = ids[Math.floor(Math.random() * ids.length)];
-  const st = R.newBattle([myCard(), { name: 'Computer', cid, build: MOKI[cid].build }]);
+  const st = R.newBattle([myCard(), { name: t('Computer'), cid, build: MOKI[cid].build }]);
   beginFight({ st, side: 0, arena: save.arena, at: performance.now() + 900, net: null });
 }
 
@@ -261,7 +271,7 @@ class Fight {
     document.body.classList.add('fight'); $('#top').hidden = page.hidden = true; arenaEl.hidden = false;
     page.innerHTML = '';
     const plate = (f, cls) => `<div class="plate ${cls}" data-el="${MOKI[f.cid].el}"><header><b>${MOKI[f.cid].name}</b><span>${esc(f.name)}</span></header><div class="hp"><u></u><i></i></div><footer><div class="tags"></div><span class="num"></span></footer></div>`;
-    arenaEl.innerHTML = `${plate(this.foe, 'foe')}${plate(this.me, 'me')}<div class="tools"><button id="snd">Sound</button><button id="quit">Leave</button></div>
+    arenaEl.innerHTML = `${plate(this.foe, 'foe')}${plate(this.me, 'me')}<div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div>
       <div class="dock"><p class="say" aria-live="polite"></p><div class="moves"></div></div><div class="banner"></div>`;
     $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => this.askSound();
     this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)];
@@ -275,7 +285,7 @@ class Fight {
 
     this.banner(`${esc(this.me.name)}<br>vs<br>${esc(this.foe.name)}`); await pause(1700); if (!this.open) return;
     this.banner(''); await stage.intro(); if (!this.open) return;
-    this.banner('Fight!'); sfx.count(true); this.choose(); await pause(800); if (this.open && this.st.winner === null) this.banner('');
+    this.banner(t('Fight!')); sfx.count(true); this.choose(); await pause(800); if (this.open && this.st.winner === null) this.banner('');
   }
 
   say(t) { $('.say', arenaEl).textContent = t; }
@@ -284,27 +294,27 @@ class Fight {
     const f = this.st.f[who], s = this.shown[who], el = this.plates[this.near(who)], q = s.hp / s.max, bar = $('.hp i', el);
     bar.style.transform = $('.hp u', el).style.transform = `scaleX(${q})`; bar.className = q < 0.25 ? 'low' : q < 0.5 ? 'mid' : '';
     $('footer span', el).textContent = `${s.hp} / ${s.max}`;
-    $('.tags', el).innerHTML = Object.entries(EFFECTS).filter(([k]) => f[k] > 0).map(([k, [n, c]]) => `<i style="--c:${c}">${n} ${f[k]}</i>`).join('');
+    $('.tags', el).innerHTML = Object.entries(EFFECTS).filter(([k]) => f[k] > 0).map(([k, [n, c]]) => `<i style="--c:${c}">${t(n)} ${f[k]}</i>`).join('');
   }
   drawMoves(active, chosen = null) {
     const a = this.me, d = this.foe, box = $('.moves', arenaEl);
-    if (R.mustScuffle(a)) { box.innerHTML = `<button data-i="-1" data-el="wild" ${active ? '' : 'disabled'}><b>Scuffle</b><small>All moves are used up</small></button>`; }
+    if (R.mustScuffle(a)) { box.innerHTML = `<button data-i="-1" data-el="wild" ${active ? '' : 'disabled'}><b>${t('Scuffle')}</b><small>${t('All moves are used up')}</small></button>`; }
     else box.innerHTML = a.moves.map((m, i) => {
       const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid].el) : 1, hit = Math.round(R.hitChance(a, d, m));
-      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${m.text}"><b>${m.name}</b><small>${m.kind === 'hit' ? `<span>Power <em>${m.power}</em></span><span>Hits <em>${hit}%</em></span>` : `<span>${m.heal ? `Heals <em>${m.heal}%</em>` : m.effect === 'guard' ? 'Block' : 'Power up'}</span>`}<span>Left <em>${a.left[i]}</em></span>${f > 1 ? '<span><em>Strong</em></span>' : f < 1 ? '<span>Weak</span>' : ''}</small></button>`;
+      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
     }).join('');
     box.querySelectorAll('button').forEach(b => { b.onclick = () => this.pick(Number(b.dataset.i)); });
   }
 
   choose() {
-    this.busy = false; stage.setShot('choose'); this.drawMoves(true); this.say(`What should ${MOKI[this.me.cid].name} do?`);
+    this.busy = false; stage.setShot('choose'); this.drawMoves(true); this.say(t('What should {0} do?', MOKI[this.me.cid].name));
     if (!this.net) this.picks[1] = R.cpuPick(this.st, 1);
     this.settle();
   }
   pick(i) {
     if (this.busy || this.picks[this.side] !== null || !R.legalPick(this.me, i)) return;
     sfx.tap(); this.picks[this.side] = i; this.drawMoves(false, i);
-    if (this.net) { this.say(`Waiting for ${this.foe.name}…`); if (this.side) this.net.link.send({ t: 'pick', turn: this.st.turn, i }); clearTimeout(this.idle); this.idle = setTimeout(() => { if (this.open && !this.busy) stage.setShot('orbit'); }, 1400); }
+    if (this.net) { this.say(t('Waiting for {0}…', this.foe.name)); if (this.side) this.net.link.send({ t: 'pick', turn: this.st.turn, i }); clearTimeout(this.idle); this.idle = setTimeout(() => { if (this.open && !this.busy) stage.setShot('orbit'); }, 1400); }
     this.settle();
   }
   /** Host only: the guest's choice has arrived. It may come while this device is still showing the last turn. */
@@ -327,7 +337,6 @@ class Fight {
       this.busy = true; clearTimeout(this.idle); this.picks = [null, null]; this.banner(''); this.drawMoves(false);
       await this.play(ev); if (!this.open) return;
       this.st = st; this.shown = st.f.map(f => ({ hp: f.hp, max: f.max })); [0, 1].forEach(w => this.drawPlate(w));
-      musicHeat(st.f.some(f => f.hp < f.max * 0.35) ? 1 : 0);
       if (st.winner === null && !this.queue.length) this.choose();
     }
     this.showing = false;
@@ -345,18 +354,18 @@ class Fight {
       const side = e.who === undefined ? 0 : this.near(e.who), f = this.st.f[e.who], name = f && MOKI[f.cid].name;
       if (e.k === 'use') {
         await pause(250); if (!this.open) return;
-        this.say(`${name} uses ${e.name}!`); lastEl = e.el; await stage.act({ ...e, side });
-      } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, 'Missed!', 'miss'); this.say(`${name} got out of the way!`); await pause(950); }
+        this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = e.el; await stage.act({ ...e, side });
+      } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t('{0} got out of the way!', name)); await pause(950); }
       else if (e.k === 'dmg') {
-        if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await pause(350); if (!this.open) return; this.say(`${name} is hurt by the fire.`); }
-        if (e.recoil) { await pause(350); if (!this.open) return; this.say(`${name} hurt itself too.`); }
+        if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await pause(350); if (!this.open) return; this.say(t('{0} is hurt by the fire.', name)); }
+        if (e.recoil) { await pause(350); if (!this.open) return; this.say(t('{0} hurt itself too.', name)); }
         stage.hit({ ...e, side, el: lastEl });
         this.shown[e.who].hp = e.hp; this.drawPlate(e.who);
-        this.pop(e.who, e.amount, e.crit ? 'crit' : '', e.crit ? 'Critical!' : e.guard ? 'Blocked' : e.eff > 1 ? 'Strong hit' : e.eff < 1 ? 'Weak hit' : '');
+        this.pop(e.who, e.amount, e.crit ? 'crit' : '', e.crit ? t('Critical!') : e.guard ? t('Blocked') : e.eff > 1 ? t('Strong hit') : e.eff < 1 ? t('Weak hit') : '');
         await pause(e.burn || e.recoil ? 750 : 1050);
       } else if (e.k === 'heal') { stage.heal(side); this.shown[e.who].hp = e.hp; this.drawPlate(e.who); this.pop(e.who, `+${e.amount}`, 'heal'); await pause(950); }
-      else if (e.k === 'status') { stage.status(side, e.s); this.say(`${name} ${{ burn: 'is burning!', slow: 'is slowed down!', weak: 'is weakened!', power: 'is powered up!', guard: 'braces itself!' }[e.s]}`); await pause(850); }
-      else if (e.k === 'faint') { this.say(`${name} is out of the fight!`); await stage.faint(side); }
+      else if (e.k === 'status') { stage.status(side, e.s); this.say(t({ burn: '{0} is burning!', slow: '{0} is slowed down!', weak: '{0} is weakened!', power: '{0} is powered up!', guard: '{0} braces itself!' }[e.s], name)); await pause(850); }
+      else if (e.k === 'faint') { this.say(t('{0} is out of the fight!', name)); await stage.faint(side); }
       else if (e.k === 'end') return this.finish(e.winner);
     }
   }
@@ -368,13 +377,13 @@ class Fight {
     winner < 0 ? sfx.down() : won ? sfx.win() : sfx.lose();
     $('.dock', arenaEl).hidden = true; this.plates[0].hidden = this.plates[1].hidden = true; stage.bottom = 0;
     const m = winner >= 0 && MOKI[this.st.f[winner].cid].name;
-    this.endText = [winner < 0 ? 'Draw!' : won ? 'You win!' : 'You lose', winner < 0 ? 'Both Moki are down.' : `${m} takes the arena.`];
+    this.endText = [winner < 0 ? t('Draw!') : won ? t('You win!') : t('You lose'), winner < 0 ? t('Both Moki are down.') : t('{0} takes the arena.', m)];
     this.endButtons();
   }
   endButtons(note = '') {
     const mine = this.again[this.side], other = this.again[1 - this.side];
-    this.banner(this.endText[0], `<p>${esc(note || (this.net && other && !mine ? `${this.foe.name} wants a rematch!` : mine ? `Waiting for ${this.foe.name}…` : this.endText[1]))}</p>
-      <div class="acts">${note ? '' : `<button class="btn main" id="again" ${mine ? 'disabled' : ''}>Rematch</button>`}<button class="btn" id="back">Back to lobby</button></div>`, true);
+    this.banner(this.endText[0], `<p>${esc(note || (this.net && other && !mine ? t('{0} wants a rematch!', this.foe.name) : mine ? t('Waiting for {0}…', this.foe.name) : this.endText[1]))}</p>
+      <div class="acts">${note ? '' : `<button class="btn main" id="again" ${mine ? 'disabled' : ''}>${t('Rematch')}</button>`}<button class="btn" id="back">${t('Back to lobby')}</button></div>`, true);
     const a = $('#again', arenaEl); if (a) a.onclick = () => { sfx.tap(); if (!this.net) return startSolo(); this.net.link.send({ t: 'again' }); this.wantAgain(this.side); };
     $('#back', arenaEl).onclick = () => { sfx.tap(); this.leave(); };
   }
@@ -389,18 +398,18 @@ class Fight {
     d.onclose = () => d.remove(); wire(d); d.showModal();
   }
   askLeave() {
-    this.dialog(`<h2>Leave the battle?</h2><p>${this.net ? 'The battle ends for both players.' : 'This battle will be lost.'}</p><div class="acts"><button class="btn main" value="no">Keep fighting</button><button class="btn" id="yes" value="yes">Leave</button></div>`,
+    this.dialog(`<h2>${t('Leave the battle?')}</h2><p>${this.net ? t('The battle ends for both players.') : t('This battle will be lost.')}</p><div class="acts"><button class="btn main" value="no">${t('Keep fighting')}</button><button class="btn" id="yes" value="yes">${t('Leave')}</button></div>`,
       d => { $('#yes', d).onclick = () => this.leave(); });
   }
   askSound() {
-    this.dialog(`<h2>Sound</h2>${[['music', 'Music'], ['sfx', 'Effects']].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"></label>`).join('')}<button class="btn main">Done</button>`,
+    this.dialog(`<h2>${t('Sound')}</h2>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"></label>`).join('')}<button class="btn main">${t('Done')}</button>`,
       d => d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; }));
   }
   lost(name) {
     stopMusic(); this.open = false; clearTimeout(this.idle);
-    if (this.over) { this.open = true; this.net = null; this.endButtons(`${name} has left.`); return; }
+    if (this.over) { this.open = true; this.net = null; this.endButtons(t('{0} has left.', name)); return; }
     stage.setShot('orbit'); $('.dock', arenaEl).hidden = true;
-    this.banner('Connection lost', `<p>${esc(name)} is no longer connected.</p><div class="acts"><button class="btn main" id="back">Back to lobby</button></div>`);
+    this.banner(t('Connection lost'), `<p>${esc(t('{0} is no longer connected.', name))}</p><div class="acts"><button class="btn main" id="back">${t('Back to lobby')}</button></div>`);
     $('#back', arenaEl).onclick = () => this.leave();
   }
   leave() { this.close(); fight = null; leaveNet(); arenaEl.hidden = true; $('#top').hidden = page.hidden = false; document.body.classList.remove('fight'); go('lobby'); }
@@ -408,9 +417,10 @@ class Fight {
 }
 
 // ---------- start ----------
+chooseLang(save.lang);
 thumbs = stage.portraits(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
-if (invited.length === 4) { net = { want: invited }; go('lobby'); toast('Tap Join to enter the room'); } else go('dex');
+if (invited.length === 4) { net = { want: invited }; go('lobby'); toast(t('Tap Join to enter the room')); } else go('dex');
 
 // For the automatic tests
-window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, musicStep, save };
+window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, musicPlace, getLang, save };

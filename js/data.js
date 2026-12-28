@@ -1,7 +1,7 @@
 // All game content: elements, skills, moves, Moki, arenas. Change names and numbers here.
 
-export const VERSION = 'v0.1 · 28 Dec 2026';
-export const NET_VERSION = 1; // raise when rules or messages change, so mismatched devices are told to reload
+export const VERSION = 'v0.3 · 28 Dec 2026';
+export const NET_VERSION = 2; // raise when rules or messages change, so mismatched devices are told to reload
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -14,6 +14,7 @@ export const ELEMENTS = {
   ember: { name: 'Ember', beats: 'bloom', color: '#f0642f' },
   tide:  { name: 'Tide',  beats: 'ember', color: '#3aa9c9' },
   bloom: { name: 'Bloom', beats: 'tide',  color: '#8dbb45' },
+  brawl: { name: 'Fighting', beats: null, color: '#a985e6' }, // no strong or weak side
   wild:  { name: 'Wild',  beats: null,    color: '#c2ae8b' },
 };
 
@@ -49,6 +50,13 @@ export const MOVES = {
   saproot:     { name: 'Sap Root',      el: 'bloom', kind: 'hit',  cost: 25, power: 22, acc: 92, uses: 5,  fx: 'spray', effect: 'drain', text: 'Heals the user for half the damage.' },
   barkbreaker: { name: 'Bark Breaker',  el: 'bloom', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'A crushing blow of living wood.' },
   oldoakfall:  { name: 'Old Oak Fall',  el: 'bloom', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'An ancient tree comes down.' },
+  // Fighting
+  pawjab:      { name: 'Paw Jab',       el: 'brawl', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'One short, honest punch.' },
+  bellybump:   { name: 'Belly Bump',    el: 'brawl', kind: 'hit',  cost: 20, power: 25, acc: 92, uses: 8,  fx: 'melee', text: 'The roundest attack there is.' },
+  tailsweep:   { name: 'Tail Sweep',    el: 'brawl', kind: 'hit',  cost: 20, power: 21, acc: 92, uses: 7,  fx: 'melee', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
+  bigpurr:     { name: 'Big Purr',      el: 'brawl', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
+  haymaker:    { name: 'Haymaker',      el: 'brawl', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'A huge swing from far behind the ear.' },
+  giantpaw:    { name: 'Giant Paw',     el: 'brawl', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'An enormous paw drops from the sky.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },
@@ -101,6 +109,12 @@ export const MOKI = {
     text: 'You will smell flowers first. By the time you wonder why, it is already behind you.',
     gift: { luk: 8 }, extra: 'coalrush', glb: null,
     build: { skills: { hp: 20, atk: 27, def: 11, spd: 27, luk: 15 }, moves: [mv('creeperlash', 1), mv('barkbreaker'), mv('thornflick', 1), mv('pollenhaze', 0, 0, 1)] },
+  },
+  brawlorian: {
+    name: 'Brawlorian', el: 'brawl', title: 'The Belly Boxer', height: '1.2 m', weight: '88 kg',
+    text: 'Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.',
+    gift: { def: 8 }, extra: 'cinderspit', glb: null,
+    build: { skills: { hp: 28, atk: 27, def: 18, spd: 14, luk: 13 }, moves: [mv('haymaker', 0, 1), mv('bellybump', 1), mv('tailsweep'), mv('pawjab', 1)] },
   },
 };
 

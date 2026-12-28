@@ -57,6 +57,34 @@ export function makeFlame(r, h) {
   return g;
 }
 
+/** A bent, tapering tube through the given points; thick(u) is its radius from start (0) to end (1). */
+function tube(points, thick, n = 18, sides = 9) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => V(...p))), g = new THREE.TubeGeometry(curve, n, 1, sides), a = g.attributes.position, v = V();
+  for (let i = 0; i < a.count; i++) {
+    const u = Math.floor(i / (sides + 1)) / n, c = curve.getPointAt(u);
+    v.fromBufferAttribute(a, i).sub(c).multiplyScalar(thick(u)).add(c);
+    a.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+
+/** Splits a shape into [fur, patches]: facets whose middle lies in one of the balls [x, y, z, radius] belong to a patch. Corners close to a ball's edge (within snap) move onto it, for a round outline. */
+function patches(geo, balls, snap) {
+  const a = (geo.index ? geo.toNonIndexed() : geo).attributes.position, out = [[], []], m = V(), v = V(), c = V();
+  for (let i = 0; i < a.count; i++) for (const [x, y, z, r] of balls) {
+    const d = v.fromBufferAttribute(a, i).distanceTo(c.set(x, y, z));
+    if (Math.abs(d - r) < snap) { v.sub(c).multiplyScalar(r / d).add(c); a.setXYZ(i, v.x, v.y, v.z); break; }
+  }
+  for (let i = 0; i < a.count; i += 3) {
+    m.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) m.add(v.fromBufferAttribute(a, i + k));
+    m.divideScalar(3);
+    const to = out[balls.some(([x, y, z, r]) => m.distanceTo(v.set(x, y, z)) < r) ? 1 : 0];
+    for (let k = 0; k < 3; k++) to.push(a.getX(i + k), a.getY(i + k), a.getZ(i + k));
+  }
+  return out.map(p => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; });
+}
+
 class Rig {
   constructor(cid) {
     this.cid = cid;
@@ -173,7 +201,7 @@ class Rig {
     this.arms.forEach((a, i) => {
       const side = i ? 1 : -1, b = a.userData;
       a.rotation.z = side * ((b.rest ?? 0.15) + Math.sin(k * (b.beat ?? 1.7) + i * 0.3) * (b.swing ?? 0.06) + lift * (b.raise ?? 1.6));
-      a.rotation.x = -run * 0.9;
+      a.rotation.x = -run * 0.9 - lift * (b.punch ?? 0);
     });
     this.tail.forEach((s, i) => {
       s.rotation.y = Math.sin(k * 2.2 - i * 0.55) * 0.13 * (1 + lift);
@@ -416,6 +444,46 @@ const builders = {
     r.add(j, ico(0.14, 1, 0.1), dark, [0, 0, -0.06]);
     for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; r.add(j, cone(0.05, 0.3, 4), i % 2 ? petal : petal2, [Math.cos(a) * 0.08, Math.sin(a) * 0.08, -0.24], [-PI / 2 + Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35], [1, 1, 1], 0.25); }
     r.weight = 0.8; r.mouth.set(0, 1.4, 1.15);
+  },
+
+  // Follows a child's pen drawing: small head, huge round body, uneven ears, dot eyes, W mouth, patches where they were drawn.
+  brawlorian(r) {
+    const fur = '#f2e4cb', ink = '#474c8c', line = '#2b2d52', pink = '#e59aa2';
+    const coat = (parent, geo, balls, pos, snap = 0.035) => patches(geo, balls, snap).forEach((g, i) => r.add(parent, g, i ? ink : fur, pos));
+    coat(r.body, ico(1, 9, 0.018).scale(0.7, 0.76, 0.66),
+      [[-0.45, 0.54, 0.19, 0.19], [0.45, 0.4, 0.38, 0.25], [0.3, -0.52, 0.4, 0.2], [-0.38, -0.54, 0.3, 0.17], [-0.2, 0.25, -0.6, 0.27]], [0, 0.75, 0]);
+
+    const head = r.head = r.joint(r.body, 0, 1.46, 0.08);
+    coat(head, ico(1, 7, 0.018).scale(0.31, 0.35, 0.29), [[-0.14, 0.29, 0.1, 0.14], [0.22, -0.08, 0.19, 0.12]], [0, 0.29, 0], 0.02);
+    // One ear flops outwards, the other stands tall
+    for (const [x, y, tilt, h] of [[-0.23, 0.53, 0.8, 0.34], [0.17, 0.6, -0.08, 0.38]]) {
+      const ear = r.joint(head, x, y, 0); ear.rotation.z = tilt;
+      r.add(ear, cone(0.14, h, 4), fur, [0, h * 0.3, 0], [0, PI / 4, 0], [1, 1, 0.75]);
+      r.add(ear, cone(0.085, h * 0.68, 4), pink, [0, h * 0.24, 0.045], [0, PI / 4, 0], [1, 1, 0.75]);
+    }
+    for (const [x, y] of [[-0.14, 0.35], [0.1, 0.39]]) {
+      const e = r.joint(head, x, y, 0.262, r.eyes);
+      r.add(e, new THREE.SphereGeometry(0.042, 10, 8), line, [], [], [0.85, 1.15, 0.6]);
+      r.add(e, new THREE.SphereGeometry(0.012, 6, 5), '#ffffff', [0.012, 0.02, 0.024], [], [1, 1, 1], 1);
+    }
+    for (const x of [-0.075, 0.015]) r.add(head, new THREE.TorusGeometry(0.045, 0.011, 4, 9, PI), line, [x, 0.15, 0.262], [0.4, 0, PI]);
+    for (const [s, y, turn] of [[-1, 0.3, 0.6], [-1, 0.27, 0.25], [-1, 0.23, 0.1], [1, 0.27, 0.14], [1, 0.23, -0.1], [1, 0.19, -0.5]]) {
+      r.add(head, cyl(0.005, 0.009, 0.32, 4).translate(0, 0.16, 0), line, [s * 0.27, y, 0.12], [0, 0, -s * (PI / 2 - turn)]);
+    }
+
+    // Two long front legs resting on the belly; they are the fists
+    for (const s of [-1, 1]) {
+      const a = r.joint(r.body, s * 0.21, 1.17, 0.47, r.arms);
+      a.userData = { rest: 0, swing: 0.015, raise: 0.18, punch: 1.35 };
+      coat(a, tube([[0, 0, 0], [0, -0.35, 0.15], [0, -0.75, 0.19], [0, -1.02, 0.2]], u => u > 0.98 ? 0.02 : 0.115 + Math.sin(u * PI) * 0.015 + (u > 0.72 ? 0.02 : 0), 16, 10), s < 0 ? [[-0.12, -0.48, 0.2, 0.13]] : []);
+      for (const x of [-0.045, 0.045]) r.add(a, cyl(0.011, 0.011, 0.17, 4), line, [x, -0.87, 0.343], [-0.02, 0, 0]);
+    }
+
+    // Thick tail, curling up at one side to a point
+    const t = r.joint(r.body, 0.42, 0.24, -0.12, r.tail);
+    coat(t, tube([[0, 0, 0], [0.3, 0.08, -0.02], [0.55, 0.42, 0], [0.62, 0.8, 0], [0.5, 1.12, 0]], u => 0.012 + 0.145 * Math.sqrt(Math.max(0, 1 - ((u - 0.35) / 0.65) ** 2 * (u > 0.35 ? 1 : 0))), 22, 10),
+      [[0.45, 1.02, 0.05, 0.24], [0.5, 0.2, 0.05, 0.17]]);
+    r.weight = 1.25; r.mouth.set(0, 1.65, 0.8);
   },
 };
 
