@@ -36,7 +36,8 @@ try {
 for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
 save.bench ??= Object.keys(MOKI).slice(0, BENCH_MAX);
 if (!save.bench.includes(save.active)) save.bench = [save.active, ...save.bench].slice(0, BENCH_MAX);
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
+// Only setups the player has changed are saved, so new suggested attacks reach every device.
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) })); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx });
 
 const stage = new Stage($('#gl'));

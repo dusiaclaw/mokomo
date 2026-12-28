@@ -1,0 +1,153 @@
+// The Moki. The Moki-Builder (tools/builder) rewrites this file, so keep it plain data without comments inside.
+// by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
+// extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
+// build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
+export const MOKI = {
+  "cindram": {
+    "name": "Cindram",
+    "by": ["start"],
+    "el": "ember",
+    "title": "The Coalfleece Ram",
+    "height": "1.4 m",
+    "weight": "96 kg",
+    "text": "Its fleece never stops smouldering. Shepherds of the old ruins kept one at each gate, both as a guard and to warm their hands.",
+    "gift": {"atk":8},
+    "extra": "barkbreaker",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":30,"def":18,"spd":20,"luk":10},
+      "moves": [
+        {"id":"coalrush","p":1,"a":0,"u":0},
+        {"id":"kilnblast","p":0,"a":1,"u":0},
+        {"id":"cinderspit","p":0,"a":0,"u":0},
+        {"id":"warcry","p":0,"a":0,"u":1}
+      ]
+    }
+  },
+  "brazork": {
+    "name": "Brazork",
+    "by": ["start"],
+    "el": "ember",
+    "title": "The Walking Brazier",
+    "height": "1.7 m",
+    "weight": "210 kg",
+    "text": "A temple fire bowl that got tired of waiting for visitors. If its flame turns blue, it is thinking.",
+    "gift": {"def":8},
+    "extra": "undertow",
+    "glb": null,
+    "build": {
+      "skills": {"hp":25,"atk":25,"def":30,"spd":10,"luk":10},
+      "moves": [
+        {"id":"kilnblast","p":1,"a":1,"u":0},
+        {"id":"coalrush","p":1,"a":0,"u":0},
+        {"id":"sparknip","p":0,"a":0,"u":0},
+        {"id":"cinderspit","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "tarnox": {
+    "name": "Tarnox",
+    "by": ["start"],
+    "el": "tide",
+    "title": "The Pond Bearer",
+    "height": "1.8 m",
+    "weight": "340 kg",
+    "text": "Carries a whole pond on its back, reeds included. It walks slowly so that the frogs can sleep.",
+    "gift": {"hp":8},
+    "extra": "saproot",
+    "glb": null,
+    "build": {
+      "skills": {"hp":35,"atk":20,"def":22,"spd":8,"luk":15},
+      "moves": [
+        {"id":"undertow","p":0,"a":0,"u":0},
+        {"id":"geyserjaw","p":0,"a":0,"u":0},
+        {"id":"mistmend","p":0,"a":0,"u":0},
+        {"id":"dripdart","p":1,"a":0,"u":0}
+      ]
+    }
+  },
+  "quillfin": {
+    "name": "Quillfin",
+    "by": ["start"],
+    "el": "tide",
+    "title": "The Air Swimmer",
+    "height": "2.1 m",
+    "weight": "31 kg",
+    "text": "It forgot long ago that the sea has a surface, and simply kept swimming upwards.",
+    "gift": {"spd":8},
+    "extra": "cinderspit",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":25,"def":12,"spd":28,"luk":15},
+      "moves": [
+        {"id":"geyserjaw","p":0,"a":1,"u":0},
+        {"id":"brineburst","p":0,"a":0,"u":0},
+        {"id":"undertow","p":0,"a":1,"u":0},
+        {"id":"firstclaw","p":1,"a":0,"u":0}
+      ]
+    }
+  },
+  "mossgnarl": {
+    "name": "Mossgnarl",
+    "by": ["start"],
+    "el": "bloom",
+    "title": "The Stump Giant",
+    "height": "2.0 m",
+    "weight": "280 kg",
+    "text": "Counts its age in rings and loses count every winter. The mushrooms on its shoulders do the talking.",
+    "gift": {"hp":8},
+    "extra": "mistmend",
+    "glb": null,
+    "build": {
+      "skills": {"hp":30,"atk":28,"def":24,"spd":8,"luk":10},
+      "moves": [
+        {"id":"barkbreaker","p":0,"a":1,"u":0},
+        {"id":"saproot","p":0,"a":0,"u":0},
+        {"id":"creeperlash","p":1,"a":0,"u":0},
+        {"id":"stonestance","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "petalynx": {
+    "name": "Petalynx",
+    "by": ["start"],
+    "el": "bloom",
+    "title": "The Thistle Prowler",
+    "height": "1.1 m",
+    "weight": "38 kg",
+    "text": "You will smell flowers first. By the time you wonder why, it is already behind you.",
+    "gift": {"luk":8},
+    "extra": "coalrush",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":27,"def":11,"spd":27,"luk":15},
+      "moves": [
+        {"id":"creeperlash","p":1,"a":0,"u":0},
+        {"id":"barkbreaker","p":0,"a":0,"u":0},
+        {"id":"thornflick","p":1,"a":0,"u":0},
+        {"id":"pollenhaze","p":0,"a":0,"u":1}
+      ]
+    }
+  },
+  "brawlorian": {
+    "name": "Brawlorian",
+    "by": ["c2","c3"],
+    "el": "brawl",
+    "title": "The Belly Boxer",
+    "height": "1.2 m",
+    "weight": "88 kg",
+    "text": "Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.",
+    "gift": {"def":8},
+    "extra": "cinderspit",
+    "glb": null,
+    "build": {
+      "skills": {"hp":28,"atk":27,"def":18,"spd":14,"luk":13},
+      "moves": [
+        {"id":"haymaker","p":0,"a":1,"u":0},
+        {"id":"bellybump","p":1,"a":0,"u":0},
+        {"id":"tailsweep","p":0,"a":0,"u":0},
+        {"id":"pawjab","p":1,"a":0,"u":0}
+      ]
+    }
+  }
+};

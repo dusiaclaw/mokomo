@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moki-Builder</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+#page{padding-bottom:120px}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types button{border:3px solid transparent;border-radius:11px;background:var(--slab2);padding:9px 16px;min-height:46px;font-weight:800;border-bottom-color:var(--el)}
+.types button[aria-pressed=true]{background:var(--el);color:#161d20}
+select{font:inherit;font-weight:700;color:inherit;background:#172126;border:2px solid var(--line);border-radius:11px;padding:11px;width:100%;min-height:48px}
+#foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--slab);padding:12px 20px}
+#foot>div{max-width:1120px;margin:auto;display:flex;gap:18px;align-items:center;justify-content:space-between}
+#msg{white-space:pre-wrap;font-weight:700;max-height:30vh;overflow:auto}
+#msg.good{color:#a9f08a}#msg.err{color:var(--bad)}
+#build{min-width:150px}
+@media (max-width:760px){#foot{padding:10px 14px}}
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/"}}</script>
+<script type="module" src="/tools/builder/builder.js"></script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header id="top"><h1>Moki-Builder</h1></header>
+<main id="page"></main>
+<footer id="foot"><div><p id="msg" role="status" aria-live="polite"></p><button class="btn main" id="build">Build</button></div></footer>
+</body>
+</html>

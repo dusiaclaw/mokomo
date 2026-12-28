@@ -78,8 +78,10 @@ The creature must be an original design and must not resemble any existing franc
 ```
 
 ## 7. Checklist
+Name, type and attacks of a finished Mok can be changed later with the Moki-Builder (see the README).
+
 - [ ] Drawing, name, type and special power agreed with the artist
-- [ ] Entry in `MOKI` in `js/data.js`, with the right creator in `by`
+- [ ] Entry in `js/moki.js`, with the right creator in `by`
 - [ ] Builder in `js/models.js`
 - [ ] Voice in `BASE` in `js/audio.js`
 - [ ] Polish texts in `js/i18n.js`
@@ -87,4 +89,4 @@ The creature must be an original design and must not resemble any existing franc
 - [ ] Name fits its tile on a phone (390 px wide)
 - [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass, balance report read
 - [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters
-- [ ] `VERSION` and `NET_VERSION` raised in `js/data.js`
+- [ ] `VERSION` raised in `js/data.js` (devices notice changed Moki by themselves)

@@ -1,7 +1,11 @@
-// All game content: elements, skills, moves, Moki, arenas. Change names and numbers here.
+// Game content: elements, skills, moves, arenas. The Moki themselves are in moki.js.
 
-export const VERSION = 'v0.4 · 28 Dec 2026';
-export const NET_VERSION = 2; // raise when rules or messages change, so mismatched devices are told to reload
+import { MOKI } from './moki.js';
+export { MOKI };
+
+export const VERSION = 'v0.5 · 28 Dec 2026';
+// Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
+export const NET_VERSION = '3.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -69,58 +73,9 @@ export const MOVES = {
 // Used automatically when every move has run out.
 export const SCUFFLE = { name: 'Scuffle', el: 'wild', kind: 'hit', cost: 0, power: 12, acc: 95, uses: 0, fx: 'melee', effect: 'recoil', text: 'Out of moves: a clumsy tackle.' };
 
-const mv = (id, p = 0, a = 0, u = 0) => ({ id, p, a, u });
-
 // Library boxes. Only neutral ids here: the real names are in js/creators.local.js, which git ignores.
 export const BOXES = ['c1', 'c2', 'c3', 'start'];
 export const BENCH_MAX = 8;
-
-// by: whose box it is in (more than one for a shared creation). gift: free skill points on top of the 100. extra: one move borrowed from another element.
-// glb: optional path to a 3D model that replaces the built-in one (see README).
-export const MOKI = {
-  cindram: {
-    name: 'Cindram', by: ['start'], el: 'ember', title: 'The Coalfleece Ram', height: '1.4 m', weight: '96 kg',
-    text: 'Its fleece never stops smouldering. Shepherds of the old ruins kept one at each gate, both as a guard and to warm their hands.',
-    gift: { atk: 8 }, extra: 'barkbreaker', glb: null,
-    build: { skills: { hp: 22, atk: 30, def: 18, spd: 20, luk: 10 }, moves: [mv('coalrush', 1), mv('kilnblast', 0, 1), mv('cinderspit'), mv('warcry', 0, 0, 1)] },
-  },
-  brazork: {
-    name: 'Brazork', by: ['start'], el: 'ember', title: 'The Walking Brazier', height: '1.7 m', weight: '210 kg',
-    text: 'A temple fire bowl that got tired of waiting for visitors. If its flame turns blue, it is thinking.',
-    gift: { def: 8 }, extra: 'undertow', glb: null,
-    build: { skills: { hp: 25, atk: 25, def: 30, spd: 10, luk: 10 }, moves: [mv('kilnblast', 1, 1), mv('coalrush', 1), mv('sparknip'), mv('cinderspit')] },
-  },
-  tarnox: {
-    name: 'Tarnox', by: ['start'], el: 'tide', title: 'The Pond Bearer', height: '1.8 m', weight: '340 kg',
-    text: 'Carries a whole pond on its back, reeds included. It walks slowly so that the frogs can sleep.',
-    gift: { hp: 8 }, extra: 'saproot', glb: null,
-    build: { skills: { hp: 35, atk: 20, def: 22, spd: 8, luk: 15 }, moves: [mv('undertow'), mv('geyserjaw'), mv('mistmend'), mv('dripdart', 1)] },
-  },
-  quillfin: {
-    name: 'Quillfin', by: ['start'], el: 'tide', title: 'The Air Swimmer', height: '2.1 m', weight: '31 kg',
-    text: 'It forgot long ago that the sea has a surface, and simply kept swimming upwards.',
-    gift: { spd: 8 }, extra: 'cinderspit', glb: null,
-    build: { skills: { hp: 20, atk: 25, def: 12, spd: 28, luk: 15 }, moves: [mv('geyserjaw', 0, 1), mv('brineburst'), mv('undertow', 0, 1), mv('firstclaw', 1)] },
-  },
-  mossgnarl: {
-    name: 'Mossgnarl', by: ['start'], el: 'bloom', title: 'The Stump Giant', height: '2.0 m', weight: '280 kg',
-    text: 'Counts its age in rings and loses count every winter. The mushrooms on its shoulders do the talking.',
-    gift: { hp: 8 }, extra: 'mistmend', glb: null,
-    build: { skills: { hp: 30, atk: 28, def: 24, spd: 8, luk: 10 }, moves: [mv('barkbreaker', 0, 1), mv('saproot'), mv('creeperlash', 1), mv('stonestance')] },
-  },
-  petalynx: {
-    name: 'Petalynx', by: ['start'], el: 'bloom', title: 'The Thistle Prowler', height: '1.1 m', weight: '38 kg',
-    text: 'You will smell flowers first. By the time you wonder why, it is already behind you.',
-    gift: { luk: 8 }, extra: 'coalrush', glb: null,
-    build: { skills: { hp: 20, atk: 27, def: 11, spd: 27, luk: 15 }, moves: [mv('creeperlash', 1), mv('barkbreaker'), mv('thornflick', 1), mv('pollenhaze', 0, 0, 1)] },
-  },
-  brawlorian: {
-    name: 'Brawlorian', by: ['c2', 'c3'], el: 'brawl', title: 'The Belly Boxer', height: '1.2 m', weight: '88 kg',
-    text: 'Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.',
-    gift: { def: 8 }, extra: 'cinderspit', glb: null,
-    build: { skills: { hp: 28, atk: 27, def: 18, spd: 14, luk: 13 }, moves: [mv('haymaker', 0, 1), mv('bellybump', 1), mv('tailsweep'), mv('pawjab', 1)] },
-  },
-};
 
 export const ARENAS = {
   ruins:   { name: 'Ancient Ruins',   text: 'Torches and glowing runes at sunset', ready: true },

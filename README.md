@@ -17,7 +17,8 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting has no strong or weak side.
 
 ## Files
-- `js/data.js`: names, texts, numbers, version. Change balance here.
+- `js/moki.js`: the Moki: names, types, texts, suggested setups. Written by the Moki-Builder.
+- `js/data.js`: types, skills, moves, arenas, version. Change balance here.
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo' };`. Not in git; without it the boxes are called Creator 1, 2, 3.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements
@@ -33,7 +34,10 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 Follow [docs/CREATING-MOKI.md](docs/CREATING-MOKI.md).
 
 ## Using your own 3D model
-Put a `.glb` file in the project and set its path in `glb:` in `js/data.js`. It is scaled automatically and should face forward (+z). Animations named `idle`, `attack`, `cast`, `hit`, `faint` and `win` are used when present.
+Put a `.glb` file in the project and set its path in `glb` in `js/moki.js`. It is scaled automatically and should face forward (+z). Animations named `idle`, `attack`, `cast`, `hit`, `faint` and `win` are used when present.
+
+## Moki-Builder
+Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type or attacks, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `dev` branch. If anything fails, it puts everything back. It works on this PC only and never pushes. Undo a build with `git revert <number>`.
 
 ## Tests
 - `node tests/texts.test.mjs`: every text has a Polish version
