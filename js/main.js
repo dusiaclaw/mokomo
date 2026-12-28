@@ -62,36 +62,56 @@ function chooseLang(l) {
   $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
+function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
 const bench = () => `<div class="bench" role="group" aria-label="${t('Bench')}">${save.bench.map(id => [id, MOKI[id]]).map(([id, c]) =>
   `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}</div>`;
 function wireBench() { page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`)?.focus({ preventScroll: true }); }; }); }
-const showMok = () => { const h = $('.hole'); stage.showcase(sel, h); h.onclick = () => stage.poke(); };
+// The Mok in the page: drag (or arrow keys) turns it, a tap makes it move.
+function showMok() {
+  const h = $('.hole'); let last = null, moved = 0;
+  stage.showcase(sel, h);
+  h.onpointerdown = e => { if (e.button) return; last = [e.clientX, e.clientY, e.timeStamp]; moved = 0; h.setPointerCapture(e.pointerId); };
+  h.onpointermove = e => {
+    if (!last) return;
+    const dx = e.clientX - last[0], dy = e.clientY - last[1]; moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 6) { stage.turnBy(dx * 0.011, dy * 0.006, (e.timeStamp - last[2]) / 1000); h.classList.add('held'); }
+    last = [e.clientX, e.clientY, e.timeStamp];
+  };
+  h.onpointerup = h.onpointercancel = () => { last = null; stage.letGo(); h.classList.remove('held'); };
+  h.onclick = () => { if (moved <= 6) stage.poke(); moved = 0; };
+  h.onkeydown = e => {
+    const k = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
+    if (k) { e.preventDefault(); stage.turnBy(...k); stage.letGo(); }
+  };
+}
 const moveFacts = m => [m.power ? `${t('Power')} <em>${m.power}</em>` : '', m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : '', m.kind === 'hit' ? `${t('Hits')} <em>${m.acc}%</em>` : ''].filter(Boolean);
 const plain = a => a.join(', ').replace(/<\/?em>/g, '');
 
 // ---------- Mokopedia ----------
+// An encyclopedia of every Mok. Fighters are chosen in the Library and trained in Training.
+const metric = s => (getLang() === 'pl' ? s.replace('.', ',') : s);
+const longDate = d => new Date(`${d}T12:00`).toLocaleDateString(getLang() === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 function drawDex() {
-  const c = MOKI[sel], b = save.builds[sel], own = typesOf(c), beats = own.map(e => ELEMENTS[e].beats).filter(Boolean), loses = Object.keys(ELEMENTS).filter(e => own.includes(ELEMENTS[e].beats));
-  page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
-    <button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
+  const c = MOKI[sel], at = $('.index')?.scrollLeft;
+  const all = Object.keys(MOKI).sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
+  page.innerHTML = `<div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${MOKI[id].name}</button>`).join('')}</div>
+    <article class="split" data-el="${c.el}">
+    <div class="turn"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><p class="dim">${t('Drag to turn')}</p></div>
     <div class="info">
       <div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>
-      <p>${t('Created by {0}', esc(creators(c)))}</p>
-      <div class="facts">${typeChips(c)}<span>${getLang() === 'pl' ? c.height.replace('.', ',') : c.height}</span><span>${c.weight}</span></div>
-      <p>${t(c.text)}</p>
-      <p>${beats.length ? t('Strong against {0} and weak against {1}', beats.map(elChip).join(' '), loses.map(elChip).join(' ')) : t('No strong or weak side against any type')}</p>
-      <div class="stats">${SKILLS.map(k => { const v = b.skills[k.id], g = c.gift[k.id] || 0; return `<div class="stat"><span>${t(k.name)}</span><div class="bar"><i style="width:${v / 58 * 100}%"></i>${g ? `<i class="gift" style="width:${g / 58 * 100}%"></i>` : ''}</div><span class="num">${v}${g ? ` +${g}` : ''}</span></div>`; }).join('')}</div>
-      <p class="dim">${t('The pale part is a natural gift ({0}) on top of your 100 points.', Object.entries(c.gift).map(([k, v]) => `+${v} ${t(SKILLS.find(s => s.id === k).name)}`).join(', '))}</p>
-      <div class="rows">${b.moves.map(x => { const m = R.upgraded(x); return `<div class="mrow"><b>${t(m.name)}</b>${elChip(m.el)}<small>${plain([...moveFacts(m), t('{0} uses', m.uses)])}</small></div>`; }).join('')}</div>
-      <div class="acts">${sel === save.active ? `<button class="btn" disabled>${t('Your fighter')}</button>` : `<button class="btn main" id="use">${t('Choose {0}', c.name)}</button>`}<button class="btn" id="edit">${t('Train {0}', c.name)}</button></div>
-    </div></div><p class="ver">Mokomo ${VERSION}</p>`;
+      <dl class="sheet"><div><dt>${t('Size')}</dt><dd>${metric(c.height)}</dd></div><div><dt>${t('Weight')}</dt><dd>${metric(c.weight)}</dd></div><div><dt>${t('Type')}</dt><dd>${typeChips(c)}</dd></div></dl>
+      <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
+      <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
+      <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${c.by.includes('claude') ? t('Design date') : t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>
+    </div></article><p class="ver">Mokomo ${VERSION}</p>`;
   wireBench(); showMok();
-  const u = $('#use'); if (u) u.onclick = () => { makeFighter(sel); sfx.up(); stage.poke(); draw(); };
-  $('#edit').onclick = () => { sfx.tap(); go('train'); };
+  const row = $('.index'), on = $('[aria-pressed=true]', row); // on a phone the row scrolls sideways: keep the chosen Mok in view
+  row.scrollLeft = at ?? 0;
+  const r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
+  if (o.left < r.left || o.right > r.right) row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
 }
 
 // Browsers offer the clipboard only on https, so on the home Wi-Fi address the old way is used.
@@ -133,7 +153,7 @@ function drawLibrary() {
 
 // ---------- Training ----------
 function drawTrain() {
-  const c = MOKI[sel], b = save.builds[sel];
+  const c = MOKI[sel], b = save.builds[sel], own = typesOf(c), beats = own.map(e => ELEMENTS[e].beats).filter(Boolean), loses = Object.keys(ELEMENTS).filter(e => own.includes(ELEMENTS[e].beats));
   const left = SKILL_POINTS - R.skillTotal(b), aLeft = ATTACK_POINTS - R.attackTotal(b);
   const others = learnable(sel).filter(id => !b.moves.some(m => m.id === id));
   const up = (m, i, k, label, val) => {
@@ -141,7 +161,8 @@ function drawTrain() {
     return can ? `<div class="up">${label}<br><b class="num">${val}</b><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${t('Less {0}', label)}">−</button><span class="num" aria-label="${t('{0} of {1} upgrades', m[k], UPGRADE_MAX)}">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && aLeft >= UPGRADE_COST && !(k === 'a' && R.upgraded(m).acc >= 100) ? '' : 'disabled'} aria-label="${t('More {0}', label)}">+</button></div></div>` : '';
   };
   page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
-    <div class="col"><button class="hole" style="height:290px;min-height:0" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
+    <div class="col"><button class="hole" style="height:290px;min-height:0" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
+      <div class="facts">${typeChips(c)}<span>${beats.length ? t('Strong against {0} and weak against {1}', beats.map(elChip).join(' '), loses.map(elChip).join(' ')) : t('No strong or weak side against any type')}</span></div>
       <section class="panel"><div class="budget"><h2>${t('Skills')}</h2><b class="num">${t('{0} left', left)}</b><div class="bar"><i style="width:${100 - left}%"></i></div></div>
       ${SKILLS.map(k => `<div class="skill"><span>${t(k.name)}</span><button class="sq" data-sk="${k.id},-1" aria-label="${t('Less {0}', t(k.name))}" ${b.skills[k.id] ? '' : 'disabled'}>−</button><input type="range" min="0" max="${SKILL_MAX}" value="${b.skills[k.id]}" data-range="${k.id}" aria-label="${t(k.name)}"><button class="sq" data-sk="${k.id},1" aria-label="${t('More {0}', t(k.name))}" ${left && b.skills[k.id] < SKILL_MAX ? '' : 'disabled'}>+</button><output class="num">${b.skills[k.id]}</output><small>${t(k.hint)}${c.gift[k.id] ? ' ' + t('(+{0} natural gift)', c.gift[k.id]) : ''}</small></div>`).join('')}
       </section></div>
@@ -193,14 +214,14 @@ function drawLobby() {
       ${net?.error ? `<p class="err" role="alert">${esc(t(net.error))}</p>` : ''}</section>
     <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>
     <section class="panel col"><h2>${t('Arena')}</h2><div class="arenas">${Object.entries(ARENAS).map(([id, a]) => `<button data-arena="${id}" aria-pressed="${id === save.arena}" ${a.ready ? '' : 'disabled'}><b>${t(a.name)}</b><small>${t(a.text)}</small></button>`).join('')}</div><p class="dim">${t('The host’s arena is used.')}</p></section>`;
-  page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
+  page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
     <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>${t('Change fighter')}</button></div>
     <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
     <div class="col">${right}</div></div>`;
   showMok();
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   $('#name').oninput = e => { save.name = e.target.value; store(); };
-  on('#swap', () => { sfx.tap(); go('dex'); });
+  on('#swap', () => { sfx.tap(); go('lib'); });
   on('#host', () => { sfx.tap(); startHost(); });
   on('#cancel', () => { sfx.tap(); leaveNet(); drawLobby(); });
   on('#solo', () => { sfx.tap(); startSolo(); });

@@ -56,17 +56,25 @@ nav button[aria-current]{background:var(--torch);color:#2a1c08}
 .info{display:grid;gap:16px}
 .info h2{font-size:40px}
 .facts{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
-.stat{display:grid;grid-template-columns:82px 1fr 58px;gap:10px;align-items:center;font-weight:700}
 .bar{height:10px;border-radius:5px;background:#172126;overflow:hidden;display:flex}
 .bar i{display:block;height:100%;background:var(--el,var(--torch))}
 .bar i.gift{background:var(--sand)}
-.stats{display:grid;gap:7px}
-.stat span:last-child{text-align:right}
 .rows{display:grid;gap:6px}
-.mrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 12px;border-radius:10px;background:var(--slab)}
-.mrow b{font-weight:800}
-.mrow small{font-size:15px;color:var(--dim);grid-column:1/-1}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
+
+.turn .hole,.lobby .hole,.col .hole{touch-action:pan-y;cursor:grab}.hole.held{cursor:grabbing!important}
+.turn p{text-align:center;font-size:15px}
+
+/* Mokopedia */
+.bench.index{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.sheet{margin:0;display:flex;flex-wrap:wrap;gap:12px 34px}
+.sheet dt{color:var(--dim);font-size:15px}
+.sheet dd{margin:0;font-weight:800;font-size:19px}
+.bio,.fact{display:grid;gap:8px;max-width:62ch}
+.bio h3,.fact h3{font-size:22px}
+.fact{background:var(--slab);border-radius:14px;padding:16px 18px;gap:5px}
+.fact h3{color:var(--el)}
+.made{border-top:2px solid var(--line);padding-top:14px}
 
 /* Library */
 .libtop h2{font-size:34px}
@@ -190,6 +198,7 @@ dialog h2{font-size:26px}
   .moks{grid-template-columns:1fr 1fr;gap:10px}.mok .btn{font-size:16px}
   #page{padding:4px 16px 104px}
   .bench{grid-template-columns:repeat(4,1fr)}.bench button{font-size:15px;padding-inline:2px}.bench img{height:66px}
+  .bench.index{display:flex;overflow-x:auto;margin-inline:-16px;padding:0 16px 6px;scrollbar-width:none}.bench.index button{flex:0 0 82px}
   .split,.lobby{grid-template-columns:minmax(0,1fr);gap:14px}
   .hole{height:270px;min-height:0}
   .info h2{font-size:34px}

@@ -36,7 +36,8 @@ export function problems(id, edit, all) {
 export function mokiFile(all) {
   const j = v => JSON.stringify(v);
   return `// The Moki. The Moki-Builder (tools/builder) rewrites this file, so keep it plain data without comments inside.
-// by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
+// Mokopedia: look (what it looks like), text (how it lives), fact (fun fact), drawn (day of the drawing, year-month-day).
+// el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
 // extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
 export const MOKI = {

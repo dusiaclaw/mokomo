@@ -16,9 +16,10 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 - **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The names on the Library boxes live only in `js/creators.local.js`, which git ignores.
 - **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`, or `claude` for Moki designed by Claude). A shared creation lists several, such as `['c2', 'c3']`.
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
-- **Text:** two short, slightly funny sentences about how it lives. Use "it".
+- **Mokopedia texts:** all use "it". `look`: one or two sentences on what it looks like. `text`: two short, slightly funny sentences about how it lives. `fact`: one fun fact.
+- **Drawing date:** `drawn`, as in `2026-12-28`. Ask the artist; if nobody knows, use the day the drawing arrived and say so.
 - **Height and weight:** as in `1.2 m` and `88 kg`.
-- Every title, text and move needs a Polish version in `js/i18n.js`.
+- Every title, look, text, fact and move needs a Polish version in `js/i18n.js`.
 
 ## 3. Type
 | Type | id | Strong against | Weak against |
@@ -82,7 +83,7 @@ Create one new wide 16:9 image: a character turnaround sheet. The attached drawi
 ## 7. Checklist
 Name, type and attacks of a finished Mok can be changed later with the Moki-Builder (see the README).
 
-- [ ] Drawing, name, type and special power agreed with the artist
+- [ ] Drawing, its date, name, type and special power agreed with the artist
 - [ ] Entry in `js/moki.js`, with the right creator in `by`
 - [ ] Builder in `js/models.js`
 - [ ] Voice in `BASE` in `js/audio.js`

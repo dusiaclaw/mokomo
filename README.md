@@ -17,7 +17,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting, Flying, Dragon and Normal have no strong or weak side. A Mok can have two types.
 
 ## Files
-- `js/moki.js`: the Moki: names, types, texts, suggested setups. Written by the Moki-Builder.
+- `js/moki.js`: the Moki: names, types, Mokopedia texts, drawing dates, suggested setups. Written by the Moki-Builder.
 - `js/data.js`: types, skills, moves, arenas, version. Change balance here.
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
@@ -26,7 +26,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/fx.js`, `js/stage.js`: effects, camera
 - `js/audio.js`: sound effects and the battle music, which follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games
-- `js/main.js`: the four screens and online play
+- `js/main.js`: the screens (Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
 - `js/i18n.js`: Polish texts and the language switch
 - `img/`, `audio/`: background pictures and battle music made with Gemini
 

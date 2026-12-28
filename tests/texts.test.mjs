@@ -11,12 +11,12 @@ for (const e of ['Burning', 'Slowed', 'Weakened', 'Powered up']) need.add(e);
 for (const e of Object.values(D.ELEMENTS)) need.add(e.name);
 for (const s of D.SKILLS) need.add(s.name).add(s.hint);
 for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.text);
-for (const c of Object.values(D.MOKI)) need.add(c.title).add(c.text);
+for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); }
 for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
 need.delete('Connection problem');
 const missing = [...need].filter(k => !Object.hasOwn(PL, k)), unused = Object.keys(PL).filter(k => !need.has(k));
 const holes = s => (s.match(/\{\d\}/g) || []).sort().join();
 console.log(need.size, 'texts; missing:', missing, '; not used:', unused);
 assert.equal(missing.length, 0); for (const [k, v] of Object.entries(PL)) assert.equal(holes(k), holes(v), k);
-setLang('pl'); assert.equal(t('Choose {0}', 'X'), 'Wybierz: X'); setLang('xx'); assert.equal(t('Join'), 'Join');
+setLang('pl'); assert.equal(t('Less {0}', 'X'), 'Mniej: X'); setLang('xx'); assert.equal(t('Join'), 'Join');
 console.log('All texts have a Polish version.');

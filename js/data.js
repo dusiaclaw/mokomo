@@ -3,7 +3,7 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.11 · 28 Dec 2026';
+export const VERSION = 'v0.12 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
 export const NET_VERSION = '4.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 

@@ -43,7 +43,7 @@ export class Stage {
     const rim = new THREE.DirectionalLight('#79c4d8', 1.8); rim.position.set(-4, 3, -4);
     s.add(key, rim);
     const base = new THREE.Mesh(rough(new THREE.CylinderGeometry(1.75, 1.95, 0.4, 14), 0.03), new THREE.MeshStandardMaterial({ color: '#b1967a', flatShading: true, roughness: 0.95 }));
-    base.position.y = -0.21; base.receiveShadow = true; s.add(base);
+    base.position.y = -0.21; base.receiveShadow = true; s.add(base); this.base = base;
     this.disc = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({ map: runeTexture('#ffffff', 512), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.disc.rotation.x = -Math.PI / 2; this.disc.position.y = 0.012; s.add(this.disc);
   }
@@ -53,11 +53,20 @@ export class Stage {
     this.box = box;
     if (this.mode === 'show' && this.model?.cid === cid) return;
     this.endBattle(); this.mode = 'show';
+    this.turn = null; // sways by itself until somebody turns it
     this.model?.dispose();
     this.model = makeMok(cid); this.show.add(this.model.root);
     this.disc.material.color.set(ELEMENTS[MOKI[cid].el].color);
     this.model.play('enter', { dur: 0.7 });
   }
+  /** Turning the shown Mok by hand: yaw all the way round, tilt from a little below to well above. It rolls on for a moment after letting go. */
+  turnBy(yaw, tilt, dt = 0) {
+    if (this.mode !== 'show') return;
+    const u = this.turn ??= { yaw: this.model.root.rotation.y, tilt: 0, speed: 0 };
+    u.held = true; u.yaw += yaw; u.tilt = Math.max(-0.12, Math.min(0.85, u.tilt + tilt));
+    if (dt > 0) u.speed = u.speed * 0.5 + Math.max(-9, Math.min(9, yaw / dt)) * 0.5; u.moved = this.t;
+  }
+  letGo() { if (this.turn) { this.turn.held = false; if (this.reduced.matches || this.t - this.turn.moved > 0.08) this.turn.speed = 0; } }
   /** Small pictures of the Moki for the bench. */
   portraits(ids) {
     const W = 220, H = 180, { r, cam } = this, out = {}, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -211,11 +220,14 @@ export class Stage {
     const b = this.box?.isConnected && this.box.getBoundingClientRect();
     if (!b || b.width < 10 || b.bottom < 0 || b.top > this.h) return;
     this.model.update(this.t, dt);
-    this.model.root.rotation.y = this.reduced.matches ? 0.5 : Math.sin(this.t * 0.45) * 0.95 + 0.2;
+    const u = this.turn;
+    if (u && !u.held) { u.yaw += u.speed * dt; u.speed *= Math.exp(-3.5 * dt); }
+    this.model.root.rotation.y = this.base.rotation.y = u ? u.yaw : this.reduced.matches ? 0.5 : Math.sin(this.t * 0.45) * 0.95 + 0.2;
     this.disc.rotation.z = this.t * 0.12;
     cam.clearViewOffset(); cam.aspect = b.width / b.height; cam.fov = 30;
     const d = 7.4 * Math.max(1, 1.02 / cam.aspect);
-    cam.position.set(0, 2.1, d); cam.lookAt(0, 1.12, 0); cam.updateProjectionMatrix();
+    const lift = Math.atan2(0.98, d) + (u ? u.tilt : 0), far = Math.hypot(0.98, d);
+    cam.position.set(0, 1.12 + Math.sin(lift) * far, Math.cos(lift) * far); cam.lookAt(0, 1.12, 0); cam.updateProjectionMatrix();
     r.setViewport(b.left, this.h - b.bottom, b.width, b.height); r.setScissor(b.left, this.h - b.bottom, b.width, b.height); r.setScissorTest(true);
     r.render(this.show, cam);
   }
