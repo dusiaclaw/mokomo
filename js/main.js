@@ -23,13 +23,14 @@ const creators = c => c.by.map(creator).join(' + ');
 
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
+const knownArena = id => (Object.hasOwn(ARENAS, id) && ARENAS[id].ready ? id : 'ruins');
 const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', bench: null, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
-  if (Object.hasOwn(ARENAS, s.arena) && ARENAS[s.arena].ready) save.arena = s.arena;
+  save.arena = knownArena(s.arena);
   if (Array.isArray(s.bench)) save.bench = [...new Set(s.bench)].filter(id => Object.hasOwn(MOKI, id));
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
@@ -217,15 +218,14 @@ function drawLobby() {
   const c = MOKI[sel], state = net?.state;
   let right;
   if (state === 'hosting') right = `<section class="panel col center"><h2>${t('Your room')}</h2>${net.code
-    ? `<p>${t('Tell the other player this code')}</p><div class="big" id="roomcode">${net.code}</div><button class="btn" id="share">${t('Share link')}</button><p class="dim">${t('The battle starts by itself when they join. Keep this screen open.')}</p>`
+    ? `<p>${t('Tell the other player this code')}</p><div class="big" id="roomcode">${net.code}</div><button class="btn" id="share">${t('Share link')}</button><p class="dim">${t('When they join, you choose the arena. Keep this screen open.')}</p>`
     : `<p>${net.error ? '' : t('Opening a room…')}</p>`}${net.error ? `<p class="err">${esc(t(net.error))}</p>` : ''}<button class="btn" id="cancel">${t('Close room')}</button></section>`;
   else if (state === 'joining') right = `<section class="panel col center"><h2>${t('Joining {0}…', esc(net.code))}</h2><p class="dim">${t('This usually takes a few seconds.')}</p><button class="btn" id="cancel">${t('Cancel')}</button></section>`;
   else if (state === 'ready') right = `<section class="panel col center"><h2>${t('Connected!')}</h2><p class="versus">${esc(net.me.name)} vs ${esc(net.other?.name || '…')}</p><p class="dim">${t('Entering the arena…')}</p></section>`;
   else right = `<section class="panel col"><h2>${t('Play together')}</h2><button class="btn main" id="host">${t('Host a game')}</button>
       <form class="join" id="jf"><input type="text" id="code" maxlength="4" placeholder="${t('CODE')}" aria-label="${t('Room code')}" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(net?.want || '')}"><button class="btn">${t('Join')}</button></form>
       ${net?.error ? `<p class="err" role="alert">${esc(t(net.error))}</p>` : ''}</section>
-    <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>
-    <section class="panel col"><h2>${t('Arena')}</h2><div class="arenas">${Object.entries(ARENAS).map(([id, a]) => `<button data-arena="${id}" aria-pressed="${id === save.arena}" ${a.ready ? '' : 'disabled'}><b>${t(a.name)}</b><small>${t(a.text)}</small></button>`).join('')}</div><p class="dim">${t('The host’s arena is used.')}</p></section>`;
+    <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>`;
   page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
     <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>${t('Change fighter')}</button></div>
     <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
@@ -241,12 +241,11 @@ function drawLobby() {
     const url = new URL(location.href); url.hash = ''; url.searchParams.set('room', net.code);
     try { if (navigator.share) await navigator.share({ title: 'Mokomo', text: t('Battle me in Mokomo! Room {0}', net.code), url: url.href }); else { await copyText(url.href); toast(t('Link copied')); } } catch (e) { if (e.name !== 'AbortError') toast(url.href); }
   });
-  page.querySelectorAll('[data-arena]').forEach(x => { x.onclick = () => { save.arena = x.dataset.arena; store(); sfx.tap(); drawLobby(); }; });
   const jf = $('#jf'); if (jf) jf.onsubmit = e => { e.preventDefault(); const code = normalizeCode($('#code').value); if (code.length === 4) startJoin(code); else { net = { error: 'A room code has 4 characters.', want: code }; sfx.no(); drawLobby(); } };
 }
 
 // ---------- online ----------
-// Messages: hello, welcome, no, ping/pong, start, pick, turn, again, bye
+// Messages: hello, welcome, no, ping/pong, look (the arena the host is looking at), start, pick, turn, again, bye
 function leaveNet() {
   const n = net; net = null; if (!n) return;
   clearInterval(n.pinger);
@@ -286,9 +285,11 @@ function hostHears(n, m) {
   else if (m.t === 'bye') lost();
 }
 function hostStart(n) {
-  const st = R.newBattle([n.me, n.other]), at = performance.now() + 900;
-  n.link.send({ t: 'start', st, arena: save.arena, at });
-  beginFight({ st, side: 0, arena: save.arena, at, net: n });
+  openChoice(save.arena, n, arena => {
+    const st = R.newBattle([n.me, n.other]), at = performance.now() + 900;
+    n.link.send({ t: 'start', st, arena, at });
+    beginFight({ st, side: 0, arena, at, net: n });
+  });
 }
 
 function startJoin(code) {
@@ -316,7 +317,8 @@ function guestHears(n, m) {
     n.pings.push({ trip, off: m.h + trip / 2 - now }); if (n.pings.length > 16) n.pings.shift();
     n.offset = n.pings.reduce((a, b) => (b.trip < a.trip ? b : a)).off;
   } else if (m.t === 'welcome') { n.other = cleanCard(m.card); n.state = 'ready'; sfx.up(); go('lobby'); }
-  else if (m.t === 'start') beginFight({ st: m.st, side: 1, arena: Object.hasOwn(ARENAS, m.arena) && ARENAS[m.arena].ready ? m.arena : 'ruins', at: m.at, net: n });
+  else if (m.t === 'look' && (!fight || fight.over)) { if (choice) choice.look(knownArena(m.arena)); else openChoice(knownArena(m.arena), n); }
+  else if (m.t === 'start') beginFight({ st: m.st, side: 1, arena: knownArena(m.arena), at: m.at, net: n });
   else if (m.t === 'turn' && fight?.net === n) fight.show(m.st, m.ev);
   else if (m.t === 'again' && fight?.net === n) fight.wantAgain(0);
   else if (m.t === 'no') fail(String(m.why).slice(0, 120));
@@ -326,19 +328,71 @@ function guestHears(n, m) {
 function lost() {
   const f = fight, name = net?.other?.name || t('The other player');
   leaveNet();
-  if (f) f.lost(name); else { net = { error: 'The connection was lost. Open or join a room again.' }; if (screen === 'lobby') drawLobby(); }
+  if (f) f.lost(name); else { net = { error: 'The connection was lost. Open or join a room again.' }; if (choice) toLobby(); else if (screen === 'lobby') drawLobby(); }
 }
 
 function startSolo() {
   leaveNet();
-  const ids = Object.keys(MOKI).filter(i => i !== save.active), cid = ids[Math.floor(Math.random() * ids.length)];
-  const st = R.newBattle([myCard(), { name: t('Computer'), cid, build: MOKI[cid].build }]);
-  beginFight({ st, side: 0, arena: save.arena, at: performance.now() + 900, net: null });
+  openChoice(save.arena, null, arena => {
+    const ids = Object.keys(MOKI).filter(i => i !== save.active), cid = ids[Math.floor(Math.random() * ids.length)];
+    const st = R.newBattle([myCard(), { name: t('Computer'), cid, build: MOKI[cid].build }]);
+    beginFight({ st, side: 0, arena, at: performance.now() + 900, net: null });
+  });
+}
+
+// ---------- choosing the arena ----------
+let choice = null;
+function fullScreen() { document.body.classList.add('fight'); $('#top').hidden = page.hidden = true; arenaEl.hidden = false; page.innerHTML = ''; }
+function toLobby() { closeChoice(); arenaEl.hidden = true; $('#top').hidden = page.hidden = false; document.body.classList.remove('fight'); go('lobby'); }
+function closeChoice() {
+  if (!choice) return;
+  clearTimeout(choice.wait); choice.ro.disconnect(); choice = null; stopMusic(); stage.hide(); stage.bottom = 0; arenaEl.innerHTML = '';
+}
+/** A grid with a picture of every arena; the one looked at is shown in 3D behind it. Only the player who gets onStart chooses, the other one watches. */
+function openChoice(first, n, onStart) {
+  fight?.close(); fight = null; closeChoice(); fullScreen(); menuMusic(null);
+  const ids = Object.keys(ARENAS).filter(id => ARENAS[id].ready), born = performance.now();
+  arenaEl.innerHTML = `<div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div>
+    <div class="dock choice"><header><div aria-live="polite"><p>${onStart ? t('Choose the arena') : t('{0} is choosing the arena…', esc(n.other.name))}</p><h2></h2><small></small></div>${onStart ? `<button class="btn main" id="go">${t('Fight!')}</button>` : ''}</header>
+    <div class="maps">${ids.map(id => `<button data-arena="${id}" aria-label="${t(ARENAS[id].name)}" ${onStart ? '' : 'disabled'}><img src="img/arenas/${id}.webp" alt="" width="320" height="200" draggable="false"><span>${t(ARENAS[id].name)}</span></button>`).join('')}</div></div>`;
+  const dock = $('.dock', arenaEl), maps = $('.maps', dock), tiles = [...maps.children], me = choice = { arena: null, ro: new ResizeObserver(() => { stage.bottom = dock.offsetHeight; }) };
+  me.ro.observe(dock); stage.bottom = dock.offsetHeight;
+  me.look = id => {
+    if (id === me.arena) return;
+    const fresh = me.arena === null; me.arena = id; clearTimeout(me.wait);
+    tiles.forEach(b => b.setAttribute('aria-pressed', b.dataset.arena === id));
+    $('h2', dock).textContent = t(ARENAS[id].name); $('small', dock).textContent = t(ARENAS[id].text);
+    // Passing quickly over the pictures builds nothing; the song waits a little longer than the arena
+    const show = () => {
+      stage.preview(id); if (onStart) n?.link.send({ t: 'look', arena: id });
+      me.wait = setTimeout(() => startMusic(id, performance.now(), () => performance.now()), 300);
+    };
+    if (fresh) show(); else { if (onStart) sfx.tap(); me.wait = setTimeout(show, 100); }
+  };
+  const start = () => { if (performance.now() - born < 400) return; save.arena = me.arena; store(); sfx.count(true); onStart(me.arena); }; // not by the second half of a double click
+  $('#snd', arenaEl).onclick = () => askSound(arenaEl);
+  $('#quit', arenaEl).onclick = () => { sfx.tap(); leaveNet(); toLobby(); };
+  if (onStart) {
+    $('#go', dock).onclick = start;
+    let touch = false; // a mouse shows an arena by pointing and takes it with a click; a finger shows it with a tap and takes it with the button
+    tiles.forEach((b, i) => {
+      b.onpointerdown = e => { touch = e.pointerType !== 'mouse'; };
+      b.onpointermove = e => { if (e.pointerType === 'mouse') me.look(b.dataset.arena); };
+      b.onfocus = () => me.look(b.dataset.arena);
+      b.onclick = e => { me.look(b.dataset.arena); if (!touch || e.detail === 0) start(); };
+      b.onkeydown = e => {
+        const row = getComputedStyle(maps).gridTemplateColumns.split(' ').length, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row }[e.key];
+        if (step) { e.preventDefault(); tiles[i + step]?.focus(); }
+      };
+    });
+  }
+  me.look(first);
+  if (onStart) tiles[ids.indexOf(first)].focus({ preventScroll: true });
 }
 
 // ---------- Battle ----------
 let wake = null;
-function beginFight(o) { fight?.close(); fight = new Fight(o); fight.start(); }
+function beginFight(o) { closeChoice(); fight?.close(); fight = new Fight(o); fight.start(); }
 
 class Fight {
   constructor({ st, side, arena, at, net: n }) {
@@ -349,8 +403,7 @@ class Fight {
   get foe() { return this.st.f[1 - this.side]; }
 
   async start() {
-    document.body.classList.add('fight'); $('#top').hidden = page.hidden = true; arenaEl.hidden = false;
-    page.innerHTML = '';
+    fullScreen();
     const plate = (f, cls) => `<div class="plate ${cls}" data-el="${MOKI[f.cid].el}"><header><b>${MOKI[f.cid].name}</b><span>${esc(f.name)}</span></header><div class="hp"><u></u><i></i></div><footer><div class="tags"></div><span class="num"></span></footer></div>`;
     arenaEl.innerHTML = `${plate(this.foe, 'foe')}${plate(this.me, 'me')}<div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div>
       <div class="dock"><p class="say" aria-live="polite"></p><div class="moves"></div></div><div class="banner"></div>`;
@@ -485,7 +538,7 @@ class Fight {
     this.banner(t('Connection lost'), `<p>${esc(t('{0} is no longer connected.', name))}</p><div class="acts"><button class="btn main" id="back">${t('Back to lobby')}</button></div>`);
     $('#back', arenaEl).onclick = () => this.leave();
   }
-  leave() { this.close(); fight = null; leaveNet(); arenaEl.hidden = true; $('#top').hidden = page.hidden = false; document.body.classList.remove('fight'); go('lobby'); }
+  leave() { this.close(); fight = null; leaveNet(); toLobby(); }
   close() { this.open = false; clearTimeout(this.idle); this.ro?.disconnect(); stopMusic(); wake?.release().catch(() => {}); wake = null; stage.hide(); arenaEl.innerHTML = ''; }
 }
 
@@ -496,4 +549,4 @@ const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
 if (invited.length === 4) { net = { want: invited }; go('lobby'); toast(t('Tap Join to enter the room')); } else go('dex');
 
 // For the automatic tests
-window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, musicPlace, musicName, getLang, save };
+window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save };

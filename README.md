@@ -8,7 +8,7 @@ Needs a web server (opening `index.html` directly does not work):
 
     python -m http.server 8771
 
-Then open http://localhost:8771. One player presses **Host a game** and shares the 4-character code or link; the other joins and the battle starts by itself. There is also a practice battle against the computer.
+Then open http://localhost:8771. One player presses **Host a game** and shares the 4-character code or link; the other joins, the host chooses the arena and the battle starts. There is also a practice battle against the computer.
 
 ## Rules
 - 100 skill points per Mok over Health, Attack, Defence, Speed and Luck (50 at most in one), plus a small natural gift.
@@ -24,7 +24,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/models.js`: the Moki and their movements
 - `js/parts.js`: the parts of every Mok that can get another colour; `js/paint.js` colours them.
 - `js/arenas.js`: Ancient Ruins and the tools all arenas share. `js/stadiums.js`: Night Stadium, Floating Island, Volcano, Frozen Lake, Mushroom Forest. `js/places.js`: real places, such as Liguria and Kraków.
-  To add an arena: a builder in one of these files, a line with `ready: true` in `ARENAS` in `data.js`, a sky picture `img/<id>.webp`, a song `audio/<id>.mp3` with its loop points in `TRACKS` in `js/audio.js`, and the Polish texts.
+  To add an arena: a builder in one of these files, a line with `ready: true` and its best `side` in `ARENAS` in `data.js`, a sky picture `img/<id>.webp`, its small picture for the choice (`node tools/arena-pictures/make.mjs <id>`, also after changing how an arena looks), a song `audio/<id>.mp3` with its loop points in `TRACKS` in `js/audio.js`, and the Polish texts.
 - `js/fx.js`, `js/stage.js`: effects, camera
 - `js/audio.js`: sound effects and music: one song for the pages, one for the Lobby and one for each arena. Battle music follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games

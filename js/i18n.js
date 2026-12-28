@@ -29,11 +29,11 @@ export const PL = {
   'Use suggested setup': 'Użyj polecanego zestawu',
   // Lobby
   'Player': 'Gracz', 'Guest': 'Gość', 'Computer': 'Komputer', 'Your room': 'Twój pokój', 'Tell the other player this code': 'Podaj ten kod drugiemu graczowi', 'Share link': 'Udostępnij link',
-  'The battle starts by itself when they join. Keep this screen open.': 'Walka zacznie się sama, gdy drugi gracz dołączy. Nie zamykaj tego ekranu.',
+  'When they join, you choose the arena. Keep this screen open.': 'Gdy drugi gracz dołączy, wybierzesz arenę. Nie zamykaj tego ekranu.',
   'Opening a room…': 'Otwieranie pokoju…', 'Close room': 'Zamknij pokój', 'Joining {0}…': 'Dołączanie do {0}…', 'This usually takes a few seconds.': 'To zwykle trwa kilka sekund.', 'Cancel': 'Anuluj',
   'Connected!': 'Połączono!', 'Entering the arena…': 'Wchodzicie na arenę…', 'Play together': 'Graj we dwoje', 'Host a game': 'Załóż grę', 'CODE': 'KOD', 'Room code': 'Kod pokoju', 'Join': 'Dołącz',
   'Play alone': 'Graj samodzielnie', 'Practise against the computer with a random Mok.': 'Poćwicz z komputerem, który wylosuje swojego Moka.', 'Start practice battle': 'Zacznij walkę treningową',
-  'Arena': 'Arena', 'The host’s arena is used.': 'Obowiązuje arena gracza, który założył grę.', 'Change fighter': 'Zmień zawodnika', 'Your name': 'Twoje imię',
+  'Choose the arena': 'Wybierz arenę', '{0} is choosing the arena…': '{0} wybiera arenę…', 'Change fighter': 'Zmień zawodnika', 'Your name': 'Twoje imię',
   'Battle me in Mokomo! Room {0}': 'Zagraj ze mną w Mokomo! Pokój {0}', 'Link copied': 'Link skopiowany', 'Tap Join to enter the room': 'Dotknij „Dołącz”, aby wejść do pokoju',
   'A room code has 4 characters.': 'Kod pokoju ma 4 znaki.',
   'The two devices have different versions of Mokomo. Reload the page on both.': 'Na urządzeniach są różne wersje Mokomo. Odświeżcie stronę na obu.',

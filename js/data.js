@@ -3,9 +3,9 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.18 · 28 Dec 2026';
+export const VERSION = 'v0.19 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
-export const NET_VERSION = '6.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+export const NET_VERSION = '7.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -98,24 +98,25 @@ export const SCUFFLE = { name: 'Scuffle', el: 'wild', kind: 'hit', cost: 0, powe
 export const BOXES = ['c1', 'c2', 'c3', 'c4', 'claude'];
 export const BENCH_MAX = 6;
 
+// side: where the camera stands (radians) to see the best of the arena, for the choice and its picture (tools/arena-pictures)
 export const ARENAS = {
-  ruins:   { name: 'Ancient Ruins',   text: 'Torches and glowing runes at sunset', ready: true },
-  stadium: { name: 'Night Stadium',   text: 'Floodlights and a cheering crowd', ready: true },
-  island:  { name: 'Floating Island', text: 'A green rock high above the clouds', ready: true },
-  volcano: { name: 'Volcano',         text: 'Black rock in a lake of lava', ready: true },
-  lake:    { name: 'Frozen Lake',     text: 'Ice, snow and northern lights', ready: true },
-  mushroom: { name: 'Mushroom Forest', text: 'A giant tree stump among glowing mushrooms', ready: true },
+  ruins:   { name: 'Ancient Ruins',   text: 'Torches and glowing runes at sunset', side: 3.14, ready: true },
+  stadium: { name: 'Night Stadium',   text: 'Floodlights and a cheering crowd', side: 0, ready: true },
+  island:  { name: 'Floating Island', text: 'A green rock high above the clouds', side: 2.1, ready: true },
+  volcano: { name: 'Volcano',         text: 'Black rock in a lake of lava', side: 1.05, ready: true },
+  lake:    { name: 'Frozen Lake',     text: 'Ice, snow and northern lights', side: 2.1, ready: true },
+  mushroom: { name: 'Mushroom Forest', text: 'A giant tree stump among glowing mushrooms', side: 5.24, ready: true },
   // Real places
-  liguria: { name: 'Liguria, Italy', text: 'A harbour with colourful houses', ready: true },
-  sardinia: { name: 'Sardinia, Italy', text: 'White rocks and a turquoise sea', ready: true },
-  krakow: { name: 'Kraków, Poland', text: 'The market square and its dragon', ready: true },
-  jaslo: { name: 'Jasło, Poland', text: 'Green hills, vineyards and oil lamps', ready: true },
-  alps: { name: 'Swiss Alps', text: 'Chalets, cows and a cable car', ready: true },
-  paris: { name: 'Paris, France', text: 'Under the great iron tower', ready: true },
-  egypt: { name: 'Egypt', text: 'Pyramids and palms in the desert', ready: true },
-  kyoto: { name: 'Kyoto, Japan', text: 'Red gates and cherry blossom', ready: true },
-  newyork: { name: 'New York, USA', text: 'Skyscrapers and yellow taxis', ready: true },
-  savanna: { name: 'Savanna, Kenya', text: 'Giraffes under a snowy mountain', ready: true },
+  liguria: { name: 'Liguria, Italy', text: 'A harbour with colourful houses', side: 0.25, ready: true },
+  sardinia: { name: 'Sardinia, Italy', text: 'White rocks and a turquoise sea', side: 1.15, ready: true },
+  krakow: { name: 'Kraków, Poland', text: 'The market square and its dragon', side: 2.05, ready: true },
+  jaslo: { name: 'Jasło, Poland', text: 'Green hills, vineyards and oil lamps', side: 3.3, ready: true },
+  alps: { name: 'Swiss Alps', text: 'Chalets, cows and a cable car', side: 0, ready: true },
+  paris: { name: 'Paris, France', text: 'Under the great iron tower', side: 0.1, ready: true },
+  egypt: { name: 'Egypt', text: 'Pyramids and palms in the desert', side: 2.05, ready: true },
+  kyoto: { name: 'Kyoto, Japan', text: 'Red gates and cherry blossom', side: 1.25, ready: true },
+  newyork: { name: 'New York, USA', text: 'Skyscrapers and yellow taxis', side: 1.65, ready: true },
+  savanna: { name: 'Savanna, Kenya', text: 'Giraffes under a snowy mountain', side: 1.3, ready: true },
 };
 
 /** One or two types; the first one gives the colour. */

@@ -7,7 +7,7 @@ import { RUINS, runeTexture } from './arenas.js';
 import { STADIUMS } from './stadiums.js';
 import { PLACES } from './places.js';
 import { FX } from './fx.js';
-import { ELEMENTS, MOKI } from './data.js';
+import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 
 const ARENA_BUILDERS = { ...RUINS, ...STADIUMS, ...PLACES };
@@ -95,11 +95,17 @@ export class Stage {
   hide() { this.endBattle(); this.mode = 'none'; }
 
   // ---------- battle ----------
-  startBattle(mine, foe, arena) {
+  enter(arena) {
     this.endBattle(); this.mode = 'battle'; this.model?.dispose(); this.model = null;
     const s = this.scene = new THREE.Scene();
     this.arena = ARENA_BUILDERS[arena](s);
-    this.fx = new FX(s);
+    this.fx = new FX(s); this.m = [];
+    return s;
+  }
+  /** Shows an empty arena from its best side. */
+  preview(arena) { this.enter(arena); this.setShot('view', true); this.spinBy = ARENAS[arena].side; }
+  startBattle(mine, foe, arena) {
+    const s = this.enter(arena);
     this.m = [makeMok(mine), makeMok(foe)];
     this.m.forEach((m, i) => { m.root.position.copy(SPOT[i]); m.root.rotation.y = i ? 0 : Math.PI; m.root.visible = false; s.add(m.root); });
     this.setShot('orbit', true);
@@ -141,6 +147,10 @@ export class Stage {
         p = V(Math.sin(a) * d * 0.72, 3.5 + Math.sin(t * 0.21) * 0.25 * calm + (tall ? 1.1 : 0), Math.cos(a) * d * 0.94); l = V(tall ? -0.95 : -0.25, 1.15, -0.9); break;
       }
       case 'orbit': { const a = this.spinBy + t * 0.24 * calm; p = V(Math.sin(a) * 11.5 * back, 4.2 + Math.sin(t * 0.2), Math.cos(a) * 11.5 * back); l = V(0, 1, 0); k = 1.8; break; }
+      case 'view': { // wide enough for the part of the screen above the buttons
+        const a = this.spinBy + Math.sin(t * 0.16) * 0.5 * calm; p = V(Math.sin(a) * 11, 3.4, Math.cos(a) * 11); l = V(0, 3, 0);
+        f = Math.min(96, 2 * Math.atan(0.445 * this.h / Math.max(1, this.h - this.bottom)) * 180 / Math.PI); break;
+      }
       case 'mine': { const a = -0.55 + t * 0.2 * calm; p = V(Math.sin(a) * 5.2 * back, 1.7, 3.5 - Math.cos(a) * 5.2 * back); l = V(0, 1.15, 3.5); break; }
       case 'foe':  { const a = 0.5 - t * 0.2 * calm; p = V(Math.sin(a) * 5.2 * back, 1.7, -3.5 + Math.cos(a) * 5.2 * back); l = V(0, 1.15, -3.5); break; }
       case 'side': { p = V(tall ? 17 : 9.4, tall ? 3.8 : 2.6, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1, 0); k = 4; f = tall ? 70 : 46; break; }

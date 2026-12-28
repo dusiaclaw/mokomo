@@ -17,12 +17,17 @@ const assert = require('node:assert/strict'), out = process.env.OUT || '.';
   await B.fill('#code', 'zzzz'); await B.click('#jf .btn'); await B.waitForSelector('.err'); console.log('wrong code ->', await B.textContent('.err'));
   await A.click('#host'); const code = (await A.waitForSelector('#roomcode').then(e => e.textContent())).trim();
   await B.fill('#code', code.toLowerCase()); await B.click('#jf .btn');
+  // The host chooses the arena; the guest sees every step but cannot choose
+  const looks = (p, id) => p.waitForFunction(i => __mokomo.choice?.arena === i, id);
+  await Promise.all([A, B].map(p => p.waitForSelector('.maps'))); await A.hover('[data-arena=sardinia]'); await Promise.all([looks(A, 'sardinia'), looks(B, 'sardinia')]);
+  assert.equal(await B.locator('.maps button:not(:disabled)').count(), 0); assert.equal(await B.$('#go'), null); assert.match(await B.textContent('.choice p'), /Host <b> wybiera/);
+  await A.waitForTimeout(600); await B.screenshot({ path: out + '/duel-choice-phone.png' }); await A.click('[data-arena=krakow]'); console.log('arena chosen by the host');
   const free = p => p.waitForFunction(() => __mokomo.fight && (!__mokomo.fight.busy || __mokomo.fight.over), null, { timeout: 25000 });
   await Promise.all([free(A), free(B)]);
   // Same battle, own Mok at the front on both sides, no injected HTML
-  const view = p => p.evaluate(() => ({ me: __mokomo.fight.me.cid, foe: __mokomo.fight.foe.cid, foeName: document.querySelector('.plate.foe header span').textContent, place: __mokomo.musicPlace(), wall: Date.now(), nav: document.querySelector('nav').textContent }));
+  const view = p => p.evaluate(() => ({ me: __mokomo.fight.me.cid, foe: __mokomo.fight.foe.cid, arena: __mokomo.fight.arena, song: __mokomo.musicName(), foeName: document.querySelector('.plate.foe header span').textContent, place: __mokomo.musicPlace(), wall: Date.now(), nav: document.querySelector('nav').textContent }));
   const [va, vb] = await Promise.all([view(A), view(B)]);
-  assert.equal(va.me, vb.foe); assert.equal(va.foe, vb.me); assert.equal(vb.foeName, 'Host <b>');
+  assert.equal(va.me, vb.foe); assert.equal(va.foe, vb.me); assert.equal(vb.foeName, 'Host <b>'); for (const v of [va, vb]) assert.deepEqual([v.arena, v.song], ['krakow', 'krakow']);
   const gap = Math.abs((va.place - vb.place) * 1000 - (va.wall - vb.wall)); // both run on this computer, so its clock is a fair judge
   console.log('music difference between devices:', gap.toFixed(1), 'ms'); assert.ok(va.place > 1 && gap < 45);
   assert.match(va.nav, /Training/); assert.match(vb.nav, /Trening/);
@@ -42,6 +47,7 @@ const assert = require('node:assert/strict'), out = process.env.OUT || '.';
   assert.ok([['You win!', 'Przegrywasz'], ['You lose', 'Wygrywasz!'], ['Draw!', 'Remis!']].some(([x, y]) => x === ea[0] && y === eb[0]));
   await B.waitForTimeout(700); await Promise.all([A.screenshot({ path: out + '/duel-end.png' }), B.screenshot({ path: out + '/duel-end-phone.png' })]);
   await B.click('#again'); await A.waitForFunction(() => /rematch/.test(document.querySelector('.banner').textContent)); await A.click('#again');
+  await Promise.all([looks(A, 'krakow'), looks(B, 'krakow')]); await A.waitForTimeout(600); await A.hover('[data-arena=lake]'); await looks(B, 'lake'); await A.click('#go');
   await Promise.all([A, B].map(p => p.waitForFunction(() => __mokomo.fight && !__mokomo.fight.over && !__mokomo.fight.busy, null, { timeout: 25000 }))); console.log('rematch started on both');
   await B.click('#quit'); await B.click('#yes'); await A.waitForFunction(() => /no longer connected/.test(document.querySelector('.banner').textContent)); await A.click('#back'); await A.waitForSelector('#host'); console.log('leaving is noticed, host returns to the lobby');
   assert.deepEqual(errs, []); console.log('Two-player test passed.');
