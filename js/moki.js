@@ -325,7 +325,7 @@ export const MOKI = {
     "title": "The Pocket Mouse",
     "height": "0.2 m",
     "weight": "0.3 kg",
-    "look": "A pink mouse with a pointed nose and thin green edges. Its green tail is almost as long as the rest of it and never stops waving.",
+    "look": "A pink mouse with a pointed nose, round ears and thin green edges. Its curly green tail never stops waving.",
     "text": "It can shrink until it fits inside a snail shell. The snail was not asked first.",
     "fact": "When it is tiny, it uses a clover leaf as an umbrella.",
     "drawn": "2026-12-28",

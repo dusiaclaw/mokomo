@@ -143,7 +143,7 @@ export const PL = {
   'The Unseen Flutterer': 'Niewidzialny Trzepotek', 'Half bee, half butterfly, and as warm as a candle. It wins every game of hide-and-seek, because nobody sees it.': 'Pół pszczoła, pół motyl, ciepły jak świeczka. Wygrywa każdą zabawę w chowanego, bo nikt go nie widzi.',
   'A big brown cat with a small head, a belly like an egg and a tail as thick as a sausage. One ear stands up, the other points sideways.': 'Duży brązowy kot z małą głową, brzuchem jak jajko i ogonem grubym jak kiełbasa. Jedno ucho sterczy do góry, a drugie w bok.',
   'It can sit perfectly still for three hours. After that it changes its ear.': 'Potrafi siedzieć zupełnie nieruchomo przez trzy godziny. Potem zmienia ucho.',
-  'A pink mouse with a pointed nose and thin green edges. Its green tail is almost as long as the rest of it and never stops waving.': 'Różowa mysz ze spiczastym nosem i cienkimi zielonymi brzegami. Zielony ogon ma prawie tak długi jak reszta ciała i ciągle nim faluje.',
+  'A pink mouse with a pointed nose, round ears and thin green edges. Its curly green tail never stops waving.': 'Różowa mysz ze spiczastym nosem, okrągłymi uszami i cienkimi zielonymi brzegami. Ma zielony kręcony ogon i ciągle nim faluje.',
   'When it is tiny, it uses a clover leaf as an umbrella.': 'Kiedy jest malutka, używa listka koniczyny jako parasola.',
   'A blue head like an egg, a yellow body with five wavy stripes, and two big wings, half pink and half green like puzzle pieces.': 'Niebieska głowa jak jajko, żółty brzuch w pięć falistych pasków i dwa duże skrzydła, pół różowe, pół zielone, jak kawałki układanki.',
   'It once hid so well that it had to look for itself.': 'Kiedyś schował się tak dobrze, że sam musiał się szukać.',

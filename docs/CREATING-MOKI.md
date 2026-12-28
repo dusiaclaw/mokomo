@@ -3,8 +3,8 @@
 The rules for adding a new creature to Mokomo, from a drawing to the finished 3D model. One creature is a **Mok**, several are **Moki** (Mokomki in Polish).
 
 ## 1. Design rules
-1. **The drawing decides.** Keep its proportions, number of limbs, expression and funny details. Do not correct uneven or odd parts.
-2. **Add as little as possible.** Only invent what the drawing cannot show, such as the back or missing colours, and tell the artist what was added.
+1. **The design sheet decides.** The prompt for Gemini asks it to keep the drawing's proportions, number of limbs, expression and funny details. The model then follows the sheet, also where Gemini changed something. What the artist asks for always comes first. Without a sheet, the drawing decides.
+2. **Add as little as possible.** Only invent what neither the sheet nor the drawing shows, and tell the artist what was added.
 3. **Original only.** No names, characters, logos or close lookalikes from Pokémon or any other series.
 4. **Recognisable as a small picture.** It needs a clear outline and one feature nobody else has (a pond on its back, a bowl of fire, a round belly).
 5. **3 to 5 main colours**, different from the existing Moki.
@@ -90,7 +90,7 @@ Name, type and attacks of a finished Mok can be changed later with the Moki-Buil
 - [ ] Builder in `js/models.js`
 - [ ] Voice in `BASE` in `js/audio.js`
 - [ ] Polish texts in `js/i18n.js`
-- [ ] Compared with the drawing from the front, side and back
+- [ ] Compared with the design sheet from the front, side and back
 - [ ] Name fits its tile on a phone (390 px wide)
 - [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass (ignore the balance report for now)
 - [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters
