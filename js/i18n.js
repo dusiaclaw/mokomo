@@ -10,13 +10,17 @@ export function t(text, ...fill) {
 
 export const PL = {
   // Menus
-  'Mokopedia': 'Mokopedia', 'Training': 'Trening', 'Lobby': 'Lobby', 'Screens': 'Ekrany', 'Language': 'Język', 'Bench': 'Drużyna', 'Fighter': 'Zawodnik',
+  'Mokopedia': 'Mokopedia', 'Library': 'Biblioteka', 'Training': 'Trening', 'Lobby': 'Lobby', 'Screens': 'Ekrany', 'Language': 'Język', 'Bench': 'Drużyna', 'Fighter': 'Zawodnik',
   '{0}: tap to see it move': '{0}: dotknij, aby się poruszył',
   'No strong or weak side against any type': 'Bez mocnej i słabej strony wobec innych typów',
   'Strong against {0} and weak against {1}': 'Silny przeciw {0}, słaby przeciw {1}',
   'The pale part is a natural gift ({0}) on top of your 100 points.': 'Jasna część to wrodzony dar ({0}), dodawany do Twoich 100 punktów.',
   'Your fighter': 'Twój zawodnik', 'Choose {0}': 'Wybierz: {0}', 'Train {0}': 'Trenuj: {0}',
   'Power': 'Moc', 'Heals': 'Leczy', 'Hits': 'Trafia', 'Left': 'Zostało', 'Uses': 'Użycia', '{0} uses': 'użycia: {0}',
+  // Library
+  'Starter box': 'Pudełko startowe', 'Creator {0}': 'Twórca {0}', 'From the starter box': 'Z pudełka startowego', 'Created by {0}': 'Autor: {0}', 'Show {0} in the Mokopedia': 'Pokaż w Mokopedii: {0}',
+  'Choose': 'Wybierz', 'On the bench ✓': 'W drużynie ✓', 'Add to bench': 'Do drużyny', 'Pick Moki from any box. Your bench: {0} of {1}.': 'Wybieraj Moki z każdego pudełka. Twoja drużyna: {0} z {1}.',
+  'Boxes': 'Pudełka', 'All boxes': 'Wszystkie', 'Box: {0}': 'Pudełko: {0}', 'This box is still empty. Draw a Mok to fill it!': 'To pudełko jest jeszcze puste. Narysuj Moka, aby je zapełnić!',
   // Training
   'Skills': 'Umiejętności', 'Attacks': 'Ataki', '{0} left': 'zostało {0}', '{0} points': '{0} pkt', 'Heals %': 'Leczy %', 'Hits %': 'Trafia %',
   'Less {0}': 'Mniej: {0}', 'More {0}': 'Więcej: {0}', '{0} of {1} upgrades': 'Ulepszenia: {0} z {1}', '(+{0} natural gift)': '(+{0} wrodzony dar)', 'Remove': 'Usuń',

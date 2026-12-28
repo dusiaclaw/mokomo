@@ -45,7 +45,7 @@ nav button[aria-current]{background:var(--torch);color:#2a1c08}
 [data-el=ember]{--el:var(--ember)}[data-el=tide]{--el:var(--tide)}[data-el=bloom]{--el:var(--bloom)}[data-el=wild]{--el:var(--wild)}[data-el=brawl]{--el:var(--brawl)}
 
 /* Bench */
-.bench{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:14px}
+.bench{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:14px}
 .bench button{position:relative;border:2px solid transparent;border-radius:12px;background:var(--slab);padding:6px 4px 8px;text-align:center;font-weight:800;line-height:1.15;min-width:0}
 .bench img{display:block;width:100%;height:84px;object-fit:contain}
 .bench button[aria-pressed=true]{border-color:var(--el);background:var(--slab2)}
@@ -67,6 +67,26 @@ nav button[aria-current]{background:var(--torch);color:#2a1c08}
 .mrow b{font-weight:800}
 .mrow small{font-size:15px;color:var(--dim);grid-column:1/-1}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
+
+/* Library */
+.libtop h2{font-size:34px}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.filter button{border:0;border-radius:11px;background:var(--slab);padding:9px 15px;min-height:44px;font-weight:800}
+.filter button span{color:var(--dim);margin-left:4px}
+.filter button[aria-pressed=true]{background:var(--torch);color:#2a1c08}
+.filter button[aria-pressed=true] span{color:inherit}
+.boxed{margin-top:22px}
+.boxed h3{font-size:23px;margin-bottom:10px}
+.moks{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.mok{background:var(--slab);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:5px solid var(--el)}
+.mok .look{border:0;background:none;padding:0;display:grid;justify-items:center;gap:5px;font-size:18px}
+.mok .look img{width:100%;height:112px;object-fit:contain}
+.mok .look b{font-weight:800}
+.mok small{text-align:center;color:var(--dim);font-size:15px}
+.mok .btn{padding:9px 6px;min-height:44px}
+.mok .btn:first-of-type{margin-top:auto}
+.mok .btn.on:disabled{opacity:1;background:var(--torch);color:#2a1c08}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:24px;color:var(--dim)}
 
 /* Training */
 .panel{background:var(--slab);border-radius:16px;padding:18px}
@@ -166,7 +186,8 @@ dialog h2{font-size:26px}
 @media (max-width:760px){
   #top{padding:10px 16px 6px}#top h1{font-size:26px}
   nav{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding:7px 10px max(7px,env(safe-area-inset-bottom));z-index:4;box-shadow:0 -1px 0 var(--line)}
-  nav button{flex:1;padding:12px 4px}
+  nav button{flex:1 1 auto;padding:12px 4px;font-size:16px}
+  .moks{grid-template-columns:1fr 1fr;gap:10px}.mok .btn{font-size:16px}
   #page{padding:4px 16px 104px}
   .bench{grid-template-columns:repeat(4,1fr)}.bench button{font-size:15px;padding-inline:2px}.bench img{height:66px}
   .split,.lobby{grid-template-columns:minmax(0,1fr);gap:14px}

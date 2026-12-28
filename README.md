@@ -18,6 +18,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 
 ## Files
 - `js/data.js`: names, texts, numbers, version. Change balance here.
+- `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo' };`. Not in git; without it the boxes are called Creator 1, 2, 3.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements
 - `js/arenas.js`: arenas. Add a builder here and set `ready: true` in `data.js`.

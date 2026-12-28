@@ -1,6 +1,6 @@
 // Run: node tests/rules.test.mjs   (rules first, then a balance report)
 import assert from 'node:assert/strict';
-import { MOKI, MOVES, SKILLS, SKILL_MAX, learnable } from '../js/data.js';
+import { MOKI, BOXES, MOVES, SKILLS, SKILL_MAX, learnable } from '../js/data.js';
 import * as R from '../js/rules.js';
 
 const ids = Object.keys(MOKI);
@@ -13,6 +13,8 @@ for (const id of ids) {
   assert.equal(R.skillTotal(MOKI[id].build), 100, id);
   assert.ok(R.attackTotal(MOKI[id].build) >= 90, id + ' uses most attack points');
 }
+
+for (const id of ids) assert.ok(MOKI[id].by.length && MOKI[id].by.every(b => BOXES.includes(b)), id + ' is in a known box');
 
 // Stronger moves miss more and have fewer uses.
 const hits = Object.values(MOVES).filter(m => m.kind === 'hit' && !m.effect && !m.first).sort((a, b) => a.power - b.power);

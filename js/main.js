@@ -1,8 +1,8 @@
-// Screens (Mokopedia, Training, Lobby, Battle) and online play.
+// Screens (Mokopedia, Library, Training, Lobby, Battle) and online play.
 // Online, the host's device runs the battle; the guest sends its choices and shows what the host reports.
 import {
   VERSION, NET_VERSION, SKILL_POINTS, ATTACK_POINTS, SKILL_MAX, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX,
-  ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, ARENAS, learnable,
+  ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, BOXES, BENCH_MAX, ARENAS, learnable,
 } from './data.js';
 import * as R from './rules.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
@@ -16,23 +16,31 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const EFFECTS = { burn: ['Burning', '#ff8a5c'], slow: ['Slowed', '#7fd0e6'], weak: ['Weakened', '#cbb0ea'], power: ['Powered up', '#f3b04b'] };
 
+// Real names of the creators, only on this PC. Without the file the boxes are called Creator 1, 2, 3.
+const people = await import('./creators.local.js').then(m => m.default, () => ({}));
+const creator = id => (id === 'start' ? t('Starter box') : people[id] || t('Creator {0}', id.slice(1)));
+const creators = c => c.by.map(creator).join(' + ');
+
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
-const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
+const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', bench: null, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
+  if (Array.isArray(s.bench)) save.bench = [...new Set(s.bench)].filter(id => Object.hasOwn(MOKI, id));
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
 } catch { /* first visit or storage blocked */ }
 for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
+save.bench ??= Object.keys(MOKI).slice(0, BENCH_MAX);
+if (!save.bench.includes(save.active)) save.bench = [save.active, ...save.bench].slice(0, BENCH_MAX);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx });
 
 const stage = new Stage($('#gl'));
-let screen = 'dex', sel = save.active, net = null, fight = null, thumbs = {};
+let screen = 'dex', sel = save.active, net = null, fight = null, thumbs = {}, box = 'all';
 
 let toastT;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
@@ -48,17 +56,17 @@ document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.t
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-  const names = { dex: t('Mokopedia'), train: t('Training'), lobby: t('Lobby') };
+  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby') };
   document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
   $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { ({ dex: drawDex, train: drawTrain, lobby: drawLobby })[screen](); }
+function draw() { ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
 
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
-const bench = () => `<div class="bench" role="group" aria-label="${t('Bench')}">${Object.entries(MOKI).map(([id, c]) =>
+const bench = () => `<div class="bench" role="group" aria-label="${t('Bench')}">${save.bench.map(id => [id, MOKI[id]]).map(([id, c]) =>
   `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}</div>`;
-function wireBench() { page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`).focus({ preventScroll: true }); }; }); }
+function wireBench() { page.querySelectorAll('[data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); draw(); $(`[data-mok=${sel}]`)?.focus({ preventScroll: true }); }; }); }
 const showMok = () => { const h = $('.hole'); stage.showcase(sel, h); h.onclick = () => stage.poke(); };
 const moveFacts = m => [m.power ? `${t('Power')} <em>${m.power}</em>` : '', m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : '', m.kind === 'hit' ? `${t('Hits')} <em>${m.acc}%</em>` : ''].filter(Boolean);
 const plain = a => a.join(', ').replace(/<\/?em>/g, '');
@@ -70,6 +78,7 @@ function drawDex() {
     <button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
     <div class="info">
       <div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>
+      <p>${c.by.includes('start') ? t('From the starter box') : t('Created by {0}', esc(creators(c)))}</p>
       <div class="facts">${elChip(c.el)}<span>${getLang() === 'pl' ? c.height.replace('.', ',') : c.height}</span><span>${c.weight}</span></div>
       <p>${t(c.text)}</p>
       <p>${beats ? t('Strong against {0} and weak against {1}', elChip(beats), elChip(loses)) : t('No strong or weak side against any type')}</p>
@@ -79,8 +88,36 @@ function drawDex() {
       <div class="acts">${sel === save.active ? `<button class="btn" disabled>${t('Your fighter')}</button>` : `<button class="btn main" id="use">${t('Choose {0}', c.name)}</button>`}<button class="btn" id="edit">${t('Train {0}', c.name)}</button></div>
     </div></div><p class="ver">Mokomo ${VERSION}</p>`;
   wireBench(); showMok();
-  const u = $('#use'); if (u) u.onclick = () => { save.active = sel; store(); sfx.up(); stage.poke(); draw(); };
+  const u = $('#use'); if (u) u.onclick = () => { makeFighter(sel); sfx.up(); stage.poke(); draw(); };
   $('#edit').onclick = () => { sfx.tap(); go('train'); };
+}
+
+// ---------- Library ----------
+function makeFighter(id) {
+  if (!save.bench.includes(id)) { // a full bench gives up its last Mok that is not fighting
+    if (save.bench.length >= BENCH_MAX) save.bench.splice(save.bench.findLastIndex(x => x !== save.active), 1);
+    save.bench.push(id);
+  }
+  save.active = id; store();
+}
+function drawLibrary() {
+  stage.hide();
+  const all = Object.keys(MOKI), inBox = b => all.filter(id => MOKI[id].by.includes(b));
+  const card = id => { const c = MOKI[id], on = save.bench.includes(id), fighter = id === save.active; return `<article class="mok" data-el="${c.el}">
+    <button class="look" data-look="${id}" aria-label="${t('Show {0} in the Mokopedia', c.name)}"><img src="${thumbs[id] || ''}" alt=""><b>${c.name}</b>${elChip(c.el)}</button>
+    ${c.by.length > 1 ? `<small>${esc(creators(c))}</small>` : ''}
+    <button class="btn ${fighter ? 'on' : ''}" data-fight="${id}" ${fighter ? 'disabled' : ''}>${fighter ? t('Your fighter') : t('Choose')}</button>
+    <button class="btn" data-bench="${id}" aria-pressed="${on}" ${fighter || (!on && save.bench.length >= BENCH_MAX) ? 'disabled' : ''}>${on ? t('On the bench ✓') : t('Add to bench')}</button></article>`; };
+  const shown = box === 'all' ? BOXES : [box];
+  page.innerHTML = `<div class="libtop"><h2>${t('Library')}</h2><p class="dim">${t('Pick Moki from any box. Your bench: {0} of {1}.', save.bench.length, BENCH_MAX)}</p></div>
+    <div class="filter" role="group" aria-label="${t('Boxes')}">${['all', ...BOXES].map(b => `<button data-box="${b}" aria-pressed="${b === box}">${b === 'all' ? t('All boxes') : esc(creator(b))} <span class="num">${b === 'all' ? all.length : inBox(b).length}</span></button>`).join('')}</div>
+    ${shown.map(b => `<section class="boxed"><h3>${b === 'start' ? creator(b) : t('Box: {0}', esc(creator(b)))}</h3>${inBox(b).length ? `<div class="moks">${inBox(b).map(card).join('')}</div>` : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}</section>`).join('')}`;
+  const again = q => { const y = scrollY; drawLibrary(); scrollTo(0, y); $(q)?.focus({ preventScroll: true }); };
+  const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(x => { x.onclick = () => f(x.dataset[k]); });
+  each('box', b => { box = b; sfx.tap(); again(`[data-box=${b}]`); });
+  each('look', id => { sel = id; sfx.cry(id); go('dex'); });
+  each('fight', id => { makeFighter(id); sel = id; sfx.cry(id); again(`[data-look=${id}]`); });
+  each('bench', id => { const i = save.bench.indexOf(id); i < 0 ? save.bench.push(id) : save.bench.splice(i, 1); store(); sfx.tap(); again(`[data-bench=${id}]`); });
 }
 
 // ---------- Training ----------
