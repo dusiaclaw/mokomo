@@ -88,7 +88,13 @@ nav button[aria-current]{background:var(--torch);color:#2a1c08}
 .filter button[aria-pressed=true]{background:var(--torch);color:#2a1c08}
 .filter button[aria-pressed=true] span{color:inherit}
 .boxed{margin-top:22px}
-.boxed h3{font-size:23px;margin-bottom:10px}
+.boxed header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:12px}
+.boxed h3{font-size:23px}
+.boxed>p{margin-bottom:12px}
+.switch{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:44px;font-weight:800}
+.switch::after{content:'';width:54px;height:30px;border-radius:15px;background:radial-gradient(circle at 15px,var(--dim) 11px,#0000 11.5px),var(--slab2);transition:background-color .15s}
+.switch[aria-checked=true]::after{background:radial-gradient(circle at 39px,#2a1c08 11px,#0000 11.5px),var(--torch)}
+.mok.away{opacity:.45;border-bottom-color:var(--line)}.mok.away img{filter:grayscale(1)}
 .moks{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
 .mok{background:var(--slab);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:5px solid var(--el)}
 .mok .look{border:0;background:none;padding:0;display:grid;justify-items:center;gap:5px;font-size:18px}

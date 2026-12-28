@@ -24,7 +24,17 @@ const creators = c => c.by.map(creator).join(' + ');
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
 const knownArena = id => (Object.hasOwn(ARENAS, id) && ARENAS[id].ready ? id : 'ruins');
-const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', bench: null, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
+const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', bench: null, hidden: [], arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
+// A hidden box takes its Moki out of the whole game, except its own page in the Library. A shared Mok stays while one of its boxes is shown.
+const visible = (hidden = save.hidden) => Object.keys(MOKI).filter(id => MOKI[id].by.some(b => !hidden.includes(b)));
+const canHide = b => visible([...save.hidden, b]).length > 1; // one for the player and one for the computer
+/** Keeps hidden Moki off the bench, and the fighter on it. */
+function tidyBench() {
+  const ids = visible();
+  save.bench = save.bench.filter(id => ids.includes(id)).slice(0, BENCH_MAX);
+  if (!ids.includes(save.active)) save.active = save.bench[0] ?? ids[0];
+  if (!save.bench.includes(save.active)) save.bench = [save.active, ...save.bench].slice(0, BENCH_MAX);
+}
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
@@ -32,13 +42,13 @@ try {
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
   save.arena = knownArena(s.arena);
   if (Array.isArray(s.bench)) save.bench = [...new Set(s.bench)].filter(id => Object.hasOwn(MOKI, id));
+  if (Array.isArray(s.hidden)) { const h = BOXES.filter(b => s.hidden.includes(b)); if (visible(h).length > 1) save.hidden = h; }
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
 } catch { /* first visit or storage blocked */ }
 for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
-save.bench ??= Object.keys(MOKI).slice(0, BENCH_MAX);
-if (!save.bench.slice(0, BENCH_MAX).includes(save.active)) save.bench = [save.active, ...save.bench.filter(id => id !== save.active)];
-save.bench.length = Math.min(save.bench.length, BENCH_MAX);
+save.bench ??= visible().slice(0, BENCH_MAX);
+tidyBench();
 // Only setups the player has changed are saved, so new suggested attacks reach every device.
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) })); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx });
@@ -109,7 +119,7 @@ const metric = s => (getLang() === 'pl' ? s.replace('.', ',') : s);
 const longDate = d => new Date(`${d}T12:00`).toLocaleDateString(getLang() === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 function drawDex() {
   const c = MOKI[sel], at = $('.index')?.scrollLeft;
-  const all = Object.keys(MOKI).sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
+  const all = visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
   page.innerHTML = `<div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${MOKI[id].name}</button>`).join('')}</div>
     <article class="split" data-el="${c.el}">
     <div class="turn"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><p class="dim">${t('Drag to turn')}</p></div>
@@ -146,19 +156,27 @@ function makeFighter(id) {
 }
 function drawLibrary() {
   stage.hide();
-  const all = Object.keys(MOKI), inBox = b => all.filter(id => MOKI[id].by.includes(b));
-  const card = id => { const c = MOKI[id], on = save.bench.includes(id), fighter = id === save.active; return `<article class="mok" data-el="${c.el}">
+  const all = visible(), inBox = b => Object.keys(MOKI).filter(id => MOKI[id].by.includes(b)), off = save.hidden.includes(box), away = b => save.hidden.includes(b);
+  const card = id => { const c = MOKI[id], on = save.bench.includes(id), fighter = id === save.active;
+    if (!all.includes(id)) return `<article class="mok away" data-el="${c.el}"><div class="look"><img src="${thumbs[id] || ''}" alt=""><b>${c.name}</b><span>${typeChips(c)}</span></div></article>`;
+    return `<article class="mok" data-el="${c.el}">
     <button class="look" data-look="${id}" aria-label="${t('Show {0} in the Mokopedia', c.name)}"><img src="${thumbs[id] || ''}" alt=""><b>${c.name}</b><span>${typeChips(c)}</span></button>
     ${c.by.length > 1 ? `<small>${esc(creators(c))}</small>` : ''}
     <button class="btn ${fighter ? 'on' : ''}" data-fight="${id}" ${fighter ? 'disabled' : ''}>${fighter ? t('Your fighter') : t('Choose')}</button>
     <button class="btn" data-bench="${id}" aria-pressed="${on}" ${fighter || (!on && save.bench.length >= BENCH_MAX) ? 'disabled' : ''}>${on ? t('On the bench ✓') : t('Add to bench')}</button></article>`; };
   const byName = ids => ids.sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl')), grid = ids => `<div class="moks">${byName(ids).map(card).join('')}</div>`;
   page.innerHTML = `<div class="libtop"><h2>${t('Library')}</h2><p class="dim">${t('Pick Moki from any box. Your bench: {0} of {1}.', save.bench.length, BENCH_MAX)}</p></div>
-    <div class="filter" role="group" aria-label="${t('Boxes')}">${['all', ...BOXES].map(b => `<button data-box="${b}" aria-pressed="${b === box}">${b === 'all' ? t('All boxes') : esc(creator(b))} <span class="num">${b === 'all' ? all.length : inBox(b).length}</span></button>`).join('')}</div>
-    <section class="boxed">${box === 'all' ? grid([...all]) : `<h3>${t('Box: {0}', esc(creator(box)))}</h3>${inBox(box).length ? grid(inBox(box)) : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}`}</section>`;
+    <div class="filter" role="group" aria-label="${t('Boxes')}">${['all', ...BOXES].map(b => `<button data-box="${b}" aria-pressed="${b === box}">${b === 'all' ? t('All boxes') : esc(creator(b))} <span class="num">${b === 'all' ? all.length : away(b) ? t('hidden') : inBox(b).length}</span></button>`).join('')}</div>
+    <section class="boxed">${box === 'all' ? grid([...all]) : `<header><h3>${t('Box: {0}', esc(creator(box)))}</h3><button class="switch" id="boxon" role="switch" aria-checked="${!off}">${t('Show this box in the game')}</button></header>${off ? `<p class="dim">${t('These Moki are hidden. Nobody can choose them here, not even the computer.')}</p>` : ''}${inBox(box).length ? grid(inBox(box)) : `<p class="empty">${t('This box is still empty. Draw a Mok to fill it!')}</p>`}`}</section>`;
   const again = q => { const y = scrollY; drawLibrary(); scrollTo(0, y); $(q)?.focus({ preventScroll: true }); };
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(x => { x.onclick = () => f(x.dataset[k]); });
   each('box', b => { box = b; sfx.tap(); again(`[data-box=${b}]`); });
+  const sw = $('#boxon');
+  if (sw) sw.onclick = () => {
+    if (!off && !canHide(box)) { sfx.no(); return toast(t('At least two Moki must stay in the game.')); }
+    save.hidden = off ? save.hidden.filter(b => b !== box) : [...save.hidden, box];
+    tidyBench(); if (!visible().includes(sel)) sel = save.active; store(); sfx.tap(); again('#boxon');
+  };
   each('look', id => { sel = id; sfx.cry(id); go('dex'); });
   each('fight', id => { makeFighter(id); sel = id; sfx.cry(id); again(`[data-look=${id}]`); });
   each('bench', id => { const i = save.bench.indexOf(id); i < 0 ? save.bench.push(id) : save.bench.splice(i, 1); store(); sfx.tap(); again(`[data-bench=${id}]`); });
@@ -334,7 +352,7 @@ function lost() {
 function startSolo() {
   leaveNet();
   openChoice(save.arena, null, arena => {
-    const ids = Object.keys(MOKI).filter(i => i !== save.active), cid = ids[Math.floor(Math.random() * ids.length)];
+    const ids = visible().filter(i => i !== save.active), cid = ids[Math.floor(Math.random() * ids.length)];
     const st = R.newBattle([myCard(), { name: t('Computer'), cid, build: MOKI[cid].build }]);
     beginFight({ st, side: 0, arena, at: performance.now() + 900, net: null });
   });

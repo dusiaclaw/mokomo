@@ -33,6 +33,7 @@ export const PL = {
   'Opening a room…': 'Otwieranie pokoju…', 'Close room': 'Zamknij pokój', 'Joining {0}…': 'Dołączanie do {0}…', 'This usually takes a few seconds.': 'To zwykle trwa kilka sekund.', 'Cancel': 'Anuluj',
   'Connected!': 'Połączono!', 'Entering the arena…': 'Wchodzicie na arenę…', 'Play together': 'Graj we dwoje', 'Host a game': 'Załóż grę', 'CODE': 'KOD', 'Room code': 'Kod pokoju', 'Join': 'Dołącz',
   'Play alone': 'Graj samodzielnie', 'Practise against the computer with a random Mok.': 'Poćwicz z komputerem, który wylosuje swojego Moka.', 'Start practice battle': 'Zacznij walkę treningową',
+  'Show this box in the game': 'Pokaż to pudełko w grze', 'hidden': 'ukryte', 'These Moki are hidden. Nobody can choose them here, not even the computer.': 'Te Moki są ukryte. Nikt nie może ich tu wybrać, nawet komputer.', 'At least two Moki must stay in the game.': 'W grze muszą zostać co najmniej dwa Moki.',
   'Choose the arena': 'Wybierz arenę', '{0} is choosing the arena…': '{0} wybiera arenę…', 'Change fighter': 'Zmień zawodnika', 'Your name': 'Twoje imię',
   'Battle me in Mokomo! Room {0}': 'Zagraj ze mną w Mokomo! Pokój {0}', 'Link copied': 'Link skopiowany', 'Tap Join to enter the room': 'Dotknij „Dołącz”, aby wejść do pokoju',
   'A room code has 4 characters.': 'Kod pokoju ma 4 znaki.',
