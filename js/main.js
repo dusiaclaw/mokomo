@@ -93,6 +93,15 @@ function drawDex() {
   $('#edit').onclick = () => { sfx.tap(); go('train'); };
 }
 
+// Browsers offer the clipboard only on https, so on the home Wi-Fi address the old way is used.
+async function copyText(text) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+  const box = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+  box.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(box); box.select();
+  const ok = document.execCommand('copy'); box.remove();
+  if (!ok) throw Error('copy');
+}
+
 // ---------- Library ----------
 function makeFighter(id) {
   if (!save.bench.includes(id)) { // a full bench gives up its last Mok that is not fighting
@@ -196,7 +205,7 @@ function drawLobby() {
   on('#solo', () => { sfx.tap(); startSolo(); });
   on('#share', async () => {
     const url = new URL(location.href); url.hash = ''; url.searchParams.set('room', net.code);
-    try { if (navigator.share) await navigator.share({ title: 'Mokomo', text: t('Battle me in Mokomo! Room {0}', net.code), url: url.href }); else { await navigator.clipboard.writeText(url.href); toast(t('Link copied')); } } catch (e) { if (e.name !== 'AbortError') toast(url.href); }
+    try { if (navigator.share) await navigator.share({ title: 'Mokomo', text: t('Battle me in Mokomo! Room {0}', net.code), url: url.href }); else { await copyText(url.href); toast(t('Link copied')); } } catch (e) { if (e.name !== 'AbortError') toast(url.href); }
   });
   page.querySelectorAll('[data-arena]').forEach(x => { x.onclick = () => { save.arena = x.dataset.arena; store(); sfx.tap(); drawLobby(); }; });
   const jf = $('#jf'); if (jf) jf.onsubmit = e => { e.preventDefault(); const code = normalizeCode($('#code').value); if (code.length === 4) startJoin(code); else { net = { error: 'A room code has 4 characters.', want: code }; sfx.no(); drawLobby(); } };
