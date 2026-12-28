@@ -27,6 +27,10 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 | Tide | `tide` | Ember | Bloom |
 | Bloom | `bloom` | Tide | Ember |
 | Fighting | `brawl` | nothing | nothing |
+| Flying | `sky` | nothing | nothing |
+| Dragon | `drake` | nothing | nothing |
+
+A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Flying and Dragon have three moves each, so for now they work best together or as a second type.
 
 Wild is only for moves that every Mok can learn. A new type needs six moves, a colour in `js/data.js` and `css/style.css`, and effects in `js/fx.js`.
 

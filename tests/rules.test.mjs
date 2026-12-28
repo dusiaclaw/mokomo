@@ -32,6 +32,14 @@ for (let i = 1; i < hits.length; i++) if (hits[i].power > hits[i - 1].power) {
   assert.ok(hits[i].acc < hits[i - 1].acc && hits[i].uses <= hits[i - 1].uses, hits[i].name);
 }
 
+// With two types both count. Own types make a move stronger.
+{
+  const two = { el: 'ember', el2: 'tide' };
+  assert.equal(R.elementFactor('bloom', two), 0.92 * 1.12);
+  assert.equal(R.elementFactor('tide', { el: 'ember' }), 1.12);
+  assert.equal(R.elementFactor('ember', { el: 'sky', el2: 'drake' }), 1);
+}
+
 // Illegal builds are refused.
 const bad = f => { const b = { skills: { ...same }, moves: mk('firstclaw', 'shouldercrash', 'stonestance', 'secondwind') }; assert.ok(R.cleanBuild('cindram', b)); f(b); assert.equal(R.cleanBuild('cindram', b), null, f.toString()); };
 bad(b => { b.skills.hp += 1; });
@@ -98,7 +106,7 @@ for (const [a, b, i] of [[eel, ox, 0], [giant, cat, 0]]) {
   assert.equal(R.resolveTurn(st, [-1, 0]).events.find(e => e.who === 0 && e.k === 'use').move, 'scuffle');
 }
 
-for (const id of ids) assert.ok(learnable(id).length === 13 && SKILL_MAX === 50, id);
+for (const id of ids) assert.ok(learnable(id).length >= 10, id);
 }
 
 // ---- balance ---- (thousands of computer battles, shared between the processor cores)

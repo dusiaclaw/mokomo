@@ -22,9 +22,10 @@ async function build({ id, ...edit }) {
   const all = await load(), wrong = problems(id, edit, all); if (wrong.length) return { ok: false, problems: wrong };
   const old = all[id], before = await readFile(FILE, 'utf8');
   const moves = edit.moves.map(({ id, p, a, u }) => ({ id, p, a, u }));
-  const next = { ...all, [id]: { ...old, name: edit.name, el: edit.el, extra: edit.extra, build: { ...old.build, moves } } }, text = mokiFile(next);
+  const { name: _n, by, el: _e, el2: _e2, ...rest } = old, el2 = edit.el2 || null;
+  const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, extra: edit.extra, build: { ...old.build, moves } } }, text = mokiFile(next);
   if (JSON.stringify(next) === JSON.stringify(all)) return { ok: false, problems: ['Nothing has changed.'] };
-  const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, old.el !== edit.el && `type ${old.el} to ${edit.el}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks'].filter(Boolean).join(', ');
+  const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks'].filter(Boolean).join(', ');
   try {
     await writeFile(FILE, text);
     const [rules, texts] = await Promise.all([run(process.execPath, 'tests/rules.test.mjs', `--mok=${id}`), run(process.execPath, 'tests/texts.test.mjs')]);

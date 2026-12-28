@@ -485,6 +485,62 @@ const builders = {
       [[0.45, 1.02, 0.05, 0.24], [0.5, 0.2, 0.05, 0.17]]);
     r.weight = 1.25; r.mouth.set(0, 1.65, 0.8);
   },
+
+  // Follows a child's drawing: drooping head with spiral eyes, two different fan wings, red triangles, fringed tail, brown fluffy feet.
+  goran(r) {
+    const blue = '#41629c', blue2 = '#365387', yellow = '#f5d32b', red = '#dc3f24', brown = '#7d4238', grey = '#6c6a66', orange = '#ee6a2c';
+    const ball = new THREE.SphereGeometry(1, 14, 10);
+    // Bumpy body, thin where the tail begins
+    r.add(r.body, rough(tube([[0, 1.42, 0.62], [0, 1.4, 0.15], [0, 1.33, -0.4], [0, 1.3, -0.85], [0, 1.38, -1.15]], u => 0.29 + Math.sin(u * 9.4 + 0.5) * 0.045 - u ** 5 * 0.24, 20, 9), 0.015), blue);
+    for (const [y, z] of [[1.7, 0.36], [1.68, 0], [1.58, -0.4], [1.58, -0.78]]) r.add(r.body, cone(0.13, 0.24, 4), red, [0, y + 0.03, z], [0, PI / 4, 0], [1, 1, 1], 0.2);
+
+    const head = r.head = r.joint(r.body, 0, 1.46, 0.66);
+    r.add(head, ico(1, 3, 0.03).scale(0.42, 0.38, 0.5), blue, [0, 0.02, 0.32], [0.2, 0, 0]);
+    // Wide orange mouth low on the face, a little spike at each end
+    r.add(head, tube([[-0.39, -0.06, 0.52], [-0.24, -0.13, 0.75], [0, -0.16, 0.83], [0.24, -0.13, 0.75], [0.39, -0.06, 0.52]], () => 0.04, 14, 6), orange, [], [], [1, 1, 1], 0.2);
+    for (const s of [-1, 1]) {
+      r.add(head, cone(0.035, 0.18, 4), grey, [s * 0.45, -0.05, 0.52], [0, 0, -s * 1.9]);
+      const e = r.joint(head, s * 0.19, 0.22, 0.63, r.eyes); e.rotation.set(-0.45, s * 0.3, 0);
+      const g = r.joint(e, 0, 0, 0); g.rotation.z = -s * 0.35;
+      r.add(g, ball, '#fbf8ee', [], [], [0.125, 0.16, 0.06], 0.25);
+      for (const [R, y] of [[0.095, -0.02], [0.062, -0.03], [0.032, -0.035]]) r.add(g, new THREE.TorusGeometry(R, 0.009, 4, 16), grey, [0, y, 0.062 - R * 0.12]);
+      r.add(g, ball, '#1d1b1a', [0, -0.035, 0.06], [], [0.016, 0.016, 0.01]);
+    }
+
+    // A fan with a scalloped edge, from angle a0 to a1
+    const frill = (R, a0, a1, n) => {
+      const p = [], at = i => { const a = a0 + (a1 - a0) * i / (n * 4), k = R * (0.9 + 0.1 * Math.sqrt(Math.abs(Math.sin(i / 4 * PI)))); return [Math.cos(a) * k, Math.sin(a) * k, Math.floor(i / 4) % 2 ? 0.04 : -0.04]; };
+      for (let i = 0; i < n * 4; i++) p.push(0, 0, 0, ...at(i), ...at(i + 1));
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
+    };
+    const bone = (parent, len, a, w0, w1, color) => r.add(parent, rough(cyl(w1, w0, len, 6).translate(0, len / 2, 0), 0.03), color, [], [0, 0, a - PI / 2], [1, 1, 0.8]);
+    // As drawn, the wings differ: one has a blue edge on both sides, the other only along the back
+    for (const s of [-1, 1]) {
+      const a = r.joint(r.body, s * 0.2, 1.46, 0.02, r.arms);
+      a.userData = { rest: 0.3, swing: 0.24, beat: 2.6, raise: 0.55 };
+      const w = r.joint(a, 0, 0, 0); w.rotation.set(-0.55, s < 0 ? PI : 0, 0); if (s < 0) w.rotation.x = 0.55;
+      bone(w, 0.56, 0.12, 0.17, 0.12, blue);
+      const f = r.joint(w, 0.5, 0.06, 0);
+      r.add(f, frill(1.05, s < 0 ? -0.42 : -0.55, s < 0 ? 0.72 : 0.85, 12), yellow, [], [], [1, 1, 1], 0.22);
+      bone(f, 0.98, s < 0 ? -0.46 : -0.6, 0.1, 0.05, blue2);
+      if (s < 0) bone(f, 1.02, 0.76, 0.1, 0.06, blue);
+      for (const q of s < 0 ? [0.15] : [-0.15, 0.35, 0.85]) bone(f, 0.92, q, 0.014, 0.01, grey);
+    }
+
+    // Broad tail with a fringe
+    const t = r.joint(r.body, 0, 1.38, -1.1, r.tail); t.userData.bend = 0.5;
+    const fan2 = r.joint(t, 0, 0, 0); fan2.rotation.set(-PI / 2, 0, 0);
+    r.add(fan2, frill(0.85, PI / 2 - 0.62, PI / 2 + 0.62, 9), blue2, [], [], [1, 1, 1], 0.08);
+    for (let i = 0; i < 9; i++) { const q = PI / 2 + (i - 4) * 0.135; r.add(fan2, cone(0.055, 0.2, 5), blue, [Math.cos(q) * 0.84, Math.sin(q) * 0.84, 0], [0, 0, q - PI / 2]); }
+
+    // Thin legs, close together, with brown fluff for feet
+    for (const s of [-1, 1]) {
+      const l = r.joint(r.body, s * 0.14, 1.14, -0.32, r.legs), k = r.joint(l, 0, 0, 0); k.rotation.set(0.32, 0, s * 0.12);
+      r.add(k, limb(0.075, 0.06, 0.62, 6), blue2);
+      for (let i = 0; i < 9; i++) r.add(k, ico(0.105, 0, 0.25, i + s), brown, [Math.cos(i * 2.4) * 0.09, -0.68 + (i % 3 - 1) * 0.06, 0.05 + Math.sin(i * 2.4) * 0.13], [i, i, 0]);
+    }
+    r.float = true; r.weight = 0.95; r.mouth.set(0, 1.35, 1.5);
+  },
 };
 
 const loader = new GLTFLoader();

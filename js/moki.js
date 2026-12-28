@@ -1,5 +1,5 @@
 // The Moki. The Moki-Builder (tools/builder) rewrites this file, so keep it plain data without comments inside.
-// by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
+// el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
 // extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
 export const MOKI = {
@@ -147,6 +147,28 @@ export const MOKI = {
         {"id":"bellybump","p":1,"a":0,"u":0},
         {"id":"tailsweep","p":0,"a":0,"u":0},
         {"id":"pawjab","p":1,"a":0,"u":0}
+      ]
+    }
+  },
+  "goran": {
+    "name": "Goran",
+    "by": ["c2"],
+    "el": "sky",
+    "el2": "drake",
+    "title": "The Fan-Winged Dragon",
+    "height": "1.6 m",
+    "weight": "54 kg",
+    "text": "Its spiral eyes make everyone else dizzy. It lands only when its fluffy feet get cold.",
+    "gift": {"spd":8},
+    "extra": "undertow",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":24,"def":14,"spd":22,"luk":16},
+      "moves": [
+        {"id":"fireattack","p":0,"a":0,"u":0},
+        {"id":"wingpower","p":0,"a":0,"u":0},
+        {"id":"healing","p":0,"a":0,"u":0},
+        {"id":"protection","p":0,"a":0,"u":0}
       ]
     }
   }

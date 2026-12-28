@@ -4,19 +4,20 @@ import { moveCost, canUpgrade } from '../../js/rules.js';
 
 export const TYPES = Object.keys(ELEMENTS).filter(e => e !== 'wild');
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
-export const canLearn = (el, extra) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === 'wild' || id === extra);
-export const canBorrow = el => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== 'wild');
+export const canLearn = (el, el2, extra) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra);
+export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
 
-/** edit = { name, el, extra, moves }. Returns a list of problems in plain words; empty means fine. */
+/** edit = { name, el, el2 (null for none), extra, moves }. Returns a list of problems in plain words; empty means fine. */
 export function problems(id, edit, all) {
-  const out = [], { name, el, extra, moves } = edit || {};
+  const out = [], { name, el, el2 = null, extra, moves } = edit || {};
   if (!Object.hasOwn(all, id)) return ['This Mok does not exist.'];
   if (typeof name !== 'string' || !/^\p{Lu}\p{Ll}{2,11}$/u.test(name)) out.push('The name needs 3 to 12 letters, starting with a capital: no spaces, digits or signs.');
   else if (Object.entries(all).some(([k, m]) => k !== id && m.name.toLowerCase() === name.toLowerCase())) out.push(`Another Mok is already called ${name}.`);
   if (!TYPES.includes(el)) return [...out, 'Choose a type.'];
-  if (!canBorrow(el).includes(extra)) out.push('The borrowed attack must come from another type.');
+  if (el2 !== null && (!TYPES.includes(el2) || el2 === el)) return [...out, 'The second type must be a different type, or none.'];
+  if (!canBorrow(el, el2).includes(extra)) out.push('The borrowed attack must come from another type.');
   if (!Array.isArray(moves) || moves.length < 1 || moves.length > MAX_MOVES) return [...out, `Choose 1 to ${MAX_MOVES} attacks.`];
-  const known = canLearn(el, extra), seen = new Set();
+  const known = canLearn(el, el2, extra), seen = new Set();
   for (const m of moves) {
     if (!m || !known.includes(m.id)) { out.push(`${MOVES[m?.id]?.name || 'An attack'} does not fit this type.`); continue; }
     if (seen.has(m.id)) out.push(`${MOVES[m.id].name} is chosen twice.`);

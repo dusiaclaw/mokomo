@@ -8,12 +8,14 @@ const PALETTE = {
   tide:  ['#d9fbff', '#4fc6e6', '#2386c4'],
   bloom: ['#e4f59a', '#9acb45', '#e08ac6'],
   brawl: ['#f4ecff', '#a985e6', '#5a4fa8'],
+  sky:   ['#fffbe0', '#f4d63a', '#6f94c9'],
+  drake: ['#ffe08a', '#ff7a2b', '#c9304f'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
   heal:  ['#f3ffd0', '#a9f08a', '#5fd3a0'],
 };
 const GEO = {
   ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
-  bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
+  bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), sky: new THREE.OctahedronGeometry(1.1).scale(1, 0.12, 0.35), drake: new THREE.TetrahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
 };
 
 export class FX {
@@ -95,7 +97,7 @@ export class FX {
   /** The big finishers: a small sun, a wave or an old tree drops on the target. */
   sky(to, el) {
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
-    if (el === 'ember') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
+    if (el === 'ember' || el === 'drake') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
     else if (el === 'brawl') { // a giant paw, pads down
       const part = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, flatShading: true, emissive: color, emissiveIntensity: 0.2 })); m.position.set(x, y, z); g.add(m); };

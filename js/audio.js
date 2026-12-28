@@ -89,7 +89,7 @@ export const _test = { placeAt, LOOP_FROM, LOOP_TO };
 
 // ---------- sound effects ----------
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'] };
+const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),
@@ -97,7 +97,7 @@ export const sfx = {
   thud: on((t, w = 1) => { tone(t, 'sine', 130 / w, 36, 1, 0.003, 0.35, sfxBus); noise(t, 'lowpass', 700, 100, 0.6, 0.6, 0.002, 0.2, sfxBus); }),
   hit: on((t, f, crit) => { tone(t, 'sine', 190, 42, 0.8 + f * 0.2, 0.002, 0.2 + f * 0.2, sfxBus); noise(t, 'lowpass', 2200 + f * 2500, 200, 0.7, 0.7, 0.001, 0.13 + f * 0.25, sfxBus); if (crit) for (const k of [0, 0.05]) tone(t + k, 'square', 1250, 1900, 0.1, 0.002, 0.12, sfxBus); }),
   charge: on((t, el) => { tone(t, 'sawtooth', el === 'tide' ? 160 : 110, el === 'tide' ? 520 : 420, 0.17, 0.2, 0.24, sfxBus, 1800); }),
-  shoot: on((t, el) => el === 'tide' ? noise(t, 'bandpass', 900, 3000, 2.2, 0.7, 0.03, 0.45, sfxBus) : el === 'ember' ? noise(t, 'lowpass', 3200, 420, 0.8, 0.8, 0.03, 0.5, sfxBus) : noise(t, 'bandpass', 3600, 1400, 1.6, 0.5, 0.02, 0.35, sfxBus)),
+  shoot: on((t, el) => el === 'tide' ? noise(t, 'bandpass', 900, 3000, 2.2, 0.7, 0.03, 0.45, sfxBus) : el === 'ember' || el === 'drake' ? noise(t, 'lowpass', 3200, 420, 0.8, 0.8, 0.03, 0.5, sfxBus) : noise(t, 'bandpass', 3600, 1400, 1.6, 0.5, 0.02, 0.35, sfxBus)),
   fall: on(t => { tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
   aura: on((t, el) => [0, 4, 7, 12].forEach((k, i) => tone(t + i * 0.07, 'triangle', hz((el === 'tide' ? 69 : 62) + k), hz((el === 'tide' ? 69 : 62) + k), 0.17, 0.01, 0.3, sfxBus))),
   heal: on(t => [0, 5, 9, 12, 17].forEach((k, i) => tone(t + i * 0.06, 'sine', hz(72 + k), hz(72 + k), 0.17, 0.01, 0.34, sfxBus))),

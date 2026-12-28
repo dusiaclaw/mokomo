@@ -2,7 +2,7 @@
 // Online, the host's device runs the battle; the guest sends its choices and shows what the host reports.
 import {
   VERSION, NET_VERSION, SKILL_POINTS, ATTACK_POINTS, SKILL_MAX, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX,
-  ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, BOXES, BENCH_MAX, ARENAS, learnable,
+  ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, BOXES, BENCH_MAX, ARENAS, learnable, typesOf,
 } from './data.js';
 import * as R from './rules.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
@@ -64,6 +64,7 @@ function chooseLang(l) {
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
 function draw() { ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
 
+const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
 const bench = () => `<div class="bench" role="group" aria-label="${t('Bench')}">${save.bench.map(id => [id, MOKI[id]]).map(([id, c]) =>
   `<button data-mok="${id}" data-el="${c.el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${c.name}${id === save.active ? `<span class="star">${t('Fighter')}</span>` : ''}</button>`).join('')}</div>`;
@@ -74,15 +75,15 @@ const plain = a => a.join(', ').replace(/<\/?em>/g, '');
 
 // ---------- Mokopedia ----------
 function drawDex() {
-  const c = MOKI[sel], b = save.builds[sel], beats = ELEMENTS[c.el].beats, loses = Object.keys(ELEMENTS).find(e => ELEMENTS[e].beats === c.el);
+  const c = MOKI[sel], b = save.builds[sel], own = typesOf(c), beats = own.map(e => ELEMENTS[e].beats).filter(Boolean), loses = Object.keys(ELEMENTS).filter(e => own.includes(ELEMENTS[e].beats));
   page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
     <button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
     <div class="info">
       <div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>
       <p>${t('Created by {0}', esc(creators(c)))}</p>
-      <div class="facts">${elChip(c.el)}<span>${getLang() === 'pl' ? c.height.replace('.', ',') : c.height}</span><span>${c.weight}</span></div>
+      <div class="facts">${typeChips(c)}<span>${getLang() === 'pl' ? c.height.replace('.', ',') : c.height}</span><span>${c.weight}</span></div>
       <p>${t(c.text)}</p>
-      <p>${beats ? t('Strong against {0} and weak against {1}', elChip(beats), elChip(loses)) : t('No strong or weak side against any type')}</p>
+      <p>${beats.length ? t('Strong against {0} and weak against {1}', beats.map(elChip).join(' '), loses.map(elChip).join(' ')) : t('No strong or weak side against any type')}</p>
       <div class="stats">${SKILLS.map(k => { const v = b.skills[k.id], g = c.gift[k.id] || 0; return `<div class="stat"><span>${t(k.name)}</span><div class="bar"><i style="width:${v / 58 * 100}%"></i>${g ? `<i class="gift" style="width:${g / 58 * 100}%"></i>` : ''}</div><span class="num">${v}${g ? ` +${g}` : ''}</span></div>`; }).join('')}</div>
       <p class="dim">${t('The pale part is a natural gift ({0}) on top of your 100 points.', Object.entries(c.gift).map(([k, v]) => `+${v} ${t(SKILLS.find(s => s.id === k).name)}`).join(', '))}</p>
       <div class="rows">${b.moves.map(x => { const m = R.upgraded(x); return `<div class="mrow"><b>${t(m.name)}</b>${elChip(m.el)}<small>${plain([...moveFacts(m), t('{0} uses', m.uses)])}</small></div>`; }).join('')}</div>
@@ -114,7 +115,7 @@ function drawLibrary() {
   stage.hide();
   const all = Object.keys(MOKI), inBox = b => all.filter(id => MOKI[id].by.includes(b));
   const card = id => { const c = MOKI[id], on = save.bench.includes(id), fighter = id === save.active; return `<article class="mok" data-el="${c.el}">
-    <button class="look" data-look="${id}" aria-label="${t('Show {0} in the Mokopedia', c.name)}"><img src="${thumbs[id] || ''}" alt=""><b>${c.name}</b>${elChip(c.el)}</button>
+    <button class="look" data-look="${id}" aria-label="${t('Show {0} in the Mokopedia', c.name)}"><img src="${thumbs[id] || ''}" alt=""><b>${c.name}</b><span>${typeChips(c)}</span></button>
     ${c.by.length > 1 ? `<small>${esc(creators(c))}</small>` : ''}
     <button class="btn ${fighter ? 'on' : ''}" data-fight="${id}" ${fighter ? 'disabled' : ''}>${fighter ? t('Your fighter') : t('Choose')}</button>
     <button class="btn" data-bench="${id}" aria-pressed="${on}" ${fighter || (!on && save.bench.length >= BENCH_MAX) ? 'disabled' : ''}>${on ? t('On the bench ✓') : t('Add to bench')}</button></article>`; };
@@ -193,7 +194,7 @@ function drawLobby() {
     <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>
     <section class="panel col"><h2>${t('Arena')}</h2><div class="arenas">${Object.entries(ARENAS).map(([id, a]) => `<button data-arena="${id}" aria-pressed="${id === save.arena}" ${a.ready ? '' : 'disabled'}><b>${t(a.name)}</b><small>${t(a.text)}</small></button>`).join('')}</div><p class="dim">${t('The host’s arena is used.')}</p></section>`;
   page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0}: tap to see it move', c.name)}"></button>
-    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${elChip(c.el)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>${t('Change fighter')}</button></div>
+    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>${t('Change fighter')}</button></div>
     <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
     <div class="col">${right}</div></div>`;
   showMok();
@@ -347,7 +348,7 @@ class Fight {
     const a = this.me, d = this.foe, box = $('.moves', arenaEl);
     if (R.mustScuffle(a)) { box.innerHTML = `<button data-i="-1" data-el="wild" ${active ? '' : 'disabled'}><b>${t('Scuffle')}</b><small>${t('All moves are used up')}</small></button>`; }
     else box.innerHTML = a.moves.map((m, i) => {
-      const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid].el) : 1, hit = Math.round(R.hitChance(a, d, m));
+      const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid]) : 1, hit = Math.round(R.hitChance(a, d, m));
       return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
     }).join('');
     box.querySelectorAll('button').forEach(b => { b.onclick = () => this.pick(Number(b.dataset.i)); });

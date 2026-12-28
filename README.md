@@ -14,7 +14,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - 100 skill points per Mok over Health, Attack, Defence, Speed and Luck (50 at most in one), plus a small natural gift.
 - 100 attack points buy up to 4 moves. Left-over points buy upgrades (5 points each): more power, better accuracy, more uses.
 - Stronger moves miss more often and have fewer uses.
-- Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting has no strong or weak side.
+- Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting, Flying and Dragon have no strong or weak side. A Mok can have two types.
 
 ## Files
 - `js/moki.js`: the Moki: names, types, texts, suggested setups. Written by the Moki-Builder.

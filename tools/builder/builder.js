@@ -6,7 +6,7 @@ import { problems, canLearn, canBorrow, TYPES } from './check.mjs';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build');
 const stage = new Stage($('#gl')), thumbs = stage.portraits(Object.keys(MOKI)), KEY = 'moki-builder';
-const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, extra: MOKI[id].extra, moves: MOKI[id].build.moves });
+const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves });
 let id = Object.keys(MOKI)[0], e, busy = false, note = null, blocked = '';
 try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Object.hasOwn(MOKI, s.id)) { id = s.id; note = s.note; } sessionStorage.removeItem(KEY); } catch { /* first visit */ }
 e = fresh(id);
@@ -22,12 +22,13 @@ function status() {
   msg.textContent = text; msg.className = cls;
 }
 function draw(focus) {
-  const y = scrollY, left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.extra).filter(x => !e.moves.some(m => m.id === x));
+  const y = scrollY, left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
   page.innerHTML = `<div class="bench" role="group" aria-label="Load a Mok">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
   <div class="split" data-el="${e.el}"><div class="col"><button class="hole" style="height:330px;min-height:0" aria-label="See it move"></button>
     <section class="panel col"><label class="f">Name<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="f"><b>Type</b><div class="types" role="group" aria-label="Type">${TYPES.map(t => `<button data-type="${t}" data-el="${t}" aria-pressed="${t === e.el}">${ELEMENTS[t].name}</button>`).join('')}</div></div>
-      <label class="f">Attack borrowed from another type<select id="extra">${canBorrow(e.el).map(x => `<option value="${x}" ${x === e.extra ? 'selected' : ''}>${MOVES[x].name} (${ELEMENTS[MOVES[x].el].name})</option>`).join('')}</select></label>
+      <div class="f"><b>Second type</b><div class="types" role="group" aria-label="Second type"><button data-second="" aria-pressed="${!e.el2}">None</button>${TYPES.filter(t => t !== e.el).map(t => `<button data-second="${t}" data-el="${t}" aria-pressed="${t === e.el2}">${ELEMENTS[t].name}</button>`).join('')}</div></div>
+      <label class="f">Attack borrowed from another type<select id="extra">${canBorrow(e.el, e.el2).map(x => `<option value="${x}" ${x === e.extra ? 'selected' : ''}>${MOVES[x].name} (${ELEMENTS[MOVES[x].el].name})</option>`).join('')}</select></label>
       <button class="btn" id="undo" ${changed() ? '' : 'disabled'}>Undo my changes</button></section></div>
     <section class="panel"><div class="budget"><h2>Attacks</h2><b class="num">${left < 0 ? `${-left} too many` : `${left} left`}</b><div class="bar"><i style="width:${Math.min(100, 100 - left)}%"></i></div></div>
       <div class="picked">${e.moves.map((m, i) => { const u = upgraded(m), up = (k, label, v) => (canUpgrade[k](MOVES[m.id]) ? `<div class="up">${label}<br><b class="num">${v}</b><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="Less ${label}">−</button><span class="num">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && left >= UPGRADE_COST ? '' : 'disabled'} aria-label="More ${label}">+</button></div></div>` : '');
@@ -37,10 +38,11 @@ function draw(focus) {
   $('#name').value = e.name; stage.showcase(id, $('.hole')); $('.hole').onclick = () => stage.poke();
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { if (busy) return; note = null; f(b.dataset[k]); draw(`[data-${k}="${b.dataset[k]}"]`); }; });
   each('load', k => { if (k === id || !changed() || confirm(`Leave ${MOKI[id].name} without building your changes?`)) { id = k; e = fresh(k); } });
-  each('type', t => { e.el = t; if (!canBorrow(t).includes(e.extra)) e.extra = canBorrow(t)[0]; const ok = canLearn(t, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); });
+  const fit = () => { const free = canBorrow(e.el, e.el2); if (!free.includes(e.extra)) e.extra = free[0]; const ok = canLearn(e.el, e.el2, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); };
+  each('type', t => { e.el = t; if (e.el2 === t) e.el2 = null; fit(); }); each('second', t => { e.el2 = t || null; fit(); });
   each('add', x => e.moves.push({ id: x, p: 0, a: 0, u: 0 })); each('drop', i => e.moves.splice(Number(i), 1));
   each('up', s => { const [i, k, d] = s.split(','); e.moves[i][k] += Number(d); });
-  $('#extra').onchange = v => { e.extra = v.target.value; const ok = canLearn(e.el, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); note = null; draw('#extra'); };
+  $('#extra').onchange = v => { e.extra = v.target.value; fit(); note = null; draw('#extra'); };
   $('#name').oninput = v => { e.name = v.target.value.trim(); note = null; $('#undo').disabled = !changed(); status(); };
   $('#undo').onclick = () => { e = fresh(id); note = null; draw(); };
   scrollTo(0, y); if (focus) $(focus)?.focus({ preventScroll: true }); status();

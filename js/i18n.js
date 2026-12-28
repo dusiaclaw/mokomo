@@ -51,7 +51,7 @@ export const PL = {
   '{0} wants a rematch!': '{0} chce rewanżu!', 'Rematch': 'Rewanż', 'Back to lobby': 'Wróć do lobby', 'Leave the battle?': 'Opuścić walkę?', 'The battle ends for both players.': 'Walka skończy się dla obu graczy.', 'This battle will be lost.': 'Ta walka przepadnie.',
   'Keep fighting': 'Walcz dalej', 'Music': 'Muzyka', 'Effects': 'Efekty', 'Done': 'Gotowe', '{0} has left.': '{0} opuszcza grę.', 'Connection lost': 'Utracono połączenie', '{0} is no longer connected.': '{0}: brak połączenia.',
   // Elements and skills
-  'Ember': 'Żar', 'Tide': 'Fala', 'Bloom': 'Zieleń', 'Wild': 'Dzicz', 'Fighting': 'Walka wręcz',
+  'Ember': 'Żar', 'Tide': 'Fala', 'Bloom': 'Zieleń', 'Wild': 'Dzicz', 'Fighting': 'Walka wręcz', 'Flying': 'Latający', 'Dragon': 'Smok',
   'Health': 'Zdrowie', 'Attack': 'Atak', 'Defence': 'Obrona', 'Speed': 'Szybkość', 'Luck': 'Szczęście',
   'How much damage it can take': 'Ile obrażeń wytrzyma', 'Makes every hit stronger': 'Wzmacnia każdy cios', 'Makes every hit taken weaker': 'Osłabia każdy otrzymany cios', 'Acts first and slips past attacks': 'Rusza się pierwszy i łatwiej unika ataków', 'More critical hits and dodges': 'Więcej ciosów krytycznych i uników',
   // Moves
@@ -79,6 +79,10 @@ export const PL = {
   'Big Purr': 'Wielkie Mruczenie',
   'Haymaker': 'Potężny Zamach', 'A huge swing from far behind the ear.': 'Wielki zamach aż zza ucha.',
   'Giant Paw': 'Olbrzymia Łapa', 'An enormous paw drops from the sky.': 'Z nieba spada ogromna łapa.',
+  'Feather Dart': 'Ostre Pióro', 'One feather, straight as an arrow.': 'Jedno pióro, proste jak strzała.',
+  'Wing Power': 'Moc Skrzydeł', 'Both wings strike with full force.': 'Oba skrzydła uderzają z całej siły.',
+  'Protection': 'Ochrona', 'Fire Attack': 'Atak Ogniem', 'Healing': 'Uzdrowienie',
+  'Dragon Comet': 'Smocza Kometa', 'A burning comet follows its roar.': 'Po jego ryku z nieba spada płonąca kometa.',
   'First Claw': 'Pierwszy Pazur', 'Always goes before normal moves.': 'Zawsze wyprzedza zwykłe ataki.',
   'Shoulder Crash': 'Cios Barkiem', 'Full body weight, no tricks.': 'Cała masa ciała, żadnych sztuczek.',
   'Stone Stance': 'Kamienna Postawa', 'Goes first. Blocks 65% of damage this turn.': 'Działa pierwsza. W tej turze blokuje 65% obrażeń.',
@@ -94,6 +98,7 @@ export const PL = {
   'The Stump Giant': 'Olbrzym z Pnia', 'Counts its age in rings and loses count every winter. The mushrooms on its shoulders do the talking.': 'Liczy swój wiek w słojach i co zimę gubi rachubę. Mówią za niego grzyby rosnące mu na ramionach.',
   'The Thistle Prowler': 'Ostowy Łowca', 'You will smell flowers first. By the time you wonder why, it is already behind you.': 'Najpierw poczujesz zapach kwiatów. Zanim zdążysz się zdziwić, będzie już za Tobą.',
   'The Belly Boxer': 'Brzuchaty Bokser', 'Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.': 'Siedzi spokojnie, okrągły jak głaz, dopóki ktoś nie szturchnie go w brzuch. Nikt jeszcze nie zrobił tego dwa razy.',
+  'The Fan-Winged Dragon': 'Smok o Skrzydłach jak Wachlarze', 'Its spiral eyes make everyone else dizzy. It lands only when its fluffy feet get cold.': 'Od jego spiralnych oczu wszystkim innym kręci się w głowie. Ląduje tylko wtedy, gdy zmarzną mu puchate stopy.',
   // Arenas
   'Ancient Ruins': 'Starożytne Ruiny', 'Torches and glowing runes at sunset': 'Pochodnie i świecące runy o zachodzie słońca', 'Night Stadium': 'Nocny Stadion', 'Floating Island': 'Latająca Wyspa', 'Coming later': 'Pojawi się później',
 };
