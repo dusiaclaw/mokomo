@@ -241,6 +241,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "stokeheart",
     "glb": null,
+    "paint": {"face":"#f58a1f","shirt":"#ffdd00","hem":"#ffdd00"},
     "build": {
       "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
       "moves": [
