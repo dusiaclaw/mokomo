@@ -280,7 +280,7 @@ export const MOKI = {
   "polmoki": {
     "name": "Polmoki",
     "by": ["c1"],
-    "el": "sky",
+    "el": "fairy",
     "title": "The Living Flag",
     "height": "1.7 m",
     "weight": "12 kg",
@@ -295,10 +295,10 @@ export const MOKI = {
     "build": {
       "skills": {"hp":22,"atk":24,"def":18,"spd":24,"luk":12},
       "moves": [
-        {"id":"polskiesmaki","p":1,"a":0,"u":0},
-        {"id":"recklessdive","p":0,"a":0,"u":0},
-        {"id":"protection","p":0,"a":0,"u":0},
-        {"id":"firstclaw","p":0,"a":0,"u":0}
+        {"id":"recklessdive","p":0,"a":0,"u":1},
+        {"id":"firstclaw","p":0,"a":0,"u":0},
+        {"id":"magicdust","p":0,"a":0,"u":1},
+        {"id":"warcry","p":0,"a":0,"u":0}
       ]
     }
   },
