@@ -14,7 +14,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 ## 2. Name and texts
 - **Name:** one invented word, about 6 to 10 letters, easy to say in English and Polish. Mix two ideas: brawl + a cat's name = Brawlorian. The name is the same in both languages.
 - **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The names on the Library boxes live only in `js/creators.local.js`, which git ignores.
-- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, or `claude` for Moki designed by Claude). A shared creation lists several, such as `['c2', 'c3']`.
+- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`, or `claude` for Moki designed by Claude). A shared creation lists several, such as `['c2', 'c3']`.
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
 - **Text:** two short, slightly funny sentences about how it lives. Use "it".
 - **Height and weight:** as in `1.2 m` and `88 kg`.
@@ -29,8 +29,9 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 | Fighting | `brawl` | nothing | nothing |
 | Flying | `sky` | nothing | nothing |
 | Dragon | `drake` | nothing | nothing |
+| Normal | `plain` | nothing | nothing |
 
-A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Flying and Dragon have three moves each, so for now they work best together or as a second type.
+A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Flying, Dragon and Normal have three moves each; Flying and Dragon work best together or as a second type. A move can show other particles than its type with `look` (Heart Kisses uses `heart`).
 
 Wild is only for moves that every Mok can learn. A new type needs six moves, a colour in `js/data.js` and `css/style.css`, and effects in `js/fx.js`.
 
@@ -48,7 +49,7 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 
 - Faces **+z**, stands on **y = 0**, about **2 units tall**.
 - **New Moki use the smooth, painted style** (first used for `goran`; the older ones are still low-poly with visible facets): melt `stick` and `egg` shapes together with `melt`, and cover them with one smooth skin with `sculpt`. Bones bend the skin at the neck, tail and legs. Wrap shapes in `once`, so they are made only once.
-- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts.
+- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts. `spun` stacks flat rings into upright bodies, heads and hats: use it for crisp stripes, which blur on a `sculpt` skin (see `dziwak`).
 - `r.livelyEye` makes an eye with a pupil that looks around, and eyelids that blink.
 - Put moving parts in these lists, and they move by themselves:
 
@@ -57,6 +58,7 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 | `r.head` | looks around and nods |
 | `r.legs` | run during attacks |
 | `r.arms` | rise or punch (`userData`: rest, swing, raise, punch) |
+| `r.hands` | wave from the wrist (joints inside the arms; `shift` in the arms' `userData` makes them take turns) |
 | `r.tail` | sways |
 | `r.eyes` | blink |
 

@@ -3,7 +3,7 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.9 · 28 Dec 2026';
+export const VERSION = 'v0.10 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
 export const NET_VERSION = '4.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
@@ -21,6 +21,7 @@ export const ELEMENTS = {
   brawl: { name: 'Fighting', beats: null, color: '#a985e6' }, // no strong or weak side
   sky:   { name: 'Flying', beats: null, color: '#f0cf3c' },
   drake: { name: 'Dragon', beats: null, color: '#e8607a' },
+  plain: { name: 'Normal', beats: null, color: '#b9c4d6' },
   wild:  { name: 'Wild',  beats: null,    color: '#c2ae8b' },
 };
 
@@ -33,7 +34,7 @@ export const SKILLS = [
 ];
 
 // kind: 'hit' does damage, 'self' helps the user.
-// fx: how the attack looks (melee, bolt, spray, sky, aura).
+// fx: how the attack looks (melee, bolt, spray, sky, aura). look: other particles than those of its type.
 export const MOVES = {
   // Ember
   sparknip:    { name: 'Spark Nip',     el: 'ember', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'A quick, reliable bite.' },
@@ -71,6 +72,10 @@ export const MOVES = {
   fireattack:  { name: 'Fire Attack',   el: 'drake', kind: 'hit',  cost: 23, power: 16, acc: 93, uses: 6,  fx: 'spray', effect: 'burn', text: 'Sets the target burning for 3 turns.' },
   healing:     { name: 'Healing',       el: 'drake', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
   dragoncomet: { name: 'Dragon Comet',  el: 'drake', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'A burning comet follows its roar.' },
+  // Normal (three moves)
+  nosepoke:    { name: 'Nose Poke',     el: 'plain', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'Long, pointy and right on target.' },
+  heartkisses: { name: 'Heart Kisses',  el: 'plain', kind: 'hit',  cost: 22, power: 20, acc: 93, uses: 6,  fx: 'spray', look: 'heart', effect: 'weak', text: 'Hearts everywhere! The target hits 25% softer for 3 turns.' },
+  hatwhack:    { name: 'Hat Whack',     el: 'plain', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'One big swing with whatever is on its head.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },
@@ -84,7 +89,7 @@ export const MOVES = {
 export const SCUFFLE = { name: 'Scuffle', el: 'wild', kind: 'hit', cost: 0, power: 12, acc: 95, uses: 0, fx: 'melee', effect: 'recoil', text: 'Out of moves: a clumsy tackle.' };
 
 // Library boxes. Only neutral ids here: the real names are in js/creators.local.js, which git ignores.
-export const BOXES = ['c1', 'c2', 'c3', 'claude'];
+export const BOXES = ['c1', 'c2', 'c3', 'c4', 'claude'];
 export const BENCH_MAX = 8;
 
 export const ARENAS = {

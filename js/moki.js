@@ -171,5 +171,26 @@ export const MOKI = {
         {"id":"protection","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "dziwak": {
+    "name": "Dziwak",
+    "by": ["c4"],
+    "el": "plain",
+    "title": "The Long-Nosed Oddball",
+    "height": "1.9 m",
+    "weight": "41 kg",
+    "text": "It waves to everybody, even to trees. Its hat is so tall that it always knows first when it starts to rain.",
+    "gift": {"luk":8},
+    "extra": "bellybump",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":22,"def":14,"spd":20,"luk":22},
+      "moves": [
+        {"id":"heartkisses","p":1,"a":0,"u":0},
+        {"id":"hatwhack","p":0,"a":0,"u":0},
+        {"id":"nosepoke","p":1,"a":0,"u":0},
+        {"id":"secondwind","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

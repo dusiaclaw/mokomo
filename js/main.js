@@ -402,7 +402,7 @@ class Fight {
       const side = e.who === undefined ? 0 : this.near(e.who), f = this.st.f[e.who], name = f && MOKI[f.cid].name;
       if (e.k === 'use') {
         await pause(250); if (!this.open) return;
-        this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = e.el; await stage.act({ ...e, side });
+        this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = MOVES[e.move]?.look || e.el; await stage.act({ ...e, side, el: lastEl });
       } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t('{0} got out of the way!', name)); await pause(950); }
       else if (e.k === 'dmg') {
         if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await pause(350); if (!this.open) return; this.say(t('{0} is hurt by the fire.', name)); }

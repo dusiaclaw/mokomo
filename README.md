@@ -14,12 +14,12 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - 100 skill points per Mok over Health, Attack, Defence, Speed and Luck (50 at most in one), plus a small natural gift.
 - 100 attack points buy up to 4 moves. Left-over points buy upgrades (5 points each): more power, better accuracy, more uses.
 - Stronger moves miss more often and have fewer uses.
-- Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting, Flying and Dragon have no strong or weak side. A Mok can have two types.
+- Both players choose secretly; the faster Mok acts first. Ember beats Bloom, Bloom beats Tide, Tide beats Ember. Fighting, Flying, Dragon and Normal have no strong or weak side. A Mok can have two types.
 
 ## Files
 - `js/moki.js`: the Moki: names, types, texts, suggested setups. Written by the Moki-Builder.
 - `js/data.js`: types, skills, moves, arenas, version. Change balance here.
-- `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo' };`. Not in git; without it the boxes are called Creator 1, 2, 3.
+- `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements
 - `js/arenas.js`: arenas. Add a builder here and set `ready: true` in `data.js`.

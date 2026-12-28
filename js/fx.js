@@ -10,10 +10,29 @@ const PALETTE = {
   brawl: ['#f4ecff', '#a985e6', '#5a4fa8'],
   sky:   ['#fffbe0', '#f4d63a', '#6f94c9'],
   drake: ['#ffe08a', '#ff7a2b', '#c9304f'],
+  plain: ['#ffffff', '#b9c4d6', '#f2d85c'],
+  heart: ['#ff9db8', '#ff4f7d', '#e01440'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
   heal:  ['#f3ffd0', '#a9f08a', '#5fd3a0'],
 };
+/** A puffy heart, like a balloon: a ball whose outline is stretched into a heart. */
+const heart = (() => {
+  const edge = new THREE.Shape().moveTo(0, 0.5).bezierCurveTo(0.25, 1.25, 1.2, 1.15, 1.2, 0.4).bezierCurveTo(1.2, -0.2, 0.5, -0.65, 0, -1.15).getPoints(40).map(q => [Math.atan2(q.x, q.y), Math.hypot(q.x, q.y)]);
+  const far = a => { const k = Math.max(1, edge.findIndex(q => q[0] >= a - 1e-6)), [a0, r0] = edge[k - 1], [a1, r1] = edge[k]; return r0 + (r1 - r0) * Math.min(1, (a - a0) / (a1 - a0 || 1)); };
+  const N = 24, M = 10, pos = [], tri = []; // N steps around, starting at the notch; M from front to back
+  for (let m = 0; m <= M; m++) for (let n = 0; n < N; n++) {
+    const a = n / N * Math.PI * 2, b = m / M * Math.PI, r = far(a > Math.PI ? Math.PI * 2 - a : a) * Math.sin(b);
+    pos.push(Math.sin(a) * r, Math.cos(a) * r, Math.cos(b) * 0.62);
+    if (m < M) { const o = m * N + n, q = m * N + (n + 1) % N; tri.push(o, q, o + N, q, q + N, o + N); }
+  }
+  const g = new THREE.BufferGeometry(); g.setIndex(tri); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const nor = g.attributes.normal; for (let n = 0; n < N; n++) { nor.setXYZ(n, 0, 0, 1); nor.setXYZ(M * N + n, 0, 0, -1); }
+  return g;
+})();
+/** Hearts are lit and shiny so that they look round; all other particles glow evenly. */
+const particle = el => el === 'heart' ? new THREE.MeshStandardMaterial({ roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55, fog: false }) : new THREE.MeshBasicMaterial({ fog: false });
 const GEO = {
+  heart, plain: new THREE.IcosahedronGeometry(0.8, 1),
   ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
   bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), sky: new THREE.OctahedronGeometry(1.1).scale(1, 0.12, 0.35), drake: new THREE.TetrahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
 };
@@ -42,7 +61,7 @@ export class FX {
   clear() { for (const e of this.live) { this.drop(e.obj); e.done(); } this.live.clear(); }
 
   burst(at, el, { n = 26, speed = 4, life = 0.8, size = 0.12, grav = -5, up = 1.5, dir = null, spread = 1 } = {}) {
-    const m = new THREE.InstancedMesh(GEO[el], new THREE.MeshBasicMaterial({ fog: false }), n), c = new THREE.Color();
+    const m = new THREE.InstancedMesh(GEO[el], particle(el), n), c = new THREE.Color();
     m.frustumCulled = false;
     const ps = Array.from({ length: n }, (_, i) => {
       m.setColorAt(i, c.set(PALETTE[el][i % 3]));
@@ -79,15 +98,17 @@ export class FX {
   }
 
   spray(from, to, el) {
-    const dir = to.clone().sub(from), far = dir.length(), n = 70, c = new THREE.Color(); dir.normalize();
-    const m = new THREE.InstancedMesh(GEO[el], new THREE.MeshBasicMaterial({ fog: false }), n); m.frustumCulled = false;
+    const dir = to.clone().sub(from), far = dir.length(), n = el === 'heart' ? 44 : 70, c = new THREE.Color(); dir.normalize();
+    const m = new THREE.InstancedMesh(GEO[el], particle(el), n); m.frustumCulled = false;
     const ps = Array.from({ length: n }, (_, i) => { m.setColorAt(i, c.set(PALETTE[el][i % 3])); return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
     const side = V(dir.z, 0, -dir.x);
     return this.run(m, 0.95, (p, dt, s) => {
       ps.forEach((q, i) => {
         const u = (s - q.d) / 0.45, on = u > 0 && u < 1;
         this.dummy.position.copy(from).addScaledVector(dir, far * u).addScaledVector(side, q.x * u * 1.9 + Math.sin(s * 14 + q.r) * 0.1);
-        this.dummy.position.y += q.y * u * 1.6; this.dummy.rotation.set(q.r + s * 7, q.r, s * 5); this.dummy.scale.setScalar(on ? q.s * (0.6 + u) : 0);
+        this.dummy.position.y += q.y * u * 1.6; if (el === 'heart') this.dummy.rotation.set(0, Math.PI / 2 + Math.sin(s * 5 + q.r) * 0.95, Math.sin(s * 5 + q.r) * 0.35); // upright, so that they read as hearts
+        else this.dummy.rotation.set(q.r + s * 7, q.r, s * 5);
+        this.dummy.scale.setScalar(on ? q.s * (0.6 + u) * (el === 'heart' ? 1.65 : 1) : 0);
         this.dummy.updateMatrix(); m.setMatrixAt(i, this.dummy.matrix);
       });
       m.instanceMatrix.needsUpdate = true;

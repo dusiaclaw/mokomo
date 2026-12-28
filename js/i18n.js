@@ -51,7 +51,7 @@ export const PL = {
   '{0} wants a rematch!': '{0} chce rewanżu!', 'Rematch': 'Rewanż', 'Back to lobby': 'Wróć do lobby', 'Leave the battle?': 'Opuścić walkę?', 'The battle ends for both players.': 'Walka skończy się dla obu graczy.', 'This battle will be lost.': 'Ta walka przepadnie.',
   'Keep fighting': 'Walcz dalej', 'Music': 'Muzyka', 'Effects': 'Efekty', 'Done': 'Gotowe', '{0} has left.': '{0} opuszcza grę.', 'Connection lost': 'Utracono połączenie', '{0} is no longer connected.': '{0}: brak połączenia.',
   // Elements and skills
-  'Ember': 'Żar', 'Tide': 'Fala', 'Bloom': 'Zieleń', 'Wild': 'Dzicz', 'Fighting': 'Walka wręcz', 'Flying': 'Latający', 'Dragon': 'Smok',
+  'Ember': 'Żar', 'Tide': 'Fala', 'Bloom': 'Zieleń', 'Wild': 'Dzicz', 'Fighting': 'Walka wręcz', 'Flying': 'Latający', 'Dragon': 'Smok', 'Normal': 'Normalny',
   'Health': 'Zdrowie', 'Attack': 'Atak', 'Defence': 'Obrona', 'Speed': 'Szybkość', 'Luck': 'Szczęście',
   'How much damage it can take': 'Ile obrażeń wytrzyma', 'Makes every hit stronger': 'Wzmacnia każdy cios', 'Makes every hit taken weaker': 'Osłabia każdy otrzymany cios', 'Acts first and slips past attacks': 'Rusza się pierwszy i łatwiej unika ataków', 'More critical hits and dodges': 'Więcej ciosów krytycznych i uników',
   // Moves
@@ -83,6 +83,9 @@ export const PL = {
   'Wing Power': 'Moc Skrzydeł', 'Both wings strike with full force.': 'Oba skrzydła uderzają z całej siły.',
   'Protection': 'Ochrona', 'Fire Attack': 'Atak Ogniem', 'Healing': 'Uzdrowienie',
   'Dragon Comet': 'Smocza Kometa', 'A burning comet follows its roar.': 'Po jego ryku z nieba spada płonąca kometa.',
+  'Nose Poke': 'Ukłucie Nosem', 'Long, pointy and right on target.': 'Długi, spiczasty i zawsze trafia w punkt.',
+  'Heart Kisses': 'Serduszkowe Buziaki', 'Hearts everywhere! The target hits 25% softer for 3 turns.': 'Wszędzie serduszka! Przez 3 tury cel bije o 25% słabiej.',
+  'Hat Whack': 'Cios Czapką', 'One big swing with whatever is on its head.': 'Jeden wielki zamach tym, co ma na głowie.',
   'First Claw': 'Pierwszy Pazur', 'Always goes before normal moves.': 'Zawsze wyprzedza zwykłe ataki.',
   'Shoulder Crash': 'Cios Barkiem', 'Full body weight, no tricks.': 'Cała masa ciała, żadnych sztuczek.',
   'Stone Stance': 'Kamienna Postawa', 'Goes first. Blocks 65% of damage this turn.': 'Działa pierwsza. W tej turze blokuje 65% obrażeń.',
@@ -99,6 +102,7 @@ export const PL = {
   'The Thistle Prowler': 'Ostowy Łowca', 'You will smell flowers first. By the time you wonder why, it is already behind you.': 'Najpierw poczujesz zapach kwiatów. Zanim zdążysz się zdziwić, będzie już za Tobą.',
   'The Belly Boxer': 'Brzuchaty Bokser', 'Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.': 'Siedzi spokojnie, okrągły jak głaz, dopóki ktoś nie szturchnie go w brzuch. Nikt jeszcze nie zrobił tego dwa razy.',
   'The Fan-Winged Dragon': 'Smok o Skrzydłach jak Wachlarze', 'Its big eyes notice everything around it. It lands only when its fluffy feet get cold.': 'Jego wielkie oczy dostrzegają wszystko dookoła. Ląduje tylko wtedy, gdy zmarzną mu puchate stopy.',
+  'The Long-Nosed Oddball': 'Długonosy Wesołek', 'It waves to everybody, even to trees. Its hat is so tall that it always knows first when it starts to rain.': 'Macha do wszystkich, nawet do drzew. Ma tak wysoką czapkę, że zawsze pierwszy wie, kiedy zaczyna padać.',
   // Arenas
   'Ancient Ruins': 'Starożytne Ruiny', 'Torches and glowing runes at sunset': 'Pochodnie i świecące runy o zachodzie słońca', 'Night Stadium': 'Nocny Stadion', 'Floating Island': 'Latająca Wyspa', 'Coming later': 'Pojawi się później',
 };
