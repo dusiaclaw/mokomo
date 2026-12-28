@@ -1,9 +1,9 @@
 // Rules for a Mok edited in the Moki-Builder. Used by the page (live hints) and by the script (final word).
-import { ELEMENTS, MOVES, ATTACK_POINTS, MAX_MOVES, UPGRADE_MAX } from '../../js/data.js';
+import { TYPES, MOVES, ATTACK_POINTS, MAX_MOVES, UPGRADE_MAX } from '../../js/data.js';
 import { moveCost, canUpgrade } from '../../js/rules.js';
 import { PARTS } from '../../js/parts.js';
 
-export const TYPES = Object.keys(ELEMENTS).filter(e => e !== 'wild');
+export { TYPES };
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
 export const canLearn = (el, el2, extra) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra);
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');

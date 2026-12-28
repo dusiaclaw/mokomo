@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
+import { CHART, TYPES, cleanChart, factorOf, nextCell } from '../js/types.js';
 import { MOKI, BOXES, MOVES, SKILLS, SKILL_MAX, learnable } from '../js/data.js';
 import * as R from '../js/rules.js';
 
@@ -32,13 +33,24 @@ for (let i = 1; i < hits.length; i++) if (hits[i].power > hits[i - 1].power) {
   assert.ok(hits[i].acc < hits[i - 1].acc && hits[i].uses <= hits[i - 1].uses, hits[i].name);
 }
 
-// With two types both count. Own types make a move stronger.
+// The table of types: 18 by 18, two types multiply, and the battle's own table counts.
 {
-  const two = { el: 'ember', el2: 'tide' };
-  assert.equal(R.elementFactor('bloom', two), 0.92 * 1.12);
-  assert.equal(R.elementFactor('tide', { el: 'ember' }), 1.12);
-  assert.equal(R.elementFactor('ember', { el: 'sky', el2: 'drake' }), 1);
+  assert.equal(TYPES.length, 18); assert.match(CHART, /^[0h12]{324}$/);
+  const f = (a, ...d) => R.elementFactor(a, { el: d[0], el2: d[1] });
+  assert.deepEqual([f('tide', 'ember'), f('ember', 'tide'), f('plain', 'ghost'), f('ghost', 'plain'), f('drake', 'fairy'), f('electric', 'ground'), f('steel', 'fairy'), f('wild', 'ghost')], [2, 0.5, 0, 0, 0, 0, 2, 1]);
+  assert.deepEqual([f('ice', 'sky', 'drake'), f('bloom', 'ember', 'tide'), f('ground', 'steel', 'sky'), f('fairy', 'ember', 'steel')], [4, 1, 0, 0.25]);
+  let mine = CHART; for (const want of [0.5, 0, 1, 2]) { mine = nextCell(mine, 'tide', 'ember'); assert.equal(factorOf('tide', 'ember', mine), want); } assert.equal(mine, CHART);
+  for (const bad of [null, 5, '', CHART + '1', CHART.replace('0', 'x')]) assert.equal(cleanChart(bad), CHART);
+  // A changed table changes the damage; with 0 nothing at all happens to the target
+  const none = nextCell(nextCell(CHART, 'ember', 'tide'), 'ember', 'tide'); assert.equal(factorOf('ember', 'tide', nextCell(CHART, 'ember', 'tide')), 0);
+  const zero = nextCell(CHART, 'ember', 'tide'); assert.equal(factorOf('ember', 'tide', none), 1);
+  for (let seed = 1; seed < 30; seed++) {
+    const r = R.resolveTurn(R.newBattle([ram, ox], seed, zero), [2, 3]); assert.equal(r.state.chart, zero); assert.equal(r.state.f[1].hp, r.state.f[1].max); assert.equal(r.state.f[1].burn, 0);
+    assert.ok(r.events.some(e => (e.k === 'none' || e.k === 'miss') && e.who === 1));
+  }
 }
+// Every type has enough attacks of its own to fill a fighter.
+for (const el of TYPES) assert.ok(Object.values(MOVES).filter(m => m.el === el).length >= 3, el);
 
 // Illegal builds are refused.
 const bad = f => { const b = { skills: { ...same }, moves: mk('firstclaw', 'shouldercrash', 'stonestance', 'secondwind') }; assert.ok(R.cleanBuild('cindram', b)); f(b); assert.equal(R.cleanBuild('cindram', b), null, f.toString()); };

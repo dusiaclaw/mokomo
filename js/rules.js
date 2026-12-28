@@ -1,9 +1,10 @@
 // Battle rules. No screen or network code here, so it can be tested on its own.
 // A battle state is plain data; resolveTurn returns a new state and the list of events to show.
 import {
-  MOVES, SCUFFLE, MOKI, ELEMENTS, SKILLS, SKILL_POINTS, SKILL_MAX,
+  MOVES, SCUFFLE, MOKI, SKILLS, SKILL_POINTS, SKILL_MAX,
   ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX, learnable, typesOf,
 } from './data.js';
+import { CHART, factorOf } from './types.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
@@ -59,9 +60,10 @@ export function finalSkills(cid, build) {
 
 export const maxHealth = hp => Math.round(120 + hp * 3);
 
-export function newBattle(players, seed = Math.floor(Math.random() * 2 ** 31)) {
+/** chart: the table of strong and weak types for this battle. It is part of the state, so both devices use the same one. */
+export function newBattle(players, seed = Math.floor(Math.random() * 2 ** 31), chart = CHART) {
   return {
-    turn: 1, rng: seed, winner: null,
+    turn: 1, chart, rng: seed, winner: null,
     f: players.map(p => {
       const s = finalSkills(p.cid, p.build), max = maxHealth(s.hp);
       const moves = p.build.moves.map(upgraded);
@@ -74,10 +76,8 @@ export const mustScuffle = f => f.left.every(n => n <= 0);
 export const legalPick = (f, i) => (i === -1 ? mustScuffle(f) : Number.isInteger(i) && i >= 0 && i < f.moves.length && f.left[i] > 0);
 const pickMove = (f, i) => (i === -1 ? { ...SCUFFLE, id: 'scuffle' } : f.moves[i]);
 
-/** With two types, both count: they add up or cancel out. */
-export function elementFactor(moveEl, target) {
-  return typesOf(target).reduce((f, el) => f * (ELEMENTS[moveEl].beats === el ? 1.12 : ELEMENTS[el].beats === moveEl ? 0.92 : 1), 1);
-}
+/** With two types both count: 2 and 2 give 4, 2 and half cancel out, and 0 always wins. */
+export const elementFactor = (moveEl, target, chart = CHART) => typesOf(target).reduce((f, el) => f * factorOf(moveEl, el, chart), 1);
 
 const speed = f => f.s.spd * (f.slow > 0 ? 0.5 : 1);
 
@@ -86,9 +86,9 @@ export function hitChance(a, d, m) {
   return clamp(m.acc - dodge - (d.tiny > 0 ? 30 : 0), 20, 100);
 }
 
-export function baseDamage(a, d, m) {
+export function baseDamage(a, d, m, chart) {
   let v = m.power * (50 + a.s.atk * 1.3) / (56 + d.s.def * 1.1);
-  v *= elementFactor(m.el, MOKI[d.cid]) * (typesOf(MOKI[a.cid]).includes(m.el) ? 1.12 : 1);
+  v *= elementFactor(m.el, MOKI[d.cid], chart) * (typesOf(MOKI[a.cid]).includes(m.el) ? 1.12 : 1);
   if (a.power > 0) v *= 1.35;
   if (a.weak > 0) v *= 0.75;
   if (d.guard) v *= 0.35;
@@ -143,9 +143,11 @@ export function resolveTurn(prev, picks) {
     }
     if (d.hidden) { ev.push({ k: 'miss', who: foe, unseen: true }); continue; }
     if (roll() * 100 >= hitChance(a, d, m)) { ev.push({ k: 'miss', who: foe }); continue; }
+    const eff = elementFactor(m.el, MOKI[d.cid], st.chart);
+    if (eff === 0) { ev.push({ k: 'none', who: foe }); continue; }
     const crit = roll() * 100 < 4 + a.s.luk * 1.2;
-    const amount = Math.max(1, Math.round(baseDamage(a, d, m) * (crit ? 1.5 : 1) * (0.92 + roll() * 0.16)));
-    hurt(foe, amount, { crit, eff: elementFactor(m.el, MOKI[d.cid]), guard: d.guard });
+    const amount = Math.max(1, Math.round(baseDamage(a, d, m, st.chart) * (crit ? 1.5 : 1) * (0.92 + roll() * 0.16)));
+    hurt(foe, amount, { crit, eff, guard: d.guard });
     if (m.effect === 'drain') heal(who, Math.round(amount / 2));
     if (['burn', 'slow', 'weak'].includes(m.effect) && d.hp > 0) {
       // If the target has already acted this turn, this turn must not count.
@@ -177,10 +179,10 @@ export function cpuPick(st, who) {
     if (a.left[i] <= 0) return;
     let v;
     if (m.kind === 'hit') {
-      const hit = hitChance(a, d, m) / 100, dmg = Math.min(d.hp, baseDamage(a, d, m));
+      const hit = hitChance(a, d, m) / 100, dmg = Math.min(d.hp, baseDamage(a, d, m, st.chart));
       v = dmg * hit;
       if (dmg >= d.hp) v += 15 * hit;
-      if (['burn', 'slow', 'weak'].includes(m.effect) && d[m.effect] === 0) v += 8;
+      if (dmg && ['burn', 'slow', 'weak'].includes(m.effect) && d[m.effect] === 0) v += 8;
       if (m.effect === 'drain') v += Math.min(dmg / 2, a.max - a.hp) * 0.7;
       if (m.effect === 'recoil') v -= dmg / 5;
     } else if (m.heal) v = Math.min(a.max * m.heal / 100, a.max - a.hp) * 0.75;

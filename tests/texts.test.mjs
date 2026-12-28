@@ -10,6 +10,8 @@ need.add('Where is {0}? Nobody sees it!');
 for (const m of net.matchAll(/(?:return|onError\()\s*'([^']{12,})'/g)) need.add(m[1].replace(/\\u2019/g, '’'));
 for (const e of ['Burning', 'Slowed', 'Weakened', 'Powered up', 'Tiny']) need.add(e);
 for (const e of Object.values(D.ELEMENTS)) need.add(e.name);
+for (const s of ['Strong against:', 'Weak against:', 'Hardly hurt by:', 'Never hurt by:', 'no damage', 'half damage', 'normal damage', 'double damage']) need.add(s);
+const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'); for (const [id, e] of Object.entries(D.ELEMENTS)) assert.ok(css.includes(`[data-el=${id}]{--el:${e.color}}`), id + ' needs the same colour in css/style.css');
 for (const s of D.SKILLS) need.add(s.name).add(s.hint);
 for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.text);
 for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); assert.ok(c.drawing ? existsSync(new URL('../' + c.drawing, import.meta.url)) : c.by.includes('claude'), c.name + ' needs its drawing in img/drawings'); }

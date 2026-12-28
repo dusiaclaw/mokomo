@@ -8,8 +8,19 @@ const PALETTE = {
   ember: ['#ffd76a', '#ff8a2b', '#e2431e'],
   tide:  ['#d9fbff', '#4fc6e6', '#2386c4'],
   bloom: ['#e4f59a', '#9acb45', '#e08ac6'],
-  brawl: ['#f4ecff', '#a985e6', '#5a4fa8'],
-  sky:   ['#fffbe0', '#f4d63a', '#6f94c9'],
+  brawl: ['#fff0ea', '#e0665c', '#8f2f2f'],
+  sky:   ['#ffffff', '#c4baff', '#7f86e0'],
+  electric: ['#fffbd0', '#f8d233', '#f09a1a'],
+  ice:     ['#ffffff', '#96dcda', '#5aa8d8'],
+  poison:  ['#ecc6f0', '#b054b4', '#7bc043'],
+  ground:  ['#f3dfa8', '#c9964a', '#7d5a34'],
+  psychic: ['#ffe0ea', '#fb6b98', '#a04ce0'],
+  bug:     ['#f0f59a', '#a9bb20', '#5d6d16'],
+  rock:    ['#ded0a0', '#a08a4a', '#6b6258'],
+  ghost:   ['#f2ecff', '#8f78c8', '#4b3a86'],
+  dark:    ['#b9a6d0', '#4f4060', '#231c2e'],
+  steel:   ['#ffffff', '#b4b8d0', '#6e7690'],
+  fairy:   ['#fff4c0', '#f58fd0', '#ffffff'],
   drake: ['#ffe08a', '#ff7a2b', '#c9304f'],
   plain: ['#ffffff', '#b9c4d6', '#f2d85c'],
   heart: ['#ff9db8', '#ff4f7d', '#e01440'],
@@ -45,6 +56,27 @@ const food = (() => {
   return [sculpt(pierog, 0.13, (x, y, z) => mix('#e8bd74', '#fff0cf', Math.hypot(x, y * 1.2) < 0.75 ? 1 : 0.35)), sculpt(arc(1.5, 0.3), 0.13, (x, y, z, up) => mix('#8e2f1a', '#cf5a30', 0.5 + up * 0.5)),
     sculpt(arc(2.6, 0.36), 0.13, (x, y, z, up) => mix('#3f7a2a', '#8fc04a', 0.4 + up * 0.4 + Math.sin(x * 14) * Math.sin(z * 13) * 0.3))];
 })();
+const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.48 : 1.1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15); })();
+const flash = (() => { const s = new THREE.Shape(); [[0.25, 1.3], [-0.55, -0.1], [-0.05, -0.1], [-0.3, -1.3], [0.6, 0.25], [0.1, 0.25], [0.55, 1.3]].forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: false }).translate(0, 0, -0.11); })();
+/** The finishers of the newer types: pieces [shape, colour, position, scale, turn, see-through]. */
+const BIG = (() => {
+  const ball = new THREE.IcosahedronGeometry(1, 3), low = rough(new THREE.IcosahedronGeometry(1, 1), 0.18), tube = new THREE.CylinderGeometry(1, 1, 1, 20), cone = new THREE.ConeGeometry(1, 1, 7), box = new THREE.BoxGeometry(1, 1, 1), hoop = new THREE.TorusGeometry(1, 0.09, 10, 44), dome = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const all = (n, f) => Array.from({ length: n }, (_, i) => f(i, i / n * Math.PI * 2)), eyes = (y, z, x, r, color = '#1c1826') => [-x, x].map(q => [ball, color, [q, y, z], r]);
+  return {
+    electric: [[ball, '#fff6b0', [0, 0, 0], 1], [ball, '#f8d233', [0, 0, 0], 1.45, 0, 0.35], ...all(7, (i, a) => [flash, '#ffd21f', [Math.cos(a) * 1.75, Math.sin(i * 2.4) * 0.8, Math.sin(a) * 1.75], 0.8, [0, -a, i]])],
+    ice: [[low, '#c9f1f5', [0, 0.2, 0], [1.7, 1.2, 1.5]], [cone, '#8fd3e8', [0, -1.3, 0], [1.4, -2.4, 1.3]], [cone, '#f4fdff', [0.2, 1.5, 0], [1, 1.5, 0.9]], [cone, '#e2f8ff', [-0.9, 1, 0.3], [0.6, 1.1, 0.6]]],
+    poison: [[ball, '#9f49a8', [0, 0, 0], [1.5, 1.3, 1.5], 0, 0.88], ...all(9, (i, a) => [ball, i % 2 ? '#8ccf4a' : '#c779cc', [Math.cos(a) * 1.25, Math.sin(i * 2.1) * 0.8, Math.sin(a) * 1.25], 0.22 + i % 3 * 0.12]), ...all(5, (i, a) => [ball, '#9f49a8', [Math.cos(a) * 0.8, -1.4 - i % 2 * 0.4, Math.sin(a) * 0.8], [0.22, 0.5, 0.22]])],
+    ground: [[dome, '#7fae4a', [0, 0, 0], [2, 1.5, 2]], [dome, '#8d6335', [0, 0.05, 0], [1.95, -1.5, 1.95]], ...all(5, (i, a) => [low, '#6e4b28', [Math.cos(a) * 1.3, -0.9, Math.sin(a) * 1.3], 0.5]), [tube, '#7a5638', [0.3, 1.8, 0], [0.12, 0.8, 0.12]], [low, '#5f9a3a', [0.3, 2.4, 0], 0.55]],
+    psychic: [[ball, '#fb6b98', [0, 0, 0], 0.9], [ball, '#ffd0e0', [0, 0, 0], 1.25, 0, 0.35], ...all(4, i => [hoop, i % 2 ? '#b06cf0' : '#ff9fc0', [0, 0, 0], 1.5 + i * 0.16, [i * 0.8, i * 1.1, 0]])],
+    bug: [[dome, '#a3b61f', [0, 0, -0.1], [1.35, 1.25, 1.75]], [box, '#4f5c14', [0, 0.62, -0.15], [0.07, 1.26, 3.1]], [ball, '#3a4412', [0, 0.2, 1.75], [0.75, 0.6, 0.6]], [cone, '#2b330e', [0, 0.75, 2.35], [0.22, 1.5, 0.22], [0.7, 0, 0]], ...eyes(0.42, 2.12, 0.36, 0.17, '#ffffff'), ...eyes(0.42, 2.26, 0.36, 0.08), ...all(6, i => [tube, '#2b330e', [i % 2 ? 1.45 : -1.45, -0.25, (i >> 1) * 1 - 1], [0.09, 1.1, 0.09], [0, 0, i % 2 ? 0.8 : -0.8]])],
+    rock: [[low, '#a08a5a', [0, 0, 0], [1.7, 1.5, 1.6]], [low, '#857650', [0.9, 0.7, 0.4], 0.75], [low, '#b8a672', [-0.9, -0.4, 0.6], 0.8], [low, '#7a6d4c', [0.1, -0.8, -0.9], 0.8]],
+    ghost: [[dome, '#f6f2ff', [0, 0.4, 0], [1.3, 1.4, 1.3], 0, 0.92], [new THREE.CylinderGeometry(1.3, 1.6, 1.7, 26, 1, true), '#f1ecff', [0, -0.45, 0], 1, 0, 0.92], ...all(8, (i, a) => [ball, '#e4dcfa', [Math.cos(a) * 1.4, -1.3, Math.sin(a) * 1.4], [0.42, 0.4, 0.42]]), ...eyes(0.75, 1.12, 0.42, [0.2, 0.3, 0.14]), [ball, '#1c1826', [0, 0.05, 1.3], [0.24, 0.36, 0.12]], ...[-1, 1].map(q => [ball, '#f6f2ff', [q * 1.5, 0, 0.5], [0.55, 0.3, 0.3], [0, 0, q * 0.6]])],
+    dark: [[ball, '#2a2236', [0, 0, 0], 1.55], [ball, '#7a5fa8', [0, 0, 0], 1.85, 0, 0.3], ...all(6, (i, a) => [ball, '#1a1424', [Math.cos(a) * 1.3, Math.sin(i * 2.3) * 0.85, Math.sin(a) * 1.3], [0.34, 0.34, 0.34]])],
+    steel: [[box, '#8f97ad', [0, 0.75, 0], [2.7, 0.75, 1.15]], [cone, '#a9b0c4', [1.9, 0.78, 0], [0.4, 1.3, 0.55], [0, 0, -Math.PI / 2]], [box, '#747c92', [0, 0.05, 0], [1.1, 0.8, 0.8]], [box, '#8f97ad', [0, -0.55, 0], [1.9, 0.5, 1.2]]],
+    fairy: [[star, '#ffe27a', [0, 0, 0], 1.7], [star, '#ffffff', [0, 0, 0], [1, 1, 1.5]], ...all(6, (i, a) => [star, i % 2 ? '#ff9fdc' : '#fff2b0', [Math.cos(a) * 2, Math.sin(a) * 1.7, 0.2], 0.35, [0, 0, i]])],
+  };
+})();
+const GLOWS = ['electric', 'psychic', 'fairy'];
 /** Things with a shape are lit so that they look round; all other particles glow evenly. */
 const LIT = { heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true } };
 const particle = el => LIT[el] ? new THREE.MeshStandardMaterial({ fog: false, ...LIT[el] }) : new THREE.MeshBasicMaterial({ fog: false });
@@ -60,7 +92,11 @@ const GEO = {
   heart, food, alarm: note, toilet: new THREE.IcosahedronGeometry(0.8, 1), plain: new THREE.IcosahedronGeometry(0.8, 1),
   waterfall: new THREE.IcosahedronGeometry(0.8, 1), ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
   bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), sky: new THREE.OctahedronGeometry(1.1).scale(1, 0.12, 0.35), drake: new THREE.TetrahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
+  electric: flash, ice: new THREE.OctahedronGeometry(1).scale(0.55, 1.3, 0.55), poison: new THREE.IcosahedronGeometry(0.8, 2), ground: new THREE.DodecahedronGeometry(0.8), psychic: new THREE.TorusGeometry(0.7, 0.16, 8, 20), bug: new THREE.IcosahedronGeometry(0.8, 1).scale(0.6, 0.6, 1.1),
+  rock: new THREE.DodecahedronGeometry(0.95), ghost: new THREE.IcosahedronGeometry(0.8, 2).scale(0.8, 1.2, 0.8), dark: new THREE.TetrahedronGeometry(1.1), steel: new THREE.CylinderGeometry(0.8, 0.8, 0.45, 6), fairy: star,
 };
+
+const KEEP = new Set([...Object.values(GEO).flat(), ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
 
 export class FX {
   constructor(scene) { this.scene = scene; this.live = new Set(); this.dummy = new THREE.Object3D(); }
@@ -81,7 +117,7 @@ export class FX {
   }
   drop(obj) {
     obj.removeFromParent();
-    obj.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(GEO).flat().includes(o.geometry)) o.geometry.dispose(); o.material?.dispose(); });
+    obj.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !KEEP.has(o.geometry)) o.geometry.dispose(); o.material?.dispose(); });
   }
   clear() { for (const e of this.live) { this.drop(e.obj); e.done(); } this.live.clear(); }
 
@@ -156,6 +192,11 @@ export class FX {
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
     if (el === 'ember' || el === 'drake') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
+    else if (BIG[el]) for (const [geo, color, at, size, turn, o = 1] of BIG[el]) {
+      const side = THREE.DoubleSide, clear = o < 1, look = { color, side, transparent: clear, opacity: o, depthWrite: !clear };
+      const m = new THREE.Mesh(geo, GLOWS.includes(el) ? new THREE.MeshBasicMaterial({ ...look, fog: false }) : new THREE.MeshStandardMaterial({ ...look, roughness: el === 'steel' || el === 'ice' ? 0.3 : 0.75, emissive: color, emissiveIntensity: 0.18 }));
+      m.position.set(...at); m.scale.set(...[].concat(size, size, size).slice(0, 3)); if (turn) m.rotation.set(...turn); m.castShadow = !clear; g.add(m);
+    }
     else if (el === 'toilet') {
       const china = new THREE.MeshStandardMaterial({ color: '#fbfcff', roughness: 0.16, emissive: '#8f9fb5', emissiveIntensity: 0.22 }), part = (geo, x, y, z, color) => { const m = new THREE.Mesh(geo, color ? new THREE.MeshStandardMaterial({ color, roughness: 0.35 }) : china.clone()); m.position.set(x, y, z); g.add(m); return m; };
       const bowl = spun([[0, -1.1, 0, 0], [0, -1.08, 0.62, 0.72], [0, -0.8, 0.5, 0.58], [0, -0.4, 0.48, 0.55], [0, 0, 0.8, 0.98, 0.12], [0, 0.35, 0.98, 1.2, 0.2], [0, 0.45, 0.98, 1.2, 0.2], [0, 0.46, 0.75, 0.95, 0.2], [0, 0.2, 0.62, 0.78, 0.2], [0, 0.12, 0, 0, 0.2]], 40, 36, () => '#ffffff');
@@ -178,7 +219,7 @@ export class FX {
     return this.run(g, 1.05, (p, dt, s) => {
       const f = Math.max(0, (p - 0.3) / 0.7);
       g.position.set(to.x, 11 - f * f * 10, to.z); g.scale.setScalar(0.25 + Math.min(1, p / 0.3) * 0.75);
-      if (el === 'bloom') g.rotation.z = f * 1.2; else if (el === 'toilet') g.rotation.set(0.25 - f * 0.25, s * 2.2 - 0.6, Math.sin(s * 9) * 0.12); else if (el !== 'brawl') g.rotation.y = s * 5;
+      if (el === 'bloom') g.rotation.z = f * 1.2; else if (el === 'toilet') g.rotation.set(0.25 - f * 0.25, s * 2.2 - 0.6, Math.sin(s * 9) * 0.12); else if (el === 'ghost' || el === 'bug' || el === 'steel' || el === 'ice') g.rotation.set(0, Math.PI * (to.z < 0 ? 0 : 1) + Math.sin(s * 6) * 0.35, Math.sin(s * 8) * 0.12); else if (el === 'fairy') g.rotation.set(0, Math.sin(s * 4) * 0.5, s * 2); else if (el !== 'brawl') g.rotation.y = s * 5;
     }).then(() => {
       this.ring(to, PALETTE[el][1], { r: 6, life: 0.8 }); this.ring(to, PALETTE[el][0], { r: 4, life: 0.6 });
       this.burst(V(to.x, 0.8, to.z), el, { n: 80, speed: 8, life: 1.2, size: 0.22, up: 4, grav: -9 });

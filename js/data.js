@@ -1,12 +1,13 @@
-// Game content: elements, skills, moves, arenas. The Moki themselves are in moki.js.
+// Game content: skills, moves, arenas. The Moki themselves are in moki.js, the types in types.js.
 
 import { MOKI } from './moki.js';
 import { CHANGES } from './changelog.js';
-export { MOKI };
+import { ELEMENTS, TYPES } from './types.js';
+export { MOKI, ELEMENTS, TYPES };
 
 export const VERSION = 'v' + CHANGES[0][0]; // a new version starts with a new line in changelog.js
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
-export const NET_VERSION = '8.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+export const NET_VERSION = '9.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -14,17 +15,6 @@ export const SKILL_MAX = 50;
 export const MAX_MOVES = 4;
 export const UPGRADE_COST = 5;
 export const UPGRADE_MAX = 3;
-
-export const ELEMENTS = {
-  ember: { name: 'Ember', beats: 'bloom', color: '#f0642f' },
-  tide:  { name: 'Tide',  beats: 'ember', color: '#3aa9c9' },
-  bloom: { name: 'Bloom', beats: 'tide',  color: '#8dbb45' },
-  brawl: { name: 'Fighting', beats: null, color: '#a985e6' }, // no strong or weak side
-  sky:   { name: 'Flying', beats: null, color: '#f0cf3c' },
-  drake: { name: 'Dragon', beats: null, color: '#e8607a' },
-  plain: { name: 'Normal', beats: null, color: '#b9c4d6' },
-  wild:  { name: 'Wild',  beats: null,    color: '#c2ae8b' },
-};
 
 export const SKILLS = [
   { id: 'hp',  name: 'Health',  hint: 'How much damage it can take' },
@@ -37,14 +27,14 @@ export const SKILLS = [
 // kind: 'hit' does damage, 'self' helps the user.
 // fx: how the attack looks (melee, bolt, spray, sky, aura). look: other particles than those of its type.
 export const MOVES = {
-  // Ember
+  // Fire
   sparknip:    { name: 'Spark Nip',     el: 'ember', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'A quick, reliable bite.' },
   coalrush:    { name: 'Coal Rush',     el: 'ember', kind: 'hit',  cost: 20, power: 25, acc: 92, uses: 8,  fx: 'melee', text: 'Charges in, glowing hot.' },
   cinderspit:  { name: 'Cinder Spit',   el: 'ember', kind: 'hit',  cost: 18, power: 13, acc: 95, uses: 6,  fx: 'spray', effect: 'burn', text: 'Sets the target burning for 3 turns.' },
   stokeheart:  { name: 'Stoke Heart',   el: 'ember', kind: 'self', cost: 15, acc: 100, uses: 3, fx: 'aura', effect: 'power', text: 'Hits 35% harder for 3 turns.' },
   kilnblast:   { name: 'Kiln Blast',    el: 'ember', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'bolt',  text: 'A heavy ball of furnace fire.' },
   sunfall:     { name: 'Sunfall',       el: 'ember', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'Pulls down a piece of the sun.' },
-  // Tide
+  // Water
   dripdart:    { name: 'Drip Dart',     el: 'tide',  kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt',  text: 'A small, sharp drop.' },
   undertow:    { name: 'Undertow',      el: 'tide',  kind: 'hit',  cost: 20, power: 21, acc: 92, uses: 7,  fx: 'spray', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
   brineburst:  { name: 'Brineburst',    el: 'tide',  kind: 'hit',  cost: 18, power: 14, acc: 95, uses: 6,  fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
@@ -52,7 +42,7 @@ export const MOVES = {
   geyserjaw:   { name: 'Geyser Jaw',    el: 'tide',  kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'bolt',  text: 'A blast of boiling spring water.' },
   abysscrash:  { name: 'Abyss Crash',   el: 'tide',  kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'Drops a deep-sea wave from above.' },
   waterfall:   { name: 'Waterfall',     el: 'tide',  kind: 'hit',  cost: 36, power: 46, acc: 74, uses: 3,  fx: 'sky', look: 'waterfall', text: 'A whole waterfall comes down on the target.' },
-  // Bloom
+  // Grass
   thornflick:  { name: 'Thorn Flick',   el: 'bloom', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt',  text: 'One well-aimed thorn.' },
   creeperlash: { name: 'Creeper Lash',  el: 'bloom', kind: 'hit',  cost: 20, power: 25, acc: 92, uses: 8,  fx: 'melee', text: 'Strikes with thorny creepers.' },
   pollenhaze:  { name: 'Pollen Haze',   el: 'bloom', kind: 'hit',  cost: 18, power: 14, acc: 95, uses: 6,  fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
@@ -83,6 +73,61 @@ export const MOVES = {
   heartkisses: { name: 'Heart Kisses',  el: 'plain', kind: 'hit',  cost: 22, power: 20, acc: 93, uses: 6,  fx: 'spray', look: 'heart', effect: 'weak', text: 'Hearts everywhere! The target hits 25% softer for 3 turns.' },
   hatwhack:    { name: 'Hat Whack',     el: 'plain', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'One big swing with whatever is on its head.' },
   cloggedtoilet:{ name: 'Clogged Toilet', el: 'plain', kind: 'hit', cost: 35, power: 40, acc: 78, uses: 4,  fx: 'sky', look: 'toilet', effect: 'slow', text: 'A giant toilet drops in. The target is stuck: half speed for 3 turns.' },
+  // Electric
+  staticpaw: { name: 'Static Paw', el: 'electric', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'A small shock, like from a woolly jumper.' },
+  buzzstorm: { name: 'Buzz Storm', el: 'electric', kind: 'hit', cost: 20, power: 21, acc: 92, uses: 7, fx: 'spray', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
+  plugpunch: { name: 'Plug Punch', el: 'electric', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'A punch straight from the socket.' },
+  skyspark: { name: 'Sky Spark', el: 'electric', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'The biggest lightning ball in the sky.' },
+  // Ice
+  snowball: { name: 'Snowball', el: 'ice', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'Round, cold and well aimed.' },
+  frostybreath: { name: 'Frosty Breath', el: 'ice', kind: 'hit', cost: 20, power: 21, acc: 92, uses: 7, fx: 'spray', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
+  icicleram: { name: 'Icicle Ram', el: 'ice', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'Charges in behind a huge icicle.' },
+  icebergdrop: { name: 'Iceberg Drop', el: 'ice', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'The whole iceberg, not only the tip.' },
+  // Poison
+  stinkdrop: { name: 'Stink Drop', el: 'poison', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'One drop is quite enough.' },
+  sourcloud: { name: 'Sour Cloud', el: 'poison', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
+  swampslap: { name: 'Swamp Slap', el: 'poison', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'A slap with something green and sticky.' },
+  slimerain: { name: 'Slime Rain', el: 'poison', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'A giant blob of slime falls down.' },
+  // Ground
+  mudflick: { name: 'Mud Flick', el: 'ground', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'Mud, right between the eyes.' },
+  dustdevil: { name: 'Dust Devil', el: 'ground', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
+  molepunch: { name: 'Mole Punch', el: 'ground', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'Comes from below, when nobody expects it.' },
+  hilldrop: { name: 'Hill Drop', el: 'ground', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'A whole hill changes its place.' },
+  // Psychic
+  spoonbend: { name: 'Spoon Bend', el: 'psychic', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'The spoon is fine. The target is not.' },
+  dizzywaves: { name: 'Dizzy Waves', el: 'psychic', kind: 'hit', cost: 20, power: 21, acc: 92, uses: 7, fx: 'spray', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
+  mindpush: { name: 'Mind Push', el: 'psychic', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'bolt', text: 'A hard push without any hands.' },
+  dreamcrash: { name: 'Dream Crash', el: 'psychic', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'A heavy dream lands on the target.' },
+  // Bug
+  tinynibble: { name: 'Tiny Nibble', el: 'bug', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'Many small teeth, one small bite.' },
+  mosquitokiss: { name: 'Mosquito Kiss', el: 'bug', kind: 'hit', cost: 25, power: 22, acc: 92, uses: 5, fx: 'melee', effect: 'drain', text: 'Heals the user for half the damage.' },
+  beetlecharge: { name: 'Beetle Charge', el: 'bug', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'Horn first, full speed.' },
+  bigbeetle: { name: 'Big Beetle', el: 'bug', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'A beetle as big as a car drops in.' },
+  // Rock
+  pebbletoss: { name: 'Pebble Toss', el: 'rock', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'A small stone with a big plan.' },
+  gravelshower: { name: 'Gravel Shower', el: 'rock', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
+  boulderbash: { name: 'Boulder Bash', el: 'rock', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'Hits like a mountain in a hurry.' },
+  fallingrock: { name: 'Falling Rock', el: 'rock', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'The road sign did warn about it.' },
+  // Ghost
+  coldtickle: { name: 'Cold Tickle', el: 'ghost', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'Icy fingers out of nowhere.' },
+  spookyhowl: { name: 'Spooky Howl', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
+  chainrattle: { name: 'Chain Rattle', el: 'ghost', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'bolt', text: 'Throws old, rusty castle chains.' },
+  bedsheetghost: { name: 'Bedsheet Ghost', el: 'ghost', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'A giant ghost falls out of the cupboard.' },
+  // Dark
+  shadownip: { name: 'Shadow Nip', el: 'dark', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'The shadow bites first.' },
+  lightsout: { name: 'Lights Out', el: 'dark', kind: 'self', cost: 22, acc: 100, uses: 3, fx: 'aura', effect: 'hide', first: true, text: 'Goes first and turns invisible: attacks miss it this turn. Its next attack hits 35% harder.' },
+  nightswipe: { name: 'Night Swipe', el: 'dark', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'A long claw out of the darkness.' },
+  blackmoon: { name: 'Black Moon', el: 'dark', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'The moon goes dark and comes down.' },
+  // Steel
+  nutandbolt: { name: 'Nut and Bolt', el: 'steel', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'Two small parts, one loud clang.' },
+  ironshell: { name: 'Iron Shell', el: 'steel', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', effect: 'guard', first: true, text: 'Goes first. Blocks 65% of damage this turn.' },
+  hammerswing: { name: 'Hammer Swing', el: 'steel', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'One swing, one dent.' },
+  anvildrop: { name: 'Anvil Drop', el: 'steel', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'An anvil, just like in the cartoons.' },
+  // Fairy
+  glitterflick: { name: 'Glitter Flick', el: 'fairy', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt', text: 'It gets everywhere.' },
+  magicdust: { name: 'Magic Dust', el: 'fairy', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
+  wandwhack: { name: 'Wand Whack', el: 'fairy', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'The spell failed, the wand did not.' },
+  fallingstar: { name: 'Falling Star', el: 'fairy', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'Make a wish, quickly!' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },

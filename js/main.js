@@ -5,6 +5,7 @@ import {
   ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, BOXES, BENCH_MAX, ARENAS, learnable, typesOf,
 } from './data.js';
 import * as R from './rules.js';
+import { CHART, TYPES, cleanChart, factorOf, nextCell } from './types.js';
 import { CHANGES } from './changelog.js';
 import { changeList, longDate as dateIn } from './changelist.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
@@ -26,7 +27,7 @@ const creators = c => c.by.map(creator).join(' + ');
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
 const knownArena = id => (Object.hasOwn(ARENAS, id) && ARENAS[id].ready ? id : 'ruins');
-const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', bench: null, hidden: [], arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
+const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: 'cindram', bench: null, hidden: [], chart: CHART, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8 };
 // A hidden box takes its Moki out of the whole game, except its own page in the Library. A shared Mok stays while one of its boxes is shown.
 const visible = (hidden = save.hidden) => Object.keys(MOKI).filter(id => MOKI[id].by.some(b => !hidden.includes(b)));
 const canHide = b => visible([...save.hidden, b]).length > 1; // one for the player and one for the computer
@@ -42,7 +43,7 @@ try {
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
-  save.arena = knownArena(s.arena);
+  save.arena = knownArena(s.arena); save.chart = cleanChart(s.chart);
   if (Array.isArray(s.bench)) save.bench = [...new Set(s.bench)].filter(id => Object.hasOwn(MOKI, id));
   if (Array.isArray(s.hidden)) { const h = BOXES.filter(b => s.hidden.includes(b)); if (visible(h).length > 1) save.hidden = h; }
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
@@ -52,7 +53,7 @@ for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
 save.bench ??= visible().slice(0, BENCH_MAX);
 tidyBench();
 // Only setups the player has changed are saved, so new suggested attacks reach every device.
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) })); } catch { /* private mode */ } };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, chart: save.chart === CHART ? undefined : save.chart, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) })); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx });
 
 const stage = new Stage($('#gl'));
@@ -84,12 +85,12 @@ document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.t
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby') };
+  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby'), settings: t('Settings') };
   document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
   $('#sound').textContent = t('Sound'); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
+function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, settings: drawSettings })[screen](); }
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
@@ -199,7 +200,8 @@ function drawLibrary() {
 
 // ---------- Training ----------
 function drawTrain() {
-  const c = MOKI[sel], b = save.builds[sel], own = typesOf(c), beats = own.map(e => ELEMENTS[e].beats).filter(Boolean), loses = Object.keys(ELEMENTS).filter(e => own.includes(ELEMENTS[e].beats));
+  const c = MOKI[sel], b = save.builds[sel], own = typesOf(c);
+  const hurts = f => TYPES.filter(e => f(R.elementFactor(e, c, save.chart))), row = (text, list) => (list.length ? `<div><b>${t(text)}</b>${list.map(elChip).join('')}</div>` : '');
   const left = SKILL_POINTS - R.skillTotal(b), aLeft = ATTACK_POINTS - R.attackTotal(b);
   const others = learnable(sel).filter(id => !b.moves.some(m => m.id === id));
   const up = (m, i, k, label, val) => {
@@ -208,7 +210,8 @@ function drawTrain() {
   };
   page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
     <div class="col"><button class="hole" style="height:290px;min-height:0" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
-      <div class="facts">${typeChips(c)}<span>${beats.length ? t('Strong against {0} and weak against {1}', beats.map(elChip).join(' '), loses.map(elChip).join(' ')) : t('No strong or weak side against any type')}</span></div>
+      <div class="facts">${typeChips(c)}</div>
+      <div class="match">${row('Strong against:', TYPES.filter(d => own.some(e => factorOf(e, d, save.chart) > 1)))}${row('Weak against:', hurts(f => f > 1))}${row('Hardly hurt by:', hurts(f => f > 0 && f < 1))}${row('Never hurt by:', hurts(f => f === 0))}</div>
       <section class="panel"><div class="budget"><h2>${t('Skills')}</h2><b class="num">${t('{0} left', left)}</b><div class="bar"><i style="width:${100 - left}%"></i></div></div>
       ${SKILLS.map(k => `<div class="skill"><span>${t(k.name)}</span><button class="sq" data-sk="${k.id},-1" aria-label="${t('Less {0}', t(k.name))}" ${b.skills[k.id] ? '' : 'disabled'}>−</button><input type="range" min="0" max="${SKILL_MAX}" value="${b.skills[k.id]}" data-range="${k.id}" aria-label="${t(k.name)}"><button class="sq" data-sk="${k.id},1" aria-label="${t('More {0}', t(k.name))}" ${left && b.skills[k.id] < SKILL_MAX ? '' : 'disabled'}>+</button><output class="num">${b.skills[k.id]}</output><small>${t(k.hint)}${c.gift[k.id] ? ' ' + t('(+{0} natural gift)', c.gift[k.id]) : ''}</small></div>`).join('')}
       </section></div>
@@ -236,6 +239,26 @@ function drawTrain() {
   page.querySelectorAll('[data-drop]').forEach(x => { x.onclick = () => { b.moves.splice(Number(x.dataset.drop), 1); sfx.tap(); changed(); }; });
   page.querySelectorAll('[data-add]').forEach(x => { x.onclick = () => { b.moves.push({ id: x.dataset.add, p: 0, a: 0, u: 0 }); sfx.up(); changed(); }; });
   $('#reset').onclick = () => { save.builds[sel] = structuredClone(c.build); sfx.tap(); changed('#reset'); };
+}
+
+// ---------- Settings ----------
+const SIGN = { 0: '0', h: '½', 1: '1', 2: '2' }, SAYS = { 0: 'no damage', h: 'half damage', 1: 'normal damage', 2: 'double damage' };
+function drawSettings() {
+  stage.hide();
+  const cell = (a, d, i) => { const v = save.chart[i]; return [`f${v}${v === CHART[i] ? '' : ' mine'}`, SIGN[v], t('{0} against {1}: {2}', t(ELEMENTS[a].name), t(ELEMENTS[d].name), t(SAYS[v]))]; }, n = TYPES.length;
+  page.innerHTML = `<div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
+    <div class="key">${Object.keys(SAYS).sort((a, b) => '2h01'.indexOf(a) - '2h01'.indexOf(b)).map(v => `<span><i class="f${v}">${SIGN[v]}</i>${t(SAYS[v])}</span>`).join('')}<button class="btn" id="normal">${t('Original table')}</button></div></div>
+    <div class="chartbox"><table class="chart"><thead><tr><th>${t('Defender')} →<br>${t('Attacker')} ↓</th>${TYPES.map(d => `<th scope="col" data-el="${d}"><span>${t(ELEMENTS[d].name)}</span></th>`).join('')}</tr></thead>
+    <tbody>${TYPES.map((a, r) => `<tr><th scope="row" data-el="${a}"><span>${t(ELEMENTS[a].name)}</span></th>${TYPES.map((d, k) => { const [cls, sign, say] = cell(a, d, r * n + k); return `<td><button class="${cls}" data-cell="${r * n + k}" aria-label="${say}" title="${say}">${sign}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const normal = $('#normal'), fresh = () => { normal.disabled = save.chart === CHART; }; fresh();
+  $('.chart').onclick = e => {
+    const b = e.target.closest('[data-cell]'); if (!b) return;
+    const i = Number(b.dataset.cell), a = TYPES[Math.floor(i / n)], d = TYPES[i % n];
+    save.chart = nextCell(save.chart, a, d); store(); sfx.tap(); fresh();
+    const [cls, sign, say] = cell(a, d, i); b.className = cls; b.textContent = sign; b.title = say; b.setAttribute('aria-label', say);
+  };
+  normal.onclick = () => dialog(document.body, `<h2>${t('Go back to the original table?')}</h2><p>${t('All your changes to the table will be lost.')}</p><div class="acts"><button class="btn main">${t('Keep my table')}</button><button class="btn" id="yes">${t('Original table')}</button></div>`,
+    d => { $('#yes', d).onclick = () => { save.chart = CHART; store(); sfx.tap(); drawSettings(); }; });
 }
 
 // ---------- Lobby ----------
@@ -319,7 +342,7 @@ function hostHears(n, m) {
 }
 function hostStart(n) {
   openChoice(save.arena, n, arena => {
-    const st = R.newBattle([n.me, n.other]), at = performance.now() + 900;
+    const st = R.newBattle([n.me, n.other], undefined, save.chart), at = performance.now() + 900;
     n.link.send({ t: 'start', st, arena, at });
     beginFight({ st, side: 0, arena, at, net: n });
   });
@@ -368,7 +391,7 @@ function startSolo() {
   leaveNet();
   openChoice(save.arena, null, arena => {
     const ids = visible().filter(i => i !== save.active), cid = ids[Math.floor(Math.random() * ids.length)];
-    const st = R.newBattle([myCard(), { name: t('Computer'), cid, build: MOKI[cid].build }]);
+    const st = R.newBattle([myCard(), { name: t('Computer'), cid, build: MOKI[cid].build }], undefined, save.chart);
     beginFight({ st, side: 0, arena, at: performance.now() + 900, net: null });
   });
 }
@@ -471,8 +494,8 @@ class Fight {
     const a = this.me, d = this.foe, box = $('.moves', arenaEl);
     if (R.mustScuffle(a)) { box.innerHTML = `<button data-i="-1" data-el="wild" ${active ? '' : 'disabled'}><b>${t('Scuffle')}</b><small>${t('All moves are used up')}</small></button>`; }
     else box.innerHTML = a.moves.map((m, i) => {
-      const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid]) : 1, hit = Math.round(R.hitChance(a, d, m));
-      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : m.effect === 'tiny' ? t('Shrinks') : m.effect === 'hide' ? t('Hides') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
+      const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid], this.st.chart) : 1, hit = Math.round(R.hitChance(a, d, m));
+      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : m.effect === 'tiny' ? t('Shrinks') : m.effect === 'hide' ? t('Hides') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f === 0 ? `<span>${t('No effect')}</span>` : f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
     }).join('');
     box.querySelectorAll('button').forEach(b => { b.onclick = () => this.pick(Number(b.dataset.i)); });
   }
@@ -528,6 +551,7 @@ class Fight {
         await this.step(250); if (!this.open) return;
         this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = MOVES[e.move]?.look || e.el; { const move = { ...e, side, el: lastEl }; stage.act(move); await this.step(stage.actTime(move)); }
       } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t(e.unseen ? 'Where is {0}? Nobody sees it!' : '{0} got out of the way!', name)); await this.step(950); }
+      else if (e.k === 'none') { this.pop(e.who, t('No effect'), 'miss'); this.say(t('That does nothing to {0}!', name)); await this.step(1050); }
       else if (e.k === 'dmg') {
         if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await this.step(350); if (!this.open) return; this.say(t('{0} is hurt by the fire.', name)); }
         if (e.recoil) { await this.step(350); if (!this.open) return; this.say(t('{0} hurt itself too.', name)); }

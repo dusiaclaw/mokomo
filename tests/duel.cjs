@@ -2,6 +2,7 @@
 // Needs: the game on http://127.0.0.1:8771, `npm i playwright-core peer`, and EXE = path of Chrome or Edge.
 const { chromium } = require('playwright-core'), { PeerServer } = require('peer');
 const assert = require('node:assert/strict'), out = process.env.OUT || '.';
+const TABLE = '2'.repeat(17) + 'h' + '1'.repeat(306); // the host's own table of strong types; the guest keeps the original
 (async () => {
   const ps = PeerServer({ port: 9000, path: '/' });
   const launch = () => chromium.launch({ executablePath: process.env.EXE, headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
@@ -12,7 +13,7 @@ const assert = require('node:assert/strict'), out = process.env.OUT || '.';
     p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push(name + ': ' + m.text() + ' ' + (m.location().url || '')));
     await p.goto((process.env.BASE || 'http://127.0.0.1:8771/') + '?peer=localhost:9000'); await p.click('nav [data-go=lobby]'); return p;
   };
-  const [A, B] = await Promise.all([open(b1, 'host', { width: 1100, height: 720 }, { name: 'Host <b>', active: 'petalynx', lang: 'en' }), open(b2, 'guest', { width: 390, height: 844 }, { name: 'Guest', active: 'quillfin', lang: 'pl' })]);
+  const [A, B] = await Promise.all([open(b1, 'host', { width: 1100, height: 720 }, { name: 'Host <b>', active: 'petalynx', lang: 'en', chart: TABLE }), open(b2, 'guest', { width: 390, height: 844 }, { name: 'Guest', active: 'quillfin', lang: 'pl' })]);
   // A wrong code gives a clear message
   await B.fill('#code', 'zzzz'); await B.click('#jf .btn'); await B.waitForSelector('.err'); console.log('wrong code ->', await B.textContent('.err'));
   await A.click('#host'); const code = (await A.waitForSelector('#roomcode').then(e => e.textContent())).trim();
@@ -25,9 +26,10 @@ const assert = require('node:assert/strict'), out = process.env.OUT || '.';
   const free = p => p.waitForFunction(() => __mokomo.fight && (!__mokomo.fight.busy || __mokomo.fight.over), null, { timeout: 25000 });
   await Promise.all([free(A), free(B)]);
   // Same battle, own Mok at the front on both sides, no injected HTML
-  const view = p => p.evaluate(() => ({ me: __mokomo.fight.me.cid, foe: __mokomo.fight.foe.cid, arena: __mokomo.fight.arena, song: __mokomo.musicName(), foeName: document.querySelector('.plate.foe header span').textContent, place: __mokomo.musicPlace(), wall: Date.now(), nav: document.querySelector('nav').textContent }));
+  const view = p => p.evaluate(() => ({ me: __mokomo.fight.me.cid, foe: __mokomo.fight.foe.cid, chart: __mokomo.fight.st.chart, own: __mokomo.save.chart, arena: __mokomo.fight.arena, song: __mokomo.musicName(), foeName: document.querySelector('.plate.foe header span').textContent, place: __mokomo.musicPlace(), wall: Date.now(), nav: document.querySelector('nav').textContent }));
   const [va, vb] = await Promise.all([view(A), view(B)]);
-  assert.equal(va.me, vb.foe); assert.equal(va.foe, vb.me); assert.equal(vb.foeName, 'Host <b>'); for (const v of [va, vb]) assert.deepEqual([v.arena, v.song], ['krakow', 'krakow']);
+  assert.equal(va.me, vb.foe); assert.equal(va.foe, vb.me); assert.equal(vb.foeName, 'Host <b>'); for (const v of [va, vb]) assert.deepEqual([v.arena, v.song, v.chart], ['krakow', 'krakow', TABLE]);
+  assert.notEqual(vb.own, TABLE); console.log('both use the table of the host');
   const gap = Math.abs((va.place - vb.place) * 1000 - (va.wall - vb.wall)); // both run on this computer, so its clock is a fair judge
   console.log('music difference between devices:', gap.toFixed(1), 'ms'); assert.ok(va.place > 1 && gap < 45);
   assert.match(va.nav, /Training/); assert.match(vb.nav, /Trening/);
@@ -45,6 +47,7 @@ const assert = require('node:assert/strict'), out = process.env.OUT || '.';
   await Promise.all([play(A), play(B)]);
   const [sa, sb] = await Promise.all([A, B].map(p => p.evaluate(() => seen))); assert.deepEqual(sa.map(x => x[0]), sb.map(x => x[0]));
   const late = Math.max(...sa.map((x, i) => Math.abs(x[1] - sb[i][1]))); console.log('moves', sa.length, '| largest difference between devices:', Math.round(late), 'ms'); assert.ok(late < 150);
+  assert.equal(await B.evaluate(() => __mokomo.fight.st.chart), TABLE);
   const end = p => p.evaluate(() => [document.querySelector('.banner strong').textContent, __mokomo.fight.queue.length]);
   await Promise.all([A, B].map(p => p.waitForSelector('#again'))); const [ea, eb] = await Promise.all([end(A), end(B)]);
   console.log('turns', turns, '| host:', ea[0], '| guest:', eb[0], '| seconds', Math.round((Date.now() - t0) / 1000));
