@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOKI } from './data.js';
+import { repaint } from './paint.js';
 
 const { PI } = Math;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -265,7 +266,7 @@ function paintSkin(m, { size = 1, scales = 0.3, relief = 0.012, crayon = 0.15, s
   };
 }
 /** Sculpted parts are made once and then reused, because they take a moment on a phone. */
-const made = {}, once = (name, make) => made[name] ??= make();
+const made = {}, once = (name, make) => { if (!made[name]) { made[name] = make(); for (const g of [made[name]].flat()) g.name = name; } return made[name]; }; // the name also finds the part in js/parts.js
 
 /** A piece of thin cloth that moves: at(u, v, time, lift) gives a point, paint(u, v) its colour. */
 function cloth3d(r, parent, nu, nv, at, paint, extra) {
@@ -340,7 +341,7 @@ class Rig {
       const { skin, ...rest } = extra || {}, m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.82, side: THREE.DoubleSide, ...rest });
       if (skin) paintSkin(m, skin);
       m.emissive.set(color).multiplyScalar(glow);
-      m.userData.base = m.emissive.clone();
+      m.userData.base = m.emissive.clone(); m.userData.glow = glow;
       this.mats.set(key, m);
     }
     return this.mats.get(key);
@@ -348,10 +349,12 @@ class Rig {
   add(parent, geo, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = [], scale = [1, 1, 1], glow = 0, extra) {
     const m = new THREE.Mesh(geo, this.mat(color, glow, extra));
     m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(...scale);
-    m.castShadow = true;
+    m.castShadow = true; m.userData.color = color;
     parent.add(m);
     return m;
   }
+  /** Names a mesh for js/parts.js. */
+  tag(mesh, name) { mesh.userData.tag = name; return mesh; }
   joint(parent, x, y, z, list) {
     const g = new THREE.Group();
     g.position.set(x, y, z); parent.add(g);
@@ -362,31 +365,31 @@ class Rig {
     const g = this.joint(parent, x, y, z, this.eyes);
     g.rotation.y = turn;
     const ball = new THREE.SphereGeometry(r, 12, 9);
-    this.add(g, ball, '#fbf4e4', [], [], [1, 1.12, 0.7], 0.25);
-    this.add(g, ball, iris, [0, 0, r * 0.32], [], [0.68, 0.8, 0.5], 0.5);
-    this.add(g, ball, '#17110f', [0, 0, r * 0.5], [], [0.36, 0.55, 0.4]);
-    this.add(g, ball, '#ffffff', [r * 0.2, r * 0.32, r * 0.66], [], [0.16, 0.16, 0.12], 1);
+    this.tag(this.add(g, ball, '#fbf4e4', [], [], [1, 1.12, 0.7], 0.25), 'white');
+    this.tag(this.add(g, ball, iris, [0, 0, r * 0.32], [], [0.68, 0.8, 0.5], 0.5), 'iris');
+    this.tag(this.add(g, ball, '#17110f', [0, 0, r * 0.5], [], [0.36, 0.55, 0.4]), 'pupil');
+    this.tag(this.add(g, ball, '#ffffff', [r * 0.2, r * 0.32, r * 0.66], [], [0.16, 0.16, 0.12], 1), 'light');
   }
   /** A lifelike eye that looks around and blinks with real eyelids. toe turns the pupil back to the front when the eye itself points sideways. */
   livelyEye(parent, x, y, z, r, iris, lid, turn = 0, toe = 0, white = '#fdfaf2') {
     const e = this.joint(parent, x, y, z), soft = { flatShading: false, roughness: 0.18 }; e.rotation.y = turn;
-    this.add(e, new THREE.SphereGeometry(r, 28, 20), white, [], [], [1, 1, 1], 0.16, soft);
+    this.tag(this.add(e, new THREE.SphereGeometry(r, 28, 20), white, [], [], [1, 1, 1], 0.16, soft), 'white');
     const g = this.joint(e, 0, 0, 0, this.gaze); g.userData.toe = toe;
     const cap = (k, a, b, c0, c1) => { // a round patch that lies on the eyeball, coloured from its middle to its edge
       const s = new THREE.SphereGeometry(r * k, 28, 5, 0, PI * 2, a, b - a).rotateX(PI / 2);
       return tint(s, (px, py, pz) => mix(c0, c1, (Math.acos(Math.min(1, pz / r / k)) - a) / (b - a)));
     };
     const cs = { ...soft, vertexColors: true };
-    this.add(g, cap(1.012, 0.22, 0.5, iris[0], iris[1]), '#ffffff', [], [], [1, 1, 1], 0, cs);
-    this.add(g, cap(1.013, 0.5, 0.57, iris[1], '#1d2433'), '#ffffff', [], [], [1, 1, 1], 0, cs);
-    this.add(g, cap(1.016, 0, 0.27, '#0b0c10', '#0b0c10'), '#ffffff', [], [], [1, 1, 1], 0, cs);
+    this.tag(this.add(g, cap(1.012, 0.22, 0.5, iris[0], iris[1]), '#ffffff', [], [], [1, 1, 1], 0, cs), 'iris');
+    this.tag(this.add(g, cap(1.013, 0.5, 0.57, iris[1], '#1d2433'), '#ffffff', [], [], [1, 1, 1], 0, cs), 'iris');
+    this.tag(this.add(g, cap(1.016, 0, 0.27, '#0b0c10', '#0b0c10'), '#ffffff', [], [], [1, 1, 1], 0, cs), 'pupil');
     // Two reflections: they stay where the light is while the pupil moves
-    for (const [a, b, k] of [[-0.3, 0.36, 0.17], [0.3, -0.26, 0.08]]) this.add(e, new THREE.SphereGeometry(r * k, 10, 8), '#ffffff', V(Math.sin(a), Math.sin(b), 1).setLength(r * 1.0).toArray(), [0, a, 0], [1, 1, 0.15], 1, soft);
+    for (const [a, b, k] of [[-0.3, 0.36, 0.17], [0.3, -0.26, 0.08]]) this.tag(this.add(e, new THREE.SphereGeometry(r * k, 10, 8), '#ffffff', V(Math.sin(a), Math.sin(b), 1).setLength(r * 1.0).toArray(), [0, a, 0], [1, 1, 0.15], 1, soft), 'light');
     const l = { ...soft, roughness: 0.6 };
     for (const up of [1, -1]) {
       const d = this.joint(e, 0, 0, 0, this.lids); d.userData.up = up;
-      this.add(d, new THREE.SphereGeometry(r * 1.07, 28, 10, 0, PI * 2, 0, PI / 2).scale(1, up, 1), lid, [], [], [1, 1, 1], 0, l);
-      this.add(d, new THREE.TorusGeometry(r * 1.045, r * 0.045, 6, 32).rotateX(PI / 2), lid, [], [], [1, 1, 1], 0, l);
+      this.tag(this.add(d, new THREE.SphereGeometry(r * 1.07, 28, 10, 0, PI * 2, 0, PI / 2).scale(1, up, 1), lid, [], [], [1, 1, 1], 0, l), 'lid');
+      this.tag(this.add(d, new THREE.TorusGeometry(r * 1.045, r * 0.045, 6, 32).rotateX(PI / 2), lid, [], [], [1, 1, 1], 0, l), 'lid');
     }
     return e;
   }
@@ -575,7 +578,7 @@ const builders = {
       for (let i = 0; i < 13; i++) {
         const u = i / 12, a = 1.9 - u * 5.4, R = 0.34 - u * 0.17;
         const c = new THREE.Color('#5b463e').lerp(new THREE.Color('#ff8b32'), u * u);
-        r.add(neck, ico(0.125 - u * 0.075, 0, 0.1, i), '#' + c.getHexString(), [s * (0.3 + u * 0.24), 0.2 + Math.sin(a) * R, -0.02 + Math.cos(a) * R], [0, 0, i], [1, 1, 1], u * u * 0.9);
+        r.tag(r.add(neck, ico(0.125 - u * 0.075, 0, 0.1, i), '#' + c.getHexString(), [s * (0.3 + u * 0.24), 0.2 + Math.sin(a) * R, -0.02 + Math.cos(a) * R], [0, 0, i], [1, 1, 1], u * u * 0.9), 'horn');
       }
       r.add(neck, cone(0.08, 0.24, 4), ash, [s * 0.36, 0.02, 0.12], [0, 0, -s * 1.9]);
       for (const z of [0.5, -0.58]) {
@@ -956,8 +959,8 @@ const builders = {
     put(r.body, once('kogut-shirt', () => { const f = (x, y, z) => cutOff(trunk(x, y, z) - 0.026, Math.max(-hem(y, z) * 0.8, y - 1.2)); f.min = [-0.4, 0.5, -0.65]; f.max = [0.4, 1.22, 0.4]; return sculpt(f, 0.03, (x, y, z, up) => hem(y, z) < 0.062 ? '#d8283a' : mix('#ffffff', '#c3cce0', -up * 0.7)); }));
 
     // Feathers: soft leaves with a pale quill, darker at the root and lighter at the frayed tip
-    const leaf = (long, w, colour, at) => sheet((u, v) => at(u, (v - 0.5) * 2 * w * (0.12 + 0.88 * Math.sin(Math.min(1, 0.1 + u * 0.9) * PI) ** 0.62) * (1 - 0.06 * Math.abs(Math.sin(u * 19)))), 10, 4, (u, v) => 0.022 * (1 - 0.6 * u) * (1.15 - Math.abs(v - 0.5) * 1.6),
-      (u, v) => mix(mix(colour, '#1d1238', 0.5 - u * 1.2), '#ffffff', Math.abs(v - 0.5) < 0.05 ? 0.16 : Math.max(0, u - 0.7) * 0.5));
+    const leaf = (long, w, colour, at) => { const g = sheet((u, v) => at(u, (v - 0.5) * 2 * w * (0.12 + 0.88 * Math.sin(Math.min(1, 0.1 + u * 0.9) * PI) ** 0.62) * (1 - 0.06 * Math.abs(Math.sin(u * 19)))), 10, 4, (u, v) => 0.022 * (1 - 0.6 * u) * (1.15 - Math.abs(v - 0.5) * 1.6),
+      (u, v) => mix(mix(colour, '#1d1238', 0.5 - u * 1.2), '#ffffff', Math.abs(v - 0.5) < 0.05 ? 0.16 : Math.max(0, u - 0.7) * 0.5)); g.userData.runs = [[g.attributes.position.count, colour]]; return g; }; // runs: the colour of every feather, for js/paint.js
     const wing = once('kogut-wing', () => {
       const parts = [], row = (n, y, x, a0, a1, l0, l1, w, colours) => { for (let i = 0; i < n; i++) {
         const k = i / (n - 1), a = a0 + (a1 - a0) * k, long = l0 + (l1 - l0) * k, d = V(0, -Math.cos(a), -Math.sin(a)), q = V(1, 0, 0), m = new THREE.Matrix4().makeBasis(d.clone().cross(q), d, q).setPosition(x + i * 0.004, y - k * 0.03, 0.02 - k * 0.3);
@@ -966,7 +969,7 @@ const builders = {
       row(7, -0.13, 0, 0.12, 1.22, 0.42, 0.76, 0.092, [violet, pink, red, violet, pink, gold, violet]); // the seven colours of the drawing
       row(6, -0.06, 0.026, 0.16, 1.2, 0.29, 0.5, 0.086, [pink, red, violet, pink, gold, red]);
       row(6, 0.0, 0.05, 0.2, 1.2, 0.18, 0.3, 0.082, ['#9a4bd0', '#f59ad9', '#9a4bd0', '#f4606c', '#9a4bd0', '#f59ad9']);
-      return mergeGeometries(parts);
+      const all = mergeGeometries(parts); all.userData = { runs: parts.flatMap(g => g.userData.runs) }; return all;
     });
     const down = once('kogut-down', () => sculpt(melt(0.02, ...Array.from({ length: 11 }, (_, i) => { const k = i / 10; return egg([0.035 + (i % 2) * 0.012, 0.035 - k * 0.06 + (i % 3) * 0.014, 0.05 - k * 0.36], [0.05, 0.06, 0.055]); })), 0.028, (x, y, z, up) => mix('#8a3cc4', '#f3b4e6', 0.3 + up * 0.5)));
     for (const s of [-1, 1]) { const w = r.joint(r.body, s * 0.285, 1.0, -0.02, r.wings), m = r.joint(w, 0, 0, 0); m.scale.x = s; m.rotation.y = s * 0.13; put(m, wing); put(m, down); }
@@ -986,7 +989,7 @@ const builders = {
     r.add(r.body, new THREE.SphereGeometry(0.052, 16, 12), '#c2202f', [0.02, 1.27, -0.12], [], [1, 1.1, 0.75], 0, shiny);
     for (const [long, w, y, speed] of [[0.72, 0.17, 0.42, 5], [0.5, 0.14, 0.12, 5.8]]) cloth3d(r, r.joint(r.body, 0.02, 1.27, -0.13), 22, 5, (u, v, k, lift) => {
       const p = (v - 0.5) * w * (0.55 + 0.45 * Math.min(1, u * 4)), b = u * (0.07 + lift * 0.04); return [0.4 * p + b * Math.sin(u * 5 - k * speed), y * u - 0.13 * u * u + b * Math.sin(u * 6.5 - k * speed + 1) + p * 0.92, -long * u + p * 0.1];
-    }, (u, v) => cloth(v, u), silk);
+    }, (u, v) => cloth(v, u), silk).geometry.name = 'kogut-cloth';
 
     // Head with a beak that opens
     const head = r.head = r.joint(r.body, 0, 1.3, 0.07);
@@ -1104,7 +1107,7 @@ const builders = {
       }
       geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
     };
-    flutter(0, 0); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.2;
+    geo.name = 'polmoki-flag'; flutter(0, 0); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.2;
     r.add(b, geo, '#ffffff', ...plain, 0, { flatShading: false, vertexColors: true, roughness: 0.75 });
 
     const front = (x, y, out = 0) => [x, y, bulge(x / W, (y - CY) / H) + out];
@@ -1291,6 +1294,7 @@ export async function useGLB(rig, url) {
 export function makeMok(cid) {
   const r = new Rig(cid);
   builders[cid](r);
+  if (MOKI[cid].paint) repaint(r, MOKI[cid].paint);
   if (MOKI[cid].glb) useGLB(r, MOKI[cid].glb).catch(e => console.warn('Could not load 3D model for', cid, e));
   return r;
 }

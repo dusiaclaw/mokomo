@@ -1,16 +1,19 @@
-// The Moki-Builder page: load a Mok, change name, type and attacks, press Build.
+// The Moki-Builder page: load a Mok, change name, type, attacks and colours, press Build.
 import { MOKI, MOVES, ELEMENTS, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '/js/data.js';
 import { moveCost, canUpgrade, upgraded } from '/js/rules.js';
 import { Stage } from '/js/stage.js';
+import { repaint } from '/js/paint.js';
+import { partsOf } from '/js/parts.js';
 import { problems, canLearn, canBorrow, TYPES } from './check.mjs';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build');
 const stage = new Stage($('#gl')), thumbs = stage.portraits(Object.keys(MOKI)), KEY = 'moki-builder';
-const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves });
+const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {} });
 let id = Object.keys(MOKI)[0], e, busy = false, note = null, blocked = '';
 try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Object.hasOwn(MOKI, s.id)) { id = s.id; note = s.note; } sessionStorage.removeItem(KEY); } catch { /* first visit */ }
 e = fresh(id);
-const changed = () => JSON.stringify(e) !== JSON.stringify(fresh(id)), chip = el => `<span class="chip" data-el="${el}">${ELEMENTS[el].name}</span>`;
+const tidy = x => ({ ...x, paint: partsOf(id).map(p => x.paint[p.key] || '') });
+const changed = () => JSON.stringify(tidy(e)) !== JSON.stringify(tidy(fresh(id))), chip = el => `<span class="chip" data-el="${el}">${ELEMENTS[el].name}</span>`;
 const facts = m => [m.power && `Power ${m.power}`, m.heal && `Heals ${m.heal}%`, m.kind === 'hit' && `Hits ${m.acc}%`, `${m.uses} uses`].filter(Boolean).join(', ');
 const total = () => e.moves.reduce((s, m) => s + moveCost(m), 0);
 
@@ -18,13 +21,47 @@ function status() {
   const bad = problems(id, e, MOKI), ch = changed();
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
   go.textContent = busy ? 'Building…' : 'Build';
-  const [text, cls] = busy ? ['Checking the rules and playing thousands of test battles…', ''] : blocked ? [blocked, 'err'] : note ? [note.text, note.good ? 'good' : 'err'] : bad.length ? [bad.join('\n'), 'err'] : ch ? ['Ready to build.', ''] : ['Change the name, type or attacks, then press Build.', ''];
+  const [text, cls] = busy ? ['Checking the rules and playing thousands of test battles…', ''] : blocked ? [blocked, 'err'] : note ? [note.text, note.good ? 'good' : 'err'] : bad.length ? [bad.join('\n'), 'err'] : ch ? ['Ready to build.', ''] : ['Change the name, type, attacks or colours, then press Build.', ''];
   msg.textContent = text; msg.className = cls;
+}
+// The Mok: drag turns it, a tap on a part finds that part in the list, a tap beside it makes it move
+function hole() {
+  const h = $('.hole'); let last = null, moved = 0;
+  h.onpointerdown = v => { if (v.button) return; last = [v.clientX, v.clientY, v.timeStamp]; moved = 0; h.setPointerCapture(v.pointerId); };
+  h.onpointermove = v => {
+    if (!last) return;
+    const dx = v.clientX - last[0], dy = v.clientY - last[1]; moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 6) { stage.turnBy(dx * 0.011, dy * 0.006, (v.timeStamp - last[2]) / 1000); h.classList.add('held'); }
+    last = [v.clientX, v.clientY, v.timeStamp];
+  };
+  h.onpointerup = h.onpointercancel = () => { last = null; stage.letGo(); h.classList.remove('held'); };
+  h.onclick = v => { if (moved > 6) { moved = 0; return; } const k = v.detail ? stage.partAt(v.clientX, v.clientY) : null; k ? choose(k) : stage.poke(); };
+}
+function choose(k) {
+  page.querySelectorAll('.paint').forEach(p => p.classList.toggle('on', p.dataset.part === k));
+  const p = $(`.paint[data-part="${k}"]`); p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); p.querySelector('input').focus({ preventScroll: true });
+}
+function colours() {
+  const show = () => {
+    repaint(stage.model, e.paint);
+    for (const p of partsOf(id)) { const row = $(`.paint[data-part="${p.key}"]`), v = e.paint[p.key]; row.querySelector('input').value = v || p.color; row.querySelector('.x').style.visibility = v ? '' : 'hidden'; }
+    $('#plain').disabled = !Object.keys(e.paint).length; $('#undo').disabled = !changed(); status();
+  };
+  for (const p of partsOf(id)) {
+    const row = $(`.paint[data-part="${p.key}"]`);
+    row.querySelector('input').oninput = v => { if (busy) return show(); note = null; const c = v.target.value.toLowerCase(); if (c === p.color) delete e.paint[p.key]; else e.paint[p.key] = c; show(); };
+    row.querySelector('.x').onclick = () => { if (busy) return; note = null; delete e.paint[p.key]; show(); row.querySelector('input').focus({ preventScroll: true }); };
+  }
+  $('#plain').onclick = () => { if (busy) return; note = null; e.paint = {}; show(); };
+  show();
 }
 function draw(focus) {
   const y = scrollY, left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
   page.innerHTML = `<div class="bench index" role="group" aria-label="Load a Mok">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
   <div class="split" data-el="${e.el}"><div class="col"><button class="hole" style="height:330px;min-height:0" aria-label="See it move"></button>
+    <section class="panel"><div class="budget"><h2>Colours</h2><button class="btn" id="plain">Original colours</button></div>
+      <p>Tap a part of ${e.name || 'the Mok'} or choose it here. Drag to turn it round.</p>
+      <div class="paints">${partsOf(id).map(p => `<div class="paint" data-part="${p.key}"><label><input type="color" value="${e.paint[p.key] || p.color}"><span>${p.name}</span></label><button class="x" data-reset="${p.key}" aria-label="Original colour: ${p.name}" title="Original colour">↺</button></div>`).join('')}</div></section>
     <section class="panel col"><label class="f">Name<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="f"><b>Type</b><div class="types" role="group" aria-label="Type">${TYPES.map(t => `<button data-type="${t}" data-el="${t}" aria-pressed="${t === e.el}">${ELEMENTS[t].name}</button>`).join('')}</div></div>
       <div class="f"><b>Second type</b><div class="types" role="group" aria-label="Second type"><button data-second="" aria-pressed="${!e.el2}">None</button>${TYPES.filter(t => t !== e.el).map(t => `<button data-second="${t}" data-el="${t}" aria-pressed="${t === e.el2}">${ELEMENTS[t].name}</button>`).join('')}</div></div>
@@ -35,7 +72,7 @@ function draw(focus) {
         return `<div class="card"><header><div><b>${u.name}</b> ${chip(u.el)}</div><span class="cost num">${moveCost(m)} points</span></header><p class="dim">${u.text}</p><div class="ups">${up('p', u.heal ? 'Heals %' : 'Power', u.power || u.heal)}${up('a', 'Hits %', u.acc)}${up('u', 'Uses', u.uses)}</div><div style="text-align:right;margin-top:10px"><button class="x" data-drop="${i}">Remove</button></div></div>`; }).join('')}</div>
       <p style="margin-bottom:12px">Up to ${MAX_MOVES} attacks for 90 to ${ATTACK_POINTS} points. Each upgrade costs ${UPGRADE_COST}.</p>
       <div class="rows">${pool.map(x => { const m = MOVES[x]; return `<button class="pick" data-add="${x}" ${e.moves.length < MAX_MOVES && m.cost <= left ? '' : 'disabled'}><span><b>${m.name}</b> ${chip(m.el)}</span><span class="cost num">${m.cost} points</span><small>${facts(m)}. ${m.text}</small></button>`; }).join('')}</div></section></div>`;
-  $('#name').value = e.name; stage.showcase(id, $('.hole')); $('.hole').onclick = () => stage.poke();
+  $('#name').value = e.name; stage.showcase(id, $('.hole')); hole(); colours();
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { if (busy) return; note = null; f(b.dataset[k]); draw(`[data-${k}="${b.dataset[k]}"]`); }; });
   each('load', k => { if (k === id || !changed() || confirm(`Leave ${MOKI[id].name} without building your changes?`)) { id = k; e = fresh(k); } });
   const fit = () => { const free = canBorrow(e.el, e.el2); if (!free.includes(e.extra)) e.extra = free[0]; const ok = canLearn(e.el, e.el2, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); };

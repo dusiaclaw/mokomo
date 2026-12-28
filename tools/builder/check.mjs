@@ -1,18 +1,20 @@
 // Rules for a Mok edited in the Moki-Builder. Used by the page (live hints) and by the script (final word).
 import { ELEMENTS, MOVES, ATTACK_POINTS, MAX_MOVES, UPGRADE_MAX } from '../../js/data.js';
 import { moveCost, canUpgrade } from '../../js/rules.js';
+import { PARTS } from '../../js/parts.js';
 
 export const TYPES = Object.keys(ELEMENTS).filter(e => e !== 'wild');
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
 export const canLearn = (el, el2, extra) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra);
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
 
-/** edit = { name, el, el2 (null for none), extra, moves }. Returns a list of problems in plain words; empty means fine. */
+/** edit = { name, el, el2 (null for none), extra, moves, paint (chosen colours, { part: '#rrggbb' }) }. Returns a list of problems in plain words; empty means fine. */
 export function problems(id, edit, all) {
-  const out = [], { name, el, el2 = null, extra, moves } = edit || {};
+  const out = [], { name, el, el2 = null, extra, moves, paint = {} } = edit || {};
   if (!Object.hasOwn(all, id)) return ['This Mok does not exist.'];
   if (typeof name !== 'string' || !/^\p{Lu}\p{Ll}{2,11}$/u.test(name)) out.push('The name needs 3 to 12 letters, starting with a capital: no spaces, digits or signs.');
   else if (Object.entries(all).some(([k, m]) => k !== id && m.name.toLowerCase() === name.toLowerCase())) out.push(`Another Mok is already called ${name}.`);
+  if (!paint || typeof paint !== 'object' || Object.entries(paint).some(([k, v]) => !Object.hasOwn(PARTS[id] || {}, k) || typeof v !== 'string' || !/^#[0-9a-f]{6}$/.test(v))) out.push('One of the colours does not fit this Mok.');
   if (!TYPES.includes(el)) return [...out, 'Choose a type.'];
   if (el2 !== null && (!TYPES.includes(el2) || el2 === el)) return [...out, 'The second type must be a different type, or none.'];
   if (!canBorrow(el, el2).includes(extra)) out.push('The borrowed attack must come from another type.');
@@ -39,6 +41,7 @@ export function mokiFile(all) {
 // Mokopedia: look (what it looks like), text (how it lives), fact (fun fact), drawn (day of the drawing, year-month-day).
 // el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
 // extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
+// paint: colours that differ from the 3D model, by part (see js/parts.js).
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
 export const MOKI = {
 ${Object.entries(all).map(([id, m]) => {

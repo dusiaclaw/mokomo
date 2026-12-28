@@ -2,6 +2,7 @@
 // (inside the box of a page element) or a full-screen battle, and it directs the camera.
 import * as THREE from 'three';
 import { makeMok, rough } from './models.js';
+import { partAt } from './paint.js';
 import { RUINS, runeTexture } from './arenas.js';
 import { STADIUMS } from './stadiums.js';
 import { PLACES } from './places.js';
@@ -83,6 +84,14 @@ export class Stage {
     return out;
   }
   poke() { if (this.mode === 'show' && !this.model.act) { this.model.play(Math.random() < 0.5 ? 'cast' : 'aura'); sfx.cry(this.model.cid); } }
+  /** The part of the shown Mok (js/parts.js) at a place on the page, or null. */
+  partAt(x, y) {
+    if (this.mode !== 'show' || !this.box) return null;
+    const b = this.box.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2), this.cam);
+    const seen = o => !o || (o.visible && seen(o.parent)), hit = ray.intersectObject(this.model.root, true).find(h => h.object.material.isMeshStandardMaterial && seen(h.object));
+    return hit ? partAt(this.model, hit) : null;
+  }
   hide() { this.endBattle(); this.mode = 'none'; }
 
   // ---------- battle ----------

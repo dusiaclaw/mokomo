@@ -15,6 +15,13 @@ select{font:inherit;font-weight:700;color:inherit;background:#172126;border:2px 
 #msg{white-space:pre-wrap;font-weight:700;max-height:30vh;overflow:auto}
 #msg.good{color:#a9f08a}#msg.err{color:var(--bad)}
 #build{min-width:150px}
+.paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
+.paint{display:flex;align-items:center;gap:4px;background:var(--slab2);border-radius:11px;border:2px solid transparent;padding:4px 6px}
+.paint.on{border-color:var(--torch)}
+.paint label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-weight:700;line-height:1.2;cursor:pointer}
+.paint input{appearance:none;flex:none;width:44px;height:40px;padding:0;border:2px solid var(--line);border-radius:9px;background:none;cursor:pointer;overflow:hidden}
+.paint input::-webkit-color-swatch-wrapper{padding:0}.paint input::-webkit-color-swatch{border:0}
+.paint .x{min-width:40px;min-height:40px;font-size:20px}
 @media (max-width:760px){#foot{padding:10px 14px}}
 </style>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/"}}</script>

@@ -83,11 +83,12 @@ Create one new wide 16:9 image: a character turnaround sheet. The attached drawi
 ```
 
 ## 7. Checklist
-Name, type and attacks of a finished Mok can be changed later with the Moki-Builder (see the README).
+Name, type, attacks and colours of a finished Mok can be changed later with the Moki-Builder (see the README).
 
 - [ ] Drawing, its date, name, type and special power agreed with the artist
 - [ ] Entry in `js/moki.js`, with the right creator in `by`
 - [ ] Builder in `js/models.js`
+- [ ] Its parts in `js/parts.js`, so the Moki-Builder can recolour it. Shapes made with `once` are found by that name; give other painted shapes a `geometry.name`
 - [ ] Voice in `BASE` in `js/audio.js`
 - [ ] Polish texts in `js/i18n.js`
 - [ ] Compared with the design sheet from the front, side and back

@@ -1,6 +1,6 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js';
 const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
@@ -14,6 +14,7 @@ for (const s of D.SKILLS) need.add(s.name).add(s.hint);
 for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.text);
 for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); }
 for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
+for (const id of Object.keys(D.MOKI)) assert.ok(partsOf(id).length, id + ' needs its colour parts in js/parts.js');
 need.delete('Connection problem');
 const missing = [...need].filter(k => !Object.hasOwn(PL, k)), unused = Object.keys(PL).filter(k => !need.has(k));
 const holes = s => (s.match(/\{\d\}/g) || []).sort().join();
