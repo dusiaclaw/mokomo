@@ -23,7 +23,7 @@ async function build({ id, ...edit }) {
   const old = all[id], before = await readFile(FILE, 'utf8');
   const moves = edit.moves.map(({ id, p, a, u }) => ({ id, p, a, u }));
   const next = { ...all, [id]: { ...old, name: edit.name, el: edit.el, extra: edit.extra, build: { ...old.build, moves } } }, text = mokiFile(next);
-  if (text === before) return { ok: false, problems: ['Nothing has changed.'] };
+  if (JSON.stringify(next) === JSON.stringify(all)) return { ok: false, problems: ['Nothing has changed.'] };
   const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, old.el !== edit.el && `type ${old.el} to ${edit.el}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks'].filter(Boolean).join(', ');
   try {
     await writeFile(FILE, text);
