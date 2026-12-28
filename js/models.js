@@ -331,6 +331,7 @@ class Rig {
     Object.assign(this, { head: null, legs: [], arms: [], hands: [], wings: [], brows: [], jaws: [], mouths: [], lips: [], ticks: [], tail: [], flames: [], eyes: [], lids: [], gaze: [], spin: [], mats: new Map() });
     this.float = false; this.weight = 1; this.mouth = V(0, 1.4, 1);
     this.phase = Math.random() * 6; this.flash = 0; this.flashColor = new THREE.Color('#fff'); this.act = null; this.nextBlink = 2;
+    this.small = this.unseen = false; this.size = this.fade = 1; // tiny or invisible in a battle
     this.look = { x: 0, y: 0, toX: 0, toY: 0, next: 1.5 }; // where the pupils point
   }
   mat(color, glow = 0, extra) {
@@ -405,7 +406,7 @@ class Rig {
   hurtFlash(color = '#ffffff') { this.flash = 1; this.flashColor.set(color); }
 
   reset() {
-    this.act = null; this.flash = 0;
+    this.act = null; this.flash = 0; this.small = this.unseen = false;
     this.mount.position.set(0, 0, 0); this.mount.rotation.set(0, 0, 0); this.mount.scale.set(1, 1, 1);
     this.root.visible = true;
   }
@@ -452,6 +453,14 @@ class Rig {
         a.done?.(); a.done = null;
         if (a.name !== 'faint') this.act = null; // a fainted Mok stays down
       }
+    }
+
+    const soft = dt ? 1 - Math.exp(-dt * 7) : 1;
+    this.size += ((this.small ? 0.45 : 1) - this.size) * soft; m.scale.multiplyScalar(this.size);
+    const seen = this.fade + ((this.unseen ? 0.07 : 1) - this.fade) * soft, clear = seen < 0.995;
+    if (clear || this.fade < 1) { // only the shadow stays behind
+      this.fade = clear ? seen : 1;
+      for (const mt of this.mats.values()) { if (mt.transparent !== clear) { mt.transparent = clear; mt.needsUpdate = true; } mt.opacity = this.fade; }
     }
 
     const breath = Math.sin(k * 2.1 * slow);
@@ -1126,6 +1135,127 @@ const builders = {
     });
     r.ticks.push((k, lift) => { flutter(k, lift); arms.forEach((a, i) => { a.position.z = wave(i ? 0.97 : -0.97, LINE, k, lift); }); });
     r.float = true; r.weight = 0.8; r.mouth.set(0, 1.45, 0.4);
+  },
+
+  // Follows a child's drawing of a sitting cat: small oval head, huge round body, uneven ears, long front legs down the belly, sausage tail. It has no hind legs, as drawn.
+  pucik(r) {
+    const brown = '#65402c', dark = '#3b2114', light = '#93674a', pink = '#ee9db4', ink = '#1d120d', plain = [[], [], [1, 1, 1]], shiny = { flatShading: false, roughness: 0.35 };
+    const fur = { flatShading: false, vertexColors: true, roughness: 0.75, skin: { size: 1.2, scales: 0, relief: 0, crayon: 0.32, spots: 0 } };
+    const put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, fur), shade = (x, y, z, up) => up > 0 ? mix(brown, '#7b5138', up * 0.8) : mix(brown, dark, -up * 0.8);
+    const round = melt(0.3, egg([0, 0.6, 0], [0.58, 0.62, 0.52]), egg([0, 0.95, 0], [0.37, 0.4, 0.35])), sits = (x, y, z) => { const a = round(x, y, z), b = 0.012 - y, h = Math.max(0.1 - Math.abs(a - b), 0) / 0.1; return Math.max(a, b) + h * h * 0.025; };
+    sits.min = [...round.min]; sits.max = round.max;
+    put(r.body, once('pucik-body', () => sculpt(sits, 0.05, (x, y, z, up) => mix(shade(x, y, z, up), light, z > 0 ? 1.5 - Math.hypot(x / 0.24, (y - 0.56) / 0.42) * 1.5 : 0))));
+
+    // Long front legs that hang down the belly. They are also the paws that strike.
+    const JY = 1.1, JZ = 0.2, chest = y => skin(round, [0.155, y, 0], [0, 0, 1])[2], path = [1.08, 0.92, 0.75, 0.58, 0.42].map(y => [0, y - JY, chest(y) - JZ - 0.012]); path.push([0, 0.22 - JY, 0.525 - JZ], [0, 0.08 - JY, 0.52 - JZ]);
+    const limb = melt(0.05, stick([0, 0.14 - JY, 0.522 - JZ], 0.07, [0, 0.08 - JY, 0.525 - JZ], 0.07), egg([0, 0.07 - JY, 0.575 - JZ], [0.094, 0.07, 0.125])), paw = once('pucik-paw', () => sculpt(limb, 0.028, shade));
+    const leg = once('pucik-leg', () => tint(tube(path, u => 0.079 * blunt(1 - u, 0.92), 40, 18), (x, y, z) => mix(brown, '#7b5138', 0.35 + (z - 0.1) * 1.2)));
+    for (const s of [-1, 1]) {
+      const a = r.joint(r.body, s * 0.155, JY, JZ, r.arms); a.userData = { rest: 0, swing: 0.012, raise: 0.16, punch: 1.35 }; put(a, leg); put(a, paw);
+      for (const x of [-0.032, 0.032]) r.add(a, tube([0.75, 0.35, -0.02].map(e => skin(limb, [x, 0.07 - JY, 0.575 - JZ], [0, Math.sin(e), Math.cos(e)])), u => 0.0095 * blunt(u, 0.85) * blunt(1 - u, 0.85), 12, 8), ink, ...plain, 0, shiny);
+    }
+
+    const head = r.head = r.joint(r.body, 0, 1.24, 0.03), skull = melt(0.07, egg([0, 0.29, 0], [0.26, 0.32, 0.255]), egg([0, 0.075, 0.13], [0.115, 0.085, 0.105]));
+    put(head, once('pucik-head', () => sculpt(skull, 0.036, shade)));
+    // One ear leans far out, the other stands up. Both are pink inside.
+    const flap = melt(0.03, stick([-0.055, 0, 0], 0.055, [0, 0.33, 0], 0.012), stick([0.055, 0, 0], 0.055, [0, 0.33, 0], 0.012)), ear = once('pucik-ear', () => sculpt(flap, 0.02, shade).scale(1, 1, 0.55)), lining = once('pucik-lining', () => sculpt(flap, 0.02, () => pink).scale(0.68, 0.76, 0.3).translate(0, 0.012, 0.022));
+    for (const at of [[[-0.19, 0.44, 0], [0, 0.15, 0.98], [1.08, 1.08, 1.08]], [[0.155, 0.525, 0], [0, -0.1, -0.13], [1, 1, 1]]]) { put(head, ear, ...at); put(head, lining, ...at); }
+    const on = (x, y, out = 0) => { const p = skin(skull, [x, y, 0], [0, 0, 1]); return [x, y, p[2] + out]; };
+    for (const [x, y] of [[-0.115, 0.315], [0.115, 0.345]]) r.livelyEye(head, x, y, on(x, y)[2] - 0.026, 0.055, ['#7a4a22', '#2c170c'], '#5a3725', x * 2.6, -x * 2.2);
+    // A W for a mouth, low on the face, above the round chin
+    const line = pts => r.add(head, tube(pts.map(([x, y]) => on(x, y, 0.002)), u => 0.0105 * blunt(u, 0.9) * blunt(1 - u, 0.9), 22, 8), ink, ...plain, 0, shiny);
+    line([[-0.092, 0.178], [-0.075, 0.147], [-0.04, 0.136], [-0.01, 0.155], [0, 0.198]]); line([[0, 0.198], [0.01, 0.155], [0.04, 0.136], [0.075, 0.147], [0.092, 0.178]]);
+    const m = r.joint(head, ...on(0, 0.115, -0.012), r.mouths); r.add(m, new THREE.SphereGeometry(1, 20, 14), '#4a1620', [], [], [0.062, 0.052, 0.04], 0, shiny); r.add(m, new THREE.SphereGeometry(1, 14, 10), '#e2707c', [0, -0.02, 0.022], [], [0.036, 0.02, 0.022], 0, shiny);
+
+    const t = r.joint(r.body, 0.4, 0.24, -0.16, r.tail);
+    put(t, once('pucik-tail', () => tint(tube([[-0.1, 0.02, 0.02], [0.08, -0.02, 0], [0.23, 0.13, -0.02], [0.38, 0.4, -0.01], [0.53, 0.68, 0.01], [0.68, 0.95, 0.02]], u => 0.122 * blunt(u, 0.9), 44, 20), (x, y) => mix(dark, '#7b5138', 0.35 + y * 0.6))));
+    r.weight = 1.2; r.mouth.set(0, 1.4, 0.6);
+  },
+
+  // Follows a child's drawing, by way of a design sheet: a pink mouse in one piece, pointed at the nose, with green edges and a waving green tail.
+  mip(r) {
+    const pink = '#f4a0ac', deep = '#d9707f', green = '#93bf3d', dark = '#3f6b24', plain = [[], [], [1, 1, 1]], shiny = { flatShading: false, roughness: 0.4 };
+    const fur = { flatShading: false, vertexColors: true, roughness: 0.65, skin: { size: 1.2, scales: 0, relief: 0, crayon: 0.2, spots: 0 } };
+    const put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, fur), shade = (x, y, z, up) => up > 0 ? mix(pink, '#fbbcc4', up * 0.8) : mix(pink, deep, -up * 0.8);
+    const X = 0.47, b = r.head = r.joint(r.body, 0, X, -0.1); // the whole body looks around: it has no neck
+    const f = melt(0.3, egg([0, 0.05, -0.12], [0.41, 0.41, 0.56]), stick([0, 0.02, 0.26], 0.32, [0, -0.09, 0.97], 0.06));
+    put(b, once('mip-body', () => sculpt(f, 0.046, shade)));
+    // Green edges: one line over the back, one low on each side
+    const mid = z => 0.03 - 0.13 * ease(span(z, 0.2, 1.0)), edge = (dir, y) => { const p = []; for (let i = 0; i <= 26; i++) { const z = -0.64 + i / 26 * 1.62; p.push(skin(f, [0, mid(z) + y * (1 - span(z, 0.3, 1)), z], dir)); } return p; };
+    [[[0, 1, 0], 0], [[-1, -0.45, 0], -0.02], [[1, -0.45, 0], -0.02]].forEach(([dir, y], i) => r.add(b, once('mip-edge' + i, () => tube(edge(dir, y), u => 0.004 + 0.0155 * Math.sin(Math.min(1, Math.max(0, u)) * PI) ** 0.3, 60, 8)), green, ...plain, 0.05, shiny));
+    r.add(b, new THREE.SphereGeometry(0.062, 20, 14), dark, [0, -0.085, 1.03], [], [1, 0.95, 1], 0, shiny);
+
+    const flap = melt(0.03, stick([-0.085, 0, 0], 0.05, [0, 0.27, 0], 0.03), stick([0.085, 0, 0], 0.05, [0, 0.27, 0], 0.03), egg([0, 0.07, 0], [0.11, 0.1, 0.05])), layer = (name, colour, k, thick, z) => once(name, () => sculpt(flap, 0.02, colour).scale(k, k, thick).translate(0, (1 - k) * 0.09, z));
+    const ears = [layer('mip-ear', shade, 0.99, 0.6, -0.022), layer('mip-rim', () => green, 1.06, 0.4, 0.008), layer('mip-lining', () => '#ee8593', 0.74, 0.3, 0.024)];
+    for (const s of [-1, 1]) {
+      const p = skin(f, [0, 0.02, 0.36], [s * 0.8, 1, 0]); for (const g of ears) put(b, g, [p[0], p[1] - 0.03, p[2]], [-0.12, s * 0.5, -s * 0.38], [1.1, 1.1, 1.1]);
+      const q = skin(f, [0, 0.0, 0.56], [s, 0.6, 0.12]); r.livelyEye(b, q[0] - s * 0.034, q[1] - 0.012, q[2], 0.07, ['#5f9a33', '#24491a'], '#ee93a0', s * 0.95, -s * 0.55);
+    }
+    const m = r.joint(b, 0, -0.17, 0.93, r.mouths); r.add(m, new THREE.SphereGeometry(1, 18, 12), '#5a1a26', [], [], [0.05, 0.045, 0.06], 0, shiny);
+
+    // Four short legs with green feet
+    const leg = once('mip-leg', () => { const w = melt(0.05, stick([0, 0.02, 0], 0.085, [0, -0.1, 0], 0.066), egg([0, -0.145, 0.045], [0.075, 0.05, 0.11])), g = (x, y, z) => Math.max(w(x, y, z), -0.175 - y); g.min = w.min; g.max = w.max; return sculpt(g, 0.024, (x, y, z, up) => y < -0.105 ? green : shade(x, y, z, up)); });
+    for (const [x, z] of [[-0.2, 0.2], [0.2, 0.2], [0.21, -0.36], [-0.21, -0.36]]) put(r.joint(r.mount, x, 0.176, z, r.legs), leg);
+
+    // The tail waves like a snake; it begins with a small curl
+    const N = 64, M = 9, pos = new Float32Array((N + 1) * M * 3), tri = [], geo = new THREE.BufferGeometry(), J = [0, 0.06, -0.66];
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const o = i * M + j, q = i * M + (j + 1) % M; tri.push(o, o + M, q, q, o + M, q + M); }
+    geo.setIndex(tri); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const wave = (k, lift) => {
+      const at = u => [Math.sin(u * 5 - k * 2.2) * 0.07 * u, (0.05 + 0.15 * Math.min(1, u * 3)) * Math.sin(u * 14 + 0.4 - k * 3.4) * Math.min(1, u * 6) * (1 + lift * 0.5) + u * 0.16, -u * 1.3]; let o = 0;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, p = at(u), q = at(u + 0.004), v = at(u - 0.004), ty = q[1] - v[1], tz = q[2] - v[2], l = Math.hypot(ty, tz), t = (0.05 - 0.026 * u) * blunt(u, 0.96);
+        for (let j = 0; j < M; j++) { const a = j / M * PI * 2, c = Math.cos(a) * t, s = Math.sin(a) * t; pos[o++] = p[0] + s; pos[o++] = p[1] - c * tz / l; pos[o++] = p[2] + c * ty / l; }
+      }
+      geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+    };
+    wave(0, 0); r.ticks.push(wave); r.add(r.joint(b, ...J), geo, green, ...plain, 0, shiny).frustumCulled = false;
+    r.add(b, new THREE.TorusGeometry(0.06, 0.02, 10, 26, PI * 1.6).rotateY(PI), green, [-0.075, 0.09, -0.655], [0, 0, 0.4], [1, 1, 1], 0, shiny);
+    r.weight = 0.75; r.mouth.set(0, 0.38, 1.05);
+  },
+
+  // Follows a child's drawing, by way of a design sheet: egg-shaped blue head, yellow body with five wavy lines, and wings in two colours that fit like a puzzle. It has no legs and hovers.
+  koko(r) {
+    const yellow = '#f6cf2f', gold = '#cf9414', blue = '#1c8fd0', navy = '#2a2f86', pinkish = '#f59db0', green = '#7fb536', plain = [[], [], [1, 1, 1]], shiny = { flatShading: false, roughness: 0.4 };
+    const paint = { flatShading: false, vertexColors: true, roughness: 0.6, skin: { size: 1.2, scales: 0, relief: 0, crayon: 0.2, spots: 0 } }, flat = { flatShading: false, roughness: 0.65, skin: { size: 1.2, scales: 0, relief: 0, crayon: 0.2, spots: 0 } };
+    const put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, paint), b = r.joint(r.body, 0, 0.16, 0);
+    const belly = melt(0.3, egg([0, 0.72, 0], [0.45, 0.42, 0.4]), egg([0, 0.42, 0], [0.33, 0.4, 0.3]));
+    put(b, once('koko-body', () => sculpt(belly, 0.048, (x, y, z, up) => up > 0 ? mix(yellow, '#ffe36a', up) : mix(yellow, gold, -up))));
+    // Five thin lines around the body, each sloping its own way, as drawn
+    [[0.945, -0.1, 0.012], [0.84, -0.12, 0.028], [0.67, -0.05, 0.03], [0.45, -0.03, 0.01], [0.245, -0.03, 0.012]].forEach(([y, slope, w], i) => r.add(b, once('koko-line' + i, () => {
+      const p = []; for (let j = 0; j <= 48; j++) { const a = PI + j / 48 * PI * 2, h = y + slope * Math.sin(a) * 0.45 + w * Math.sin(a * 3 + i * 1.3); p.push(skin(belly, [0, h, 0], [Math.sin(a), 0, Math.cos(a)])); } return tube(p, () => 0.0135, 120, 8);
+    }), navy, ...plain, 0, shiny));
+    put(b, once('koko-collar', () => tint(new THREE.TorusGeometry(0.232, 0.052, 14, 48).rotateX(PI / 2).scale(1, 1, 0.94), (x, y, z, up) => mix('#dba21a', '#ffe063', 0.5 + up * 0.5))), [0, 1.07, 0.005], [0.06, 0, 0.05]);
+
+    // Wings: a pink and a green piece in one outline, traced from the drawing and mirrored
+    const P = ([x, y]) => new THREE.Vector2((x - 940) * 0.00172, (1310 - y) * 0.00172), curve = p => new THREE.CatmullRomCurve3(p.map(q => { const v = P(q); return V(v.x, v.y, 0); }), false, 'centripetal').getPoints(p.length * 6);
+    const topIn = curve([[930, 1240], [965, 1170], [1030, 1105], [1110, 1065], [1200, 1045]]), topOut = curve([[1200, 1045], [1300, 1035], [1390, 1068], [1428, 1135], [1398, 1220], [1345, 1258], [1285, 1272]]);
+    const lowOut = curve([[1285, 1272], [1370, 1288], [1440, 1345], [1460, 1425], [1430, 1500], [1340, 1560], [1185, 1592]]), lowIn = curve([[1185, 1592], [1080, 1592], [1000, 1562], [930, 1500]]);
+    const seam = curve([[1200, 1045], [1207, 1095], [1170, 1132], [1098, 1145], [1088, 1178], [1122, 1192], [1190, 1188], [1216, 1235], [1188, 1282], [1112, 1297], [1106, 1338], [1180, 1370], [1210, 1430], [1188, 1474], [1130, 1482], [1120, 1522], [1152, 1556], [1185, 1592]]);
+    const slab = (name, ...parts) => once(name, () => new THREE.ExtrudeGeometry(new THREE.Shape(parts.flat().map(p => new THREE.Vector2(p.x, p.y))), { depth: 0.034, bevelEnabled: false }).translate(0, 0, -0.017));
+    const inner = slab('koko-pink', topIn, seam, lowIn), outer = slab('koko-green', topOut, lowOut, [...seam].reverse());
+    const rim = (name, R, p) => once(name, () => { const g = tube(p.filter((_, i) => i % 2 === 0 || i === p.length - 1).map(v => v.toArray()), () => R, p.length, 8); return g; });
+    const rims = [rim('koko-rim1', 0.029, [...topIn, ...topOut.slice(1)]), rim('koko-rim2', 0.029, [...lowOut, ...lowIn.slice(1)]), rim('koko-seam', 0.024, seam)];
+    const wings = [-1, 1].map(s => {
+      const w = r.joint(b, s * 0.3, 0.66, -0.17, r.wings), m = r.joint(w, 0, 0, 0); m.scale.x = s;
+      r.add(m, inner, pinkish, ...plain, 0, flat); r.add(m, outer, green, ...plain, 0, flat); for (const g of rims) r.add(m, g, navy, ...plain, 0, shiny); return [m, s];
+    });
+    r.ticks.push((k, lift) => wings.forEach(([m, s]) => { m.rotation.y = s * (0.3 + (0.2 + lift * 0.2) * Math.sin(k * (8 + lift))); }));
+
+    const head = r.head = r.joint(b, 0, 1.06, 0.02), skull = egg([0, 0.43, 0], [0.285, 0.44, 0.285]);
+    put(head, once('koko-head', () => tint(new THREE.SphereGeometry(1, 40, 28).scale(0.285, 0.44, 0.285).translate(0, 0.43, 0), (x, y, z, up) => up > 0 ? mix(blue, '#45b2ea', up * 0.8) : mix(blue, '#10609c', -up))));
+    const on = (x, y, out = 0) => { const p = skin(skull, [x, y, 0], [0, 0, 1]); return [x, y, p[2] + out]; };
+    for (const [x, y] of [[-0.12, 0.44], [0.12, 0.455]]) r.livelyEye(head, x, y, on(x, y)[2] - 0.034, 0.07, ['#3d4bb0', '#1b2064'], '#1a7fbb', x * 2.6, -x * 2.2);
+    const line = (pts, R = 0.0125) => r.add(head, tube(pts.map(([x, y]) => on(x, y, 0.002)), u => R * blunt(u, 0.92) * blunt(1 - u, 0.92), 26, 8), navy, ...plain, 0, shiny);
+    line([[-0.022, 0.305], [0.012, 0.298], [0.03, 0.272], [0.012, 0.246], [0.0, 0.222], [0.006, 0.19]]); // the curl of the nose runs into the smile
+    line([[-0.1, 0.205], [-0.085, 0.165], [-0.045, 0.148], [-0.008, 0.162], [0.006, 0.195]]); line([[0.006, 0.195], [0.02, 0.16], [0.06, 0.146], [0.1, 0.165], [0.115, 0.21]]);
+    const m = r.joint(head, ...on(0.006, 0.118, -0.014), r.mouths); r.add(m, new THREE.SphereGeometry(1, 20, 14), '#3a1030', [], [], [0.062, 0.045, 0.036], 0, shiny); r.add(m, new THREE.SphereGeometry(1, 14, 10), '#e2707c', [0, -0.017, 0.02], [], [0.036, 0.018, 0.02], 0, shiny);
+    // Feelers that go sideways and then straight down, and a single hair that falls to one side
+    const rod = (parent, p, q) => { const d = V(...q).sub(V(...p)), o = r.add(parent, new THREE.CapsuleGeometry(0.0155, d.length(), 4, 10), navy, V(...p).addScaledVector(d, 0.5).toArray(), [], [1, 1, 1], 0, shiny); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
+    const feelers = [[-1, 0.51, -0.17, -0.2], [1, 0.535, 0.24, -0.21]].map(([s, y, x, down]) => { const g = r.joint(head, s * 0.265, y, 0.03), e = r.joint(g, s * Math.abs(x) * 0.95, 0.012, 0); rod(g, [0, 0, 0], [s * Math.abs(x) * 0.95, 0.012, 0]); rod(e, [0, 0, 0], [s * 0.025, down, 0]); return [g, e, s]; });
+    const hair = r.joint(head, 0.0, 0.86, 0); r.add(hair, tube([[-0.03, -0.02, 0], [0.04, 0.03, 0], [0.14, 0.035, 0], [0.24, -0.03, 0], [0.32, -0.15, 0]], u => 0.0155 * blunt(u, 0.95), 26, 10), navy, ...plain, 0, shiny);
+    r.ticks.push((k, lift) => { feelers.forEach(([g, e, s], i) => { g.rotation.z = s * (0.05 * Math.sin(k * 2.3 + i) + lift * 0.35); e.rotation.z = s * (0.1 * Math.sin(k * 3.1 + i * 2) + Math.max(0, Math.sin(k * 0.8 + i)) * 0.08 * Math.sin(k * 16)); }); hair.rotation.z = 0.06 * Math.sin(k * 2.7); });
+    r.float = true; r.weight = 0.8; r.mouth.set(0, 1.4, 0.4);
   },
 };
 

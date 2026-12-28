@@ -32,16 +32,17 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 | Dragon | `drake` | nothing | nothing |
 | Normal | `plain` | nothing | nothing |
 
-A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Dragon has only three moves, so it works best together with another type. A move can show other particles than its type with `look` (`heart`, `food`, `alarm`, `toilet` in `js/fx.js`).
+A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. Dragon has only three moves, so it works best together with another type. A move can show other particles than its type with `look` (`heart`, `food`, `alarm`, `toilet`, `waterfall` in `js/fx.js`).
 
 Wild is only for moves that every Mok can learn. A new type needs six moves, a colour in `js/data.js` and `css/style.css`, and effects in `js/fx.js`.
 
 ## 4. Numbers
 - **Skills:** the suggested setup spends exactly 100 points over Health, Attack, Defence, Speed and Luck, at most 50 in one.
 - **Gift:** 8 extra points in one skill that suits the creature.
-- **Moves:** it learns the 6 moves of its type, the 6 Wild moves and 1 `extra` move from another type.
+- **Moves:** it learns all moves of its type (usually 6), the 6 Wild moves and 1 `extra` move from another type.
 - **Suggested moves:** up to 4, costing 90 to 100 points with upgrades (5 points each, at most 3 per value).
 - **Stronger moves** must miss more often and have no more uses than weaker ones.
+- **Special effects** a move can have (`effect`): `burn`, `slow`, `weak`, `drain`, `recoil`, `power`, `guard`, `tiny` (shrinks, 30% harder to hit for 3 turns) and `hide` (invisible this turn, stronger next turn). A new one needs changes in `js/rules.js`, `js/main.js` and `js/stage.js`, and a higher `NET_VERSION`.
 - **Balance comes later.** While many new Moki are being added, do not test or tune how strong each one is. Give it sensible numbers and move on; all Moki get balanced together at the end.
 - **Balance goal (for that later round):** an average win rate of about 40 to 60% in the report from `tests/rules.test.mjs`. (Tarnox is slightly above this in v0.3.)
 
@@ -68,6 +69,7 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 | `r.ticks` | your own movement: a function `(time, lift)` called on every frame (elbows, springs, fluttering cloth) |
 | `r.eyes` | blink |
 
+- Crisp thin lines (stripes, edges, outlines): `tube` through points found with `skin` (see `koko`, `mip`). Flat wings in several colours: trace the drawing and use `ExtrudeGeometry` (see `koko`). Long legs and tails: one `tube`; a chain of melted `stick` shapes gets knobbly.
 - Set `r.weight` (light 0.8, heavy 1.5) and `r.mouth`, the point where ranged attacks start.
 - Look at it from the **back** too: in battle, players mostly see their own Mok from behind.
 

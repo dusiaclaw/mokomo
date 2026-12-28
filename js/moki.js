@@ -293,5 +293,78 @@ export const MOKI = {
         {"id":"firstclaw","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "pucik": {
+    "name": "Pucik",
+    "by": ["c3"],
+    "el": "tide",
+    "title": "The Waterfall Cat",
+    "height": "0.9 m",
+    "weight": "31 kg",
+    "look": "A big brown cat with a small head, a belly like an egg and a tail as thick as a sausage. One ear stands up, the other points sideways.",
+    "text": "It is the only cat in the world that loves baths. Wherever it sits down for a while, a waterfall soon appears.",
+    "fact": "It can sit perfectly still for three hours. After that it changes its ear.",
+    "drawn": "2026-12-28",
+    "gift": {"hp":8},
+    "extra": "tailsweep",
+    "glb": null,
+    "build": {
+      "skills": {"hp":32,"atk":24,"def":20,"spd":10,"luk":14},
+      "moves": [
+        {"id":"waterfall","p":0,"a":0,"u":0},
+        {"id":"undertow","p":0,"a":0,"u":0},
+        {"id":"mistmend","p":0,"a":0,"u":0},
+        {"id":"dripdart","p":1,"a":0,"u":0}
+      ]
+    }
+  },
+  "mip": {
+    "name": "Mip",
+    "by": ["c3"],
+    "el": "bloom",
+    "title": "The Pocket Mouse",
+    "height": "0.2 m",
+    "weight": "0.3 kg",
+    "look": "A pink mouse with a pointed nose and thin green edges. Its green tail is almost as long as the rest of it and never stops waving.",
+    "text": "It can shrink until it fits inside a snail shell. The snail was not asked first.",
+    "fact": "When it is tiny, it uses a clover leaf as an umbrella.",
+    "drawn": "2026-12-28",
+    "gift": {"spd":8},
+    "extra": "nosepoke",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":24,"def":10,"spd":28,"luk":18},
+      "moves": [
+        {"id":"minimouse","p":0,"a":0,"u":1},
+        {"id":"saproot","p":0,"a":0,"u":0},
+        {"id":"creeperlash","p":1,"a":0,"u":0},
+        {"id":"pollenhaze","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "koko": {
+    "name": "Koko",
+    "by": ["c3"],
+    "el": "ember",
+    "el2": "sky",
+    "title": "The Unseen Flutterer",
+    "height": "1.1 m",
+    "weight": "6 kg",
+    "look": "A blue head like an egg, a yellow body with five wavy stripes, and two big wings, half pink and half green like puzzle pieces.",
+    "text": "Half bee, half butterfly, and as warm as a candle. It wins every game of hide-and-seek, because nobody sees it.",
+    "fact": "It once hid so well that it had to look for itself.",
+    "drawn": "2026-12-28",
+    "gift": {"luk":8},
+    "extra": "pollenhaze",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":28,"def":12,"spd":24,"luk":16},
+      "moves": [
+        {"id":"nobodysees","p":0,"a":0,"u":0},
+        {"id":"kilnblast","p":0,"a":0,"u":0},
+        {"id":"wingpower","p":0,"a":0,"u":0},
+        {"id":"sparknip","p":1,"a":0,"u":0}
+      ]
+    }
   }
 };

@@ -3,9 +3,9 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.12 · 28 Dec 2026';
+export const VERSION = 'v0.13 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
-export const NET_VERSION = '4.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+export const NET_VERSION = '5.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -50,6 +50,7 @@ export const MOVES = {
   mistmend:    { name: 'Mist Mend',     el: 'tide',  kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
   geyserjaw:   { name: 'Geyser Jaw',    el: 'tide',  kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'bolt',  text: 'A blast of boiling spring water.' },
   abysscrash:  { name: 'Abyss Crash',   el: 'tide',  kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'Drops a deep-sea wave from above.' },
+  waterfall:   { name: 'Waterfall',     el: 'tide',  kind: 'hit',  cost: 36, power: 46, acc: 74, uses: 3,  fx: 'sky', look: 'waterfall', text: 'A whole waterfall comes down on the target.' },
   // Bloom
   thornflick:  { name: 'Thorn Flick',   el: 'bloom', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt',  text: 'One well-aimed thorn.' },
   creeperlash: { name: 'Creeper Lash',  el: 'bloom', kind: 'hit',  cost: 20, power: 25, acc: 92, uses: 8,  fx: 'melee', text: 'Strikes with thorny creepers.' },
@@ -57,6 +58,7 @@ export const MOVES = {
   saproot:     { name: 'Sap Root',      el: 'bloom', kind: 'hit',  cost: 25, power: 22, acc: 92, uses: 5,  fx: 'spray', effect: 'drain', text: 'Heals the user for half the damage.' },
   barkbreaker: { name: 'Bark Breaker',  el: 'bloom', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'A crushing blow of living wood.' },
   oldoakfall:  { name: 'Old Oak Fall',  el: 'bloom', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'An ancient tree comes down.' },
+  minimouse:   { name: 'Minimouse',     el: 'bloom', kind: 'self', cost: 20, acc: 100, uses: 2, fx: 'aura', effect: 'tiny', text: 'Shrinks to a tiny size. For 3 turns, attacks hit it 30% less often.' },
   // Fighting
   pawjab:      { name: 'Paw Jab',       el: 'brawl', kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'One short, honest punch.' },
   bellybump:   { name: 'Belly Bump',    el: 'brawl', kind: 'hit',  cost: 20, power: 25, acc: 92, uses: 8,  fx: 'melee', text: 'The roundest attack there is.' },
@@ -70,6 +72,7 @@ export const MOVES = {
   protection:  { name: 'Protection',    el: 'sky',   kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', effect: 'guard', first: true, text: 'Goes first. Blocks 65% of damage this turn.' },
   morningalarm:{ name: 'Morning Alarm', el: 'sky',   kind: 'hit',  cost: 24, power: 22, acc: 92, uses: 6,  fx: 'spray', look: 'alarm', effect: 'slow', text: 'Cock-a-doodle-doo! Half asleep, the target moves at half speed for 3 turns.' },
   polskiesmaki:{ name: 'Polskie Smaki', el: 'sky',   kind: 'hit',  cost: 25, power: 22, acc: 92, uses: 5,  fx: 'spray', look: 'food', effect: 'drain', text: 'Pierogi, sausage and gherkins! Heals the user for half the damage.' },
+  nobodysees:  { name: 'Nobody Sees',   el: 'sky',   kind: 'self', cost: 22, acc: 100, uses: 3, fx: 'aura', effect: 'hide', first: true, text: 'Goes first and turns invisible: attacks miss it this turn. Its next attack hits 35% harder.' },
   // Dragon (three moves)
   fireattack:  { name: 'Fire Attack',   el: 'drake', kind: 'hit',  cost: 23, power: 16, acc: 93, uses: 6,  fx: 'spray', effect: 'burn', text: 'Sets the target burning for 3 turns.' },
   healing:     { name: 'Healing',       el: 'drake', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },

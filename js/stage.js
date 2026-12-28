@@ -9,7 +9,7 @@ import { sfx } from './audio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SPOT = [V(0, 0, 3.5), V(0, 0, -3.5)]; // 0 = my Mok, near the camera; 1 = the opponent
-const STATUS_COLOR = { burn: '#ff6a2b', slow: '#3aa9c9', weak: '#b48ad6', power: '#ffb545', guard: '#ffd591' };
+const STATUS_COLOR = { burn: '#ff6a2b', slow: '#3aa9c9', weak: '#b48ad6', power: '#ffb545', guard: '#ffd591', tiny: '#b9e07a', hide: '#e8ecff' };
 
 export class Stage {
   constructor(canvas) {
@@ -160,7 +160,7 @@ export class Stage {
       this.setShot(me ? 'foe' : 'mine', true);
       a.play('cast'); sfx.charge(ev.el); this.fx.aura(SPOT[me], ev.el);
       await this.wait(0.85); if (!this.scene) return;
-      this.skyZ = z; this.setShot('sky', true); sfx.fall();
+      this.skyZ = z; this.setShot('sky', true); sfx.fall(ev.el);
       return this.fx.sky(SPOT[you], ev.el);
     }
     this.setShot(me ? 'foe' : 'mine', true); sfx.charge(ev.el);
@@ -185,8 +185,12 @@ export class Stage {
   status(side, s) {
     this.m[side].hurtFlash(STATUS_COLOR[s]); this.fx.ring(SPOT[side], STATUS_COLOR[s], { r: 2.4, life: 0.8, y: 0.8 });
     if (s === 'guard') this.fx.shield(SPOT[side]);
-    s === 'power' || s === 'guard' ? sfx.up() : sfx.down();
+    if (s === 'tiny') this.m[side].small = true;
+    if (s === 'hide') this.m[side].unseen = true;
+    s === 'tiny' ? sfx.shrink() : s === 'power' || s === 'guard' || s === 'hide' ? sfx.up() : sfx.down();
   }
+  /** After a turn: a Mok is small only while it is tiny, and nobody stays invisible. */
+  settle(side, f) { const m = this.m?.[side]; if (m) { m.small = f.tiny > 0; m.unseen = false; } }
   async faint(side) { this.setShot(side ? 'foe' : 'mine', true); sfx.cry(this.m[side].cid, 0.62); await this.m[side].play('faint'); }
   victory(side) { this.setShot(side ? 'foe' : 'mine', true); this.m[side].play('win'); sfx.cry(this.m[side].cid, 1.15); }
 

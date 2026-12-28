@@ -89,7 +89,7 @@ export const _test = { placeAt, LOOP_FROM, LOOP_TO };
 
 // ---------- sound effects ----------
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'] };
+const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),
@@ -98,11 +98,12 @@ export const sfx = {
   hit: on((t, f, crit) => { tone(t, 'sine', 190, 42, 0.8 + f * 0.2, 0.002, 0.2 + f * 0.2, sfxBus); noise(t, 'lowpass', 2200 + f * 2500, 200, 0.7, 0.7, 0.001, 0.13 + f * 0.25, sfxBus); if (crit) for (const k of [0, 0.05]) tone(t + k, 'square', 1250, 1900, 0.1, 0.002, 0.12, sfxBus); }),
   charge: on((t, el) => {
     if (el === 'toilet') { noise(t, 'lowpass', 900, 260, 1.4, 0.7, 0.1, 0.9, sfxBus); for (let i = 0; i < 6; i++) tone(t + 0.1 + i * 0.13, 'sine', 150 + (i % 3) * 60, 330 + (i % 2) * 120, 0.2, 0.01, 0.09, sfxBus); return; } // flush and gurgle
-    tone(t, 'sawtooth', el === 'tide' ? 160 : 110, el === 'tide' ? 520 : 420, 0.17, 0.2, 0.24, sfxBus, 1800); }),
+    tone(t, 'sawtooth', el === 'tide' || el === 'waterfall' ? 160 : 110, el === 'tide' || el === 'waterfall' ? 520 : 420, 0.17, 0.2, 0.24, sfxBus, 1800); }),
   shoot: on((t, el) => el === 'alarm' ? ([[0, 480, 640, 0.1], [0.15, 640, 620, 0.1], [0.3, 600, 820, 0.14], [0.5, 900, 520, 0.6]].forEach(([k, a, b, d]) => { tone(t + k, 'sawtooth', a, b, 0.24, 0.02, d, sfxBus, 3200); tone(t + k, 'square', a * 2, b * 2, 0.05, 0.02, d, sfxBus, 3600); }), [...Array(12).keys()].forEach(i => tone(t + i * 0.07, 'triangle', i % 2 ? 2100 : 1700, i % 2 ? 2100 : 1700, 0.08, 0.002, 0.06, sfxBus))) // cock-a-doodle-doo and a ringing clock
     : el === 'food' ? [0, 4, 7, 12, 7].forEach((k, i) => { tone(t + i * 0.09, 'triangle', hz(67 + k), hz(67 + k) * 1.06, 0.2, 0.004, 0.1, sfxBus); noise(t + i * 0.09, 'bandpass', 900, 500, 1.5, 0.25, 0.003, 0.05, sfxBus); })
     : el === 'heart' ? [0, 0.14, 0.28].forEach((k, i) => { tone(t + k, 'sine', 520 + i * 90, 1500 + i * 200, 0.22, 0.01, 0.09, sfxBus); noise(t + k + 0.07, 'bandpass', 2600, 1500, 2, 0.3, 0.004, 0.05, sfxBus); }) : el === 'tide' ? noise(t, 'bandpass', 900, 3000, 2.2, 0.7, 0.03, 0.45, sfxBus) : el === 'ember' || el === 'drake' ? noise(t, 'lowpass', 3200, 420, 0.8, 0.8, 0.03, 0.5, sfxBus) : noise(t, 'bandpass', 3600, 1400, 1.6, 0.5, 0.02, 0.35, sfxBus)),
-  fall: on(t => { tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
+  shrink: on(t => { tone(t, 'sine', 900, 2100, 0.2, 0.01, 0.35, sfxBus); tone(t + 0.3, 'triangle', 2300, 2700, 0.12, 0.004, 0.08, sfxBus); tone(t + 0.42, 'triangle', 2300, 2800, 0.12, 0.004, 0.08, sfxBus); }),
+  fall: on((t, el) => { if (el === 'waterfall') { noise(t, 'lowpass', 500, 2600, 0.7, 0.9, 0.6, 1.2, sfxBus); noise(t + 0.5, 'bandpass', 2400, 900, 0.8, 0.6, 0.1, 1.1, sfxBus); return; } tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
   aura: on((t, el) => [0, 4, 7, 12].forEach((k, i) => tone(t + i * 0.07, 'triangle', hz((el === 'tide' ? 69 : 62) + k), hz((el === 'tide' ? 69 : 62) + k), 0.17, 0.01, 0.3, sfxBus))),
   heal: on(t => [0, 5, 9, 12, 17].forEach((k, i) => tone(t + i * 0.06, 'sine', hz(72 + k), hz(72 + k), 0.17, 0.01, 0.34, sfxBus))),
   burn: on(t => noise(t, 'bandpass', 1800, 500, 0.8, 0.5, 0.02, 0.35, sfxBus)),

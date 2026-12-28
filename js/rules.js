@@ -65,7 +65,7 @@ export function newBattle(players, seed = Math.floor(Math.random() * 2 ** 31)) {
     f: players.map(p => {
       const s = finalSkills(p.cid, p.build), max = maxHealth(s.hp);
       const moves = p.build.moves.map(upgraded);
-      return { cid: p.cid, name: p.name, s, max, hp: max, moves, left: moves.map(m => m.uses), burn: 0, slow: 0, weak: 0, power: 0, guard: false };
+      return { cid: p.cid, name: p.name, s, max, hp: max, moves, left: moves.map(m => m.uses), burn: 0, slow: 0, weak: 0, power: 0, tiny: 0, guard: false, hidden: false };
     }),
   };
 }
@@ -83,7 +83,7 @@ const speed = f => f.s.spd * (f.slow > 0 ? 0.5 : 1);
 
 export function hitChance(a, d, m) {
   const dodge = d.s.luk * 0.45 + clamp((speed(d) - speed(a)) * 0.9, 0, 26);
-  return clamp(m.acc - dodge, 20, 100);
+  return clamp(m.acc - dodge - (d.tiny > 0 ? 30 : 0), 20, 100);
 }
 
 export function baseDamage(a, d, m) {
@@ -136,8 +136,12 @@ export function resolveTurn(prev, picks) {
       // Counts for the next 3 own turns; one is taken off at the end of this turn.
       if (m.effect === 'power') { a.power = 4; ev.push({ k: 'status', who, s: 'power' }); }
       if (m.effect === 'guard') { a.guard = true; ev.push({ k: 'status', who, s: 'guard' }); }
+      if (m.effect === 'tiny') { a.tiny = 4; ev.push({ k: 'status', who, s: 'tiny' }); }
+      // Unseen until the end of this turn; the surprise makes the next turn's attack stronger.
+      if (m.effect === 'hide') { a.hidden = true; a.power = Math.max(a.power, 2); ev.push({ k: 'status', who, s: 'hide' }); }
       continue;
     }
+    if (d.hidden) { ev.push({ k: 'miss', who: foe, unseen: true }); continue; }
     if (roll() * 100 >= hitChance(a, d, m)) { ev.push({ k: 'miss', who: foe }); continue; }
     const crit = roll() * 100 < 4 + a.s.luk * 1.2;
     const amount = Math.max(1, Math.round(baseDamage(a, d, m) * (crit ? 1.5 : 1) * (0.92 + roll() * 0.16)));
@@ -157,8 +161,8 @@ export function resolveTurn(prev, picks) {
     faintCheck();
   }
   for (const f of st.f) {
-    f.guard = false;
-    for (const k of ['burn', 'slow', 'weak', 'power']) if (f[k] > 0) f[k]--;
+    f.guard = f.hidden = false;
+    for (const k of ['burn', 'slow', 'weak', 'power', 'tiny']) if (f[k] > 0) f[k]--;
   }
   st.turn++;
   return { state: st, events: ev };
@@ -181,6 +185,8 @@ export function cpuPick(st, who) {
       if (m.effect === 'recoil') v -= dmg / 5;
     } else if (m.heal) v = Math.min(a.max * m.heal / 100, a.max - a.hp) * 0.75;
     else if (m.effect === 'power') v = a.power > 0 || d.hp < d.max * 0.35 ? 0 : 19;
+    else if (m.effect === 'tiny') v = a.tiny > 0 || d.hp < d.max * 0.35 ? 0 : 19;
+    else if (m.effect === 'hide') v = a.power > 0 ? 6 : 16;
     else v = d.power > 0 ? 18 : 8;
     v *= 0.8 + Math.random() * 0.4;
     if (v > top) { top = v; best = i; }

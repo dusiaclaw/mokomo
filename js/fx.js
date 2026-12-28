@@ -16,6 +16,7 @@ const PALETTE = {
   alarm: ['#fff1b0', '#ffc02e', '#ff7a2b'],
   food:  ['#ffffff', '#fff4e6', '#ffffff'],
   toilet: ['#7fd0ea', '#a0672f', '#e8f6fb'],
+  waterfall: ['#ffffff', '#7fdcf5', '#2f9fd8'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
   heal:  ['#f3ffd0', '#a9f08a', '#5fd3a0'],
 };
@@ -57,7 +58,7 @@ const cloud = (el, n) => {
 };
 const GEO = {
   heart, food, alarm: note, toilet: new THREE.IcosahedronGeometry(0.8, 1), plain: new THREE.IcosahedronGeometry(0.8, 1),
-  ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
+  waterfall: new THREE.IcosahedronGeometry(0.8, 1), ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
   bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), sky: new THREE.OctahedronGeometry(1.1).scale(1, 0.12, 0.35), drake: new THREE.TetrahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
 };
 
@@ -151,6 +152,7 @@ export class FX {
 
   /** The big finishers: a small sun, a wave or an old tree drops on the target. */
   sky(to, el) {
+    if (el === 'waterfall') return this.waterfall(to);
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
     if (el === 'ember' || el === 'drake') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
@@ -180,6 +182,43 @@ export class FX {
     }).then(() => {
       this.ring(to, PALETTE[el][1], { r: 6, life: 0.8 }); this.ring(to, PALETTE[el][0], { r: 4, life: 0.6 });
       this.burst(V(to.x, 0.8, to.z), el, { n: 80, speed: 8, life: 1.2, size: 0.22, up: 4, grav: -9 });
+    });
+  }
+
+  /** A curtain of water pours down on the target and foams at the bottom. Resolves when it lands; the water runs on for a moment. */
+  waterfall(to) {
+    const g = new THREE.Group(), TOP = 10, sheets = [[1.35, '#2b93cf', 0.55], [1.12, '#5fcdf0', 0.5], [0.85, '#d6f7ff', 0.45]].map(([w, color, opacity], n) => {
+      const geo = new THREE.CylinderGeometry(w, w * 1.15, TOP, 28, 24, true).translate(0, -TOP / 2, 0), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+      m.renderOrder = 3 + n; g.add(m); return { m, base: geo.attributes.position.array.slice(), n };
+    });
+    const N = 110, streaks = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.05, 1, 3, 6), new THREE.MeshBasicMaterial({ fog: false }), N), F = 46, foam = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 2), new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: '#7fb8d0', emissiveIntensity: 0.5, fog: false }), F), c = new THREE.Color();
+    for (const [m, n] of [[streaks, N], [foam, F]]) { m.frustumCulled = false; g.add(m); for (let i = 0; i < n; i++) m.setColorAt(i, c.set(m === foam ? (i % 3 ? '#ffffff' : '#c9f2ff') : PALETTE.waterfall[i % 3])); }
+    const drops = Array.from({ length: N }, () => ({ a: Math.random() * 6.3, r: 0.9 + Math.random() * 0.62, d: Math.random(), v: 1.5 + Math.random() * 0.8, l: 0.5 + Math.random() }));
+    const puffs = Array.from({ length: F }, () => ({ a: Math.random() * 6.3, r: 0.9 + Math.random() * 1.5, s: 0.5 + Math.random() * 0.8, d: Math.random() }));
+    g.position.set(to.x, 0, to.z);
+    let landed; const hit = new Promise(ok => { landed = ok; });
+    const end = this.run(g, 1.75, (p, dt, s) => {
+      if (s >= 0.6) landed();
+      const land = Math.min(1, s / 0.6), head = TOP * (1 - land * land), tail = TOP * (1 - Math.max(0, (s - 1.2) / 0.5) ** 2), high = Math.max(0.001, tail - head); // the water lies between head and tail
+      sheets.forEach(({ m, base, n }) => {
+        const q = m.geometry.attributes.position;
+        for (let i = 0; i < q.count; i++) { const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2], w = 1 + 0.09 * Math.sin(Math.atan2(z, x) * (5 + n * 2) + n) + 0.05 * Math.sin(y * 2.4 + s * 26 + n * 2); q.setXYZ(i, x * w, y, z * w); }
+        q.needsUpdate = true; m.position.y = tail; m.scale.y = high / TOP;
+      });
+      drops.forEach((q, i) => {
+        const y = TOP * (1 - (s * q.v + q.d) % 1), on = y > head && y < tail;
+        this.dummy.position.set(Math.cos(q.a) * q.r, y, Math.sin(q.a) * q.r); this.dummy.rotation.set(0, 0, 0); this.dummy.scale.set(on ? 1 : 0, on ? q.l : 0, on ? 1 : 0); this.dummy.updateMatrix(); streaks.setMatrixAt(i, this.dummy.matrix);
+      });
+      const out = Math.max(0, Math.min(1, (s - 0.55) / 0.25)) * (1 - Math.max(0, (s - 1.35) / 0.4));
+      puffs.forEach((q, i) => {
+        const u = (s * 1.9 + q.d) % 1, r = q.r * (0.75 + u * 0.7);
+        this.dummy.position.set(Math.cos(q.a) * r, 0.1 + Math.sin(u * Math.PI) * 0.65 * q.s, Math.sin(q.a) * r); this.dummy.scale.setScalar(Math.max(0, out) * q.s * Math.sin(u * Math.PI)); this.dummy.updateMatrix(); foam.setMatrixAt(i, this.dummy.matrix);
+      });
+      streaks.instanceMatrix.needsUpdate = foam.instanceMatrix.needsUpdate = true;
+    });
+    return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
+      this.ring(to, PALETTE.waterfall[1], { r: 6, life: 0.9 }); this.ring(to, PALETTE.waterfall[0], { r: 4, life: 0.7 });
+      this.burst(V(to.x, 0.6, to.z), 'waterfall', { n: 80, speed: 7, life: 1.2, size: 0.17, up: 5, grav: -11 });
     });
   }
 

@@ -14,7 +14,7 @@ const $ = (q, el = document) => el.querySelector(q);
 const page = $('#page'), arenaEl = $('#battle');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const EFFECTS = { burn: ['Burning', '#ff8a5c'], slow: ['Slowed', '#7fd0e6'], weak: ['Weakened', '#cbb0ea'], power: ['Powered up', '#f3b04b'] };
+const EFFECTS = { burn: ['Burning', '#ff8a5c'], slow: ['Slowed', '#7fd0e6'], weak: ['Weakened', '#cbb0ea'], power: ['Powered up', '#f3b04b'], tiny: ['Tiny', '#a9d36a'] };
 
 // Real names of the creators, only on this PC. Without the file the boxes are called Creator 1, 2, 3.
 const people = await import('./creators.local.js').then(m => m.default, () => ({}));
@@ -370,7 +370,7 @@ class Fight {
     if (R.mustScuffle(a)) { box.innerHTML = `<button data-i="-1" data-el="wild" ${active ? '' : 'disabled'}><b>${t('Scuffle')}</b><small>${t('All moves are used up')}</small></button>`; }
     else box.innerHTML = a.moves.map((m, i) => {
       const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid]) : 1, hit = Math.round(R.hitChance(a, d, m));
-      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
+      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : m.effect === 'tiny' ? t('Shrinks') : m.effect === 'hide' ? t('Hides') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
     }).join('');
     box.querySelectorAll('button').forEach(b => { b.onclick = () => this.pick(Number(b.dataset.i)); });
   }
@@ -405,7 +405,7 @@ class Fight {
       const [st, ev] = this.queue.shift();
       this.busy = true; clearTimeout(this.idle); this.picks = [null, null]; this.banner(''); this.drawMoves(false);
       await this.play(ev); if (!this.open) return;
-      this.st = st; this.shown = st.f.map(f => ({ hp: f.hp, max: f.max })); [0, 1].forEach(w => this.drawPlate(w));
+      this.st = st; this.shown = st.f.map(f => ({ hp: f.hp, max: f.max })); [0, 1].forEach(w => { this.drawPlate(w); stage.settle(this.near(w), st.f[w]); });
       if (st.winner === null && !this.queue.length) this.choose();
     }
     this.showing = false;
@@ -424,7 +424,7 @@ class Fight {
       if (e.k === 'use') {
         await pause(250); if (!this.open) return;
         this.say(t('{0} uses {1}!', name, t((MOVES[e.move] || SCUFFLE).name))); lastEl = MOVES[e.move]?.look || e.el; await stage.act({ ...e, side, el: lastEl });
-      } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t('{0} got out of the way!', name)); await pause(950); }
+      } else if (e.k === 'miss') { stage.dodge(side); this.pop(e.who, t('Missed!'), 'miss'); this.say(t(e.unseen ? 'Where is {0}? Nobody sees it!' : '{0} got out of the way!', name)); await pause(950); }
       else if (e.k === 'dmg') {
         if (e.burn) { stage.setShot(side ? 'foe' : 'mine'); await pause(350); if (!this.open) return; this.say(t('{0} is hurt by the fire.', name)); }
         if (e.recoil) { await pause(350); if (!this.open) return; this.say(t('{0} hurt itself too.', name)); }
@@ -433,7 +433,7 @@ class Fight {
         this.pop(e.who, e.amount, e.crit ? 'crit' : '', e.crit ? t('Critical!') : e.guard ? t('Blocked') : e.eff > 1 ? t('Strong hit') : e.eff < 1 ? t('Weak hit') : '');
         await pause(e.burn || e.recoil ? 750 : 1050);
       } else if (e.k === 'heal') { stage.heal(side); this.shown[e.who].hp = e.hp; this.drawPlate(e.who); this.pop(e.who, `+${e.amount}`, 'heal'); await pause(950); }
-      else if (e.k === 'status') { stage.status(side, e.s); this.say(t({ burn: '{0} is burning!', slow: '{0} is slowed down!', weak: '{0} is weakened!', power: '{0} is powered up!', guard: '{0} braces itself!' }[e.s], name)); await pause(850); }
+      else if (e.k === 'status') { stage.status(side, e.s); this.say(t({ burn: '{0} is burning!', slow: '{0} is slowed down!', weak: '{0} is weakened!', power: '{0} is powered up!', guard: '{0} braces itself!', tiny: '{0} is tiny now!', hide: '{0} has vanished!' }[e.s], name)); await pause(850); }
       else if (e.k === 'faint') { this.say(t('{0} is out of the fight!', name)); await stage.faint(side); }
       else if (e.k === 'end') return this.finish(e.winner);
     }

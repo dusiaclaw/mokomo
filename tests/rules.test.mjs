@@ -96,6 +96,20 @@ for (const [a, b, i] of [[eel, ox, 0], [giant, cat, 0]]) {
   }
 }
 
+// Tiny lasts for three attacks of the opponent and makes them miss more often.
+{
+  const mouse = fix('mip', { spd: 40, luk: 0 }, 'minimouse', 'saproot'), st = R.newBattle([mouse, ox], 5), was = R.hitChance(st.f[1], st.f[0], st.f[1].moves[3]);
+  let r = R.resolveTurn(st, [0, 3]).state; assert.equal(r.f[0].tiny, 3); assert.equal(R.hitChance(r.f[1], r.f[0], r.f[1].moves[3]), Math.max(20, was - 30));
+  for (let i = 0; i < 3; i++) { r.winner = null; r.f.forEach(f => { f.hp = f.max; }); r = R.resolveTurn(r, [1, 3]).state; } assert.equal(r.f[0].tiny, 0);
+}
+
+// Invisible: goes first, nothing hits it in that turn, and only the next turn is stronger.
+for (let seed = 1; seed < 40; seed++) {
+  const r = R.resolveTurn(R.newBattle([fix('koko', { spd: 0 }, 'nobodysees', 'sparknip'), cat], seed), [0, 0]);
+  assert.equal(r.events[0].who, 0); assert.ok(r.events.some(e => e.k === 'miss' && e.unseen)); assert.equal(r.state.f[0].hp, r.state.f[0].max);
+  assert.equal(r.state.f[0].hidden, false); assert.equal(r.state.f[0].power, 1); assert.equal(R.resolveTurn(r.state, [1, 0]).state.f[0].power, 0);
+}
+
 // Out of moves: only Scuffle is allowed.
 {
   const st = R.newBattle([ram, ox], 3);
