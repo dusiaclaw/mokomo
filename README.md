@@ -22,13 +22,14 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements
-- `js/arenas.js`: arenas. Add a builder here and set `ready: true` in `data.js`.
+- `js/arenas.js`: Ancient Ruins and the tools all arenas share. `js/stadiums.js`: Night Stadium, Floating Island, Volcano, Frozen Lake, Mushroom Forest. `js/places.js`: real places, such as Liguria and Kraków.
+  To add an arena: a builder in one of these files, a line with `ready: true` in `ARENAS` in `data.js`, a sky picture `img/<id>.webp`, a song `audio/<id>.mp3` with its loop points in `TRACKS` in `js/audio.js`, and the Polish texts.
 - `js/fx.js`, `js/stage.js`: effects, camera
-- `js/audio.js`: sound effects and the battle music, which follows a clock shared by both devices
+- `js/audio.js`: sound effects and music: one song for the pages, one for the Lobby and one for each arena. Battle music follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games
 - `js/main.js`: the screens (Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
 - `js/i18n.js`: Polish texts and the language switch
-- `img/`, `audio/`: background pictures and battle music made with Gemini
+- `img/`, `audio/`: background pictures and music made with Gemini
 
 ## Creating a new Mok
 Follow [docs/CREATING-MOKI.md](docs/CREATING-MOKI.md).

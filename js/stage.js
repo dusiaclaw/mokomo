@@ -2,11 +2,14 @@
 // (inside the box of a page element) or a full-screen battle, and it directs the camera.
 import * as THREE from 'three';
 import { makeMok, rough } from './models.js';
-import { ARENA_BUILDERS, runeTexture } from './arenas.js';
+import { RUINS, runeTexture } from './arenas.js';
+import { STADIUMS } from './stadiums.js';
+import { PLACES } from './places.js';
 import { FX } from './fx.js';
 import { ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 
+const ARENA_BUILDERS = { ...RUINS, ...STADIUMS, ...PLACES };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SPOT = [V(0, 0, 3.5), V(0, 0, -3.5)]; // 0 = my Mok, near the camera; 1 = the opponent
 const STATUS_COLOR = { burn: '#ff6a2b', slow: '#3aa9c9', weak: '#b48ad6', power: '#ffb545', guard: '#ffd591', tiny: '#b9e07a', hide: '#e8ecff' };

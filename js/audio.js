@@ -1,5 +1,5 @@
-// Sound effects are made here with Web Audio. The battle music is an original track made with Gemini.
-// It follows a clock shared by both devices, so they play the same beat at the same moment.
+// Sound effects are made here with Web Audio. The songs are original tracks made with Gemini.
+// Battle music follows a clock shared by both devices, so they play the same beat at the same moment.
 import { MOKI } from './data.js';
 
 let ctx, master, musicBus, sfxBus, noiseBuf, timer = null, song = null;
@@ -13,7 +13,7 @@ export function unlockAudio() {
     musicBus = ctx.createGain(); sfxBus = ctx.createGain(); musicBus.connect(master); sfxBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    applyVolume(); loadTrack();
+    applyVolume(); playMenu();
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
@@ -41,51 +41,90 @@ function noise(at, type, f0, f1, q, peak, attack, decay, out) {
 }
 
 // ---------- music ----------
-// The track plays from its beginning, then repeats a 64-bar stretch (120 BPM) that ends as it began.
-const LOOP_FROM = 20.04, LOOP_TO = 148.04, FADE = 0.03, LOOP = LOOP_TO - LOOP_FROM;
-let track = null, loading = null;
-function loadTrack() {
-  loading ??= fetch(new URL('../audio/battle.mp3', import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })
-    .then(b => ctx.decodeAudioData(b)).then(b => { track = b; }).catch(e => { loading = null; console.warn('Music could not be loaded', e); });
+// One song for the pages, one for the lobby and one for each arena. A song plays from its beginning,
+// then repeats the stretch from..to (seconds in the file), which ends as it began.
+export const TRACKS = {
+  home:     { file: 'home.mp3',     from: 45.741, to: 137.169 },
+  lobby:    { file: 'lobby.mp3',    from: 68.821, to: 138.639 },
+  ruins:    { file: 'battle.mp3',   from: 20.04, to: 148.04 },
+  stadium:  { file: 'stadium.mp3',  from: 20.401, to: 94.247 },
+  island:   { file: 'island.mp3',   from: 74.843, to: 166.272 },
+  volcano:  { file: 'volcano.mp3',  from: 70.204, to: 158.819 },
+  lake:     { file: 'lake.mp3',     from: 68.007, to: 164.007 },
+  mushroom: { file: 'mushroom.mp3', from: 37.562, to: 165.562 },
+  liguria:  { file: 'liguria.mp3',  from: 18.888, to: 81.839 },
+  sardinia: { file: 'sardinia.mp3', from: 74.818, to: 136.754 },
+  krakow:   { file: 'krakow.mp3',   from: 48.437, to: 150.837 },
+  jaslo:    { file: 'jaslo.mp3',    from: 98.638, to: 169.75 },
+  alps:     { file: 'alps.mp3',     from: 70.182, to: 158.798 },
+  paris:    { file: 'paris.mp3',    from: 56.704, to: 143.977 },
+  egypt:    { file: 'egypt.mp3',    from: 59.652, to: 137.071 },
+  kyoto:    { file: 'kyoto.mp3',    from: 61.372, to: 157.372 },
+  newyork:  { file: 'newyork.mp3',  from: 29.804, to: 129.978 },
+  savanna:  { file: 'savanna.mp3',  from: 27.301, to: 104.72 },
+};
+const FADE = 0.03, KEEP = 2; // a decoded song needs about 50 MB, so only the last two stay in memory
+const loaded = new Map(); // id -> promise of the decoded song
+function loadTrack(id) {
+  let p = loaded.get(id);
+  if (p) loaded.delete(id);
+  else p = fetch(new URL('../audio/' + TRACKS[id].file, import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })
+    .then(b => ctx.decodeAudioData(b)).catch(e => { loaded.delete(id); console.warn('Music could not be loaded', id, e); return null; });
+  loaded.set(id, p); // the newest is last
+  while (loaded.size > KEEP) loaded.delete(loaded.keys().next().value);
+  return p;
 }
 /** Place in the file for a time (seconds) since the music began. */
-const placeAt = s => (s + 0.001 < LOOP_TO ? s : LOOP_FROM + Math.max(0, (s - LOOP_FROM + 0.001) % LOOP - 0.001)); // the millisecond absorbs rounding at the loop point
+const placeAt = (s, { from, to }) => (s + 0.001 < to ? s : from + Math.max(0, (s - from + 0.001) % (to - from) - 0.001)); // the millisecond absorbs rounding at the loop point
 
 /** Plays from the place that belongs to shared time `s` up to the loop point, starting at audio time `at`. */
 function playPart(s, at) {
-  const from = placeAt(s), src = ctx.createBufferSource(), g = ctx.createGain(), end = at + LOOP_TO - from;
-  src.buffer = track; src.connect(g); g.connect(musicBus);
+  const { to } = song.track, from = placeAt(s, song.track), src = ctx.createBufferSource(), g = ctx.createGain(), end = at + to - from;
+  src.buffer = song.buffer; src.connect(g); g.connect(song.out);
   g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + FADE);
   g.gain.setValueAtTime(1, end); g.gain.linearRampToValueAtTime(0, end + FADE); // overlaps with the next part
   src.start(at, from); src.stop(end + FADE);
-  song.parts = [...song.parts.slice(-1), { src, at, from }]; song.until = s + LOOP_TO - from;
+  song.parts = [...song.parts.slice(-1), { src, at, from }]; song.until = s + to - from;
 }
 
-/** startAt is a time on the shared clock; clock() returns the shared time now (milliseconds). */
-export function startMusic(startAt, clock) {
+/** Plays song `id`. startAt is a time on the shared clock; clock() returns the shared time now (milliseconds). */
+export function startMusic(id, startAt, clock) {
   stopMusic(); if (!ctx) return;
-  loadTrack(); song = { startAt, clock, parts: [], until: null }; applyVolume();
+  const mine = song = { id, track: TRACKS[id], startAt, clock, parts: [], until: null, buffer: null, out: ctx.createGain() };
+  mine.out.connect(musicBus);
   const tick = () => {
-    if (!song || !track || ctx.state !== 'running') return;
+    if (song !== mine || !mine.buffer || ctx.state !== 'running') return;
     const now = (song.clock() - song.startAt) / 1000 + (ctx.outputLatency || ctx.baseLatency || 0);
     if (song.until !== null && song.until < now) song.until = null; // was paused: join in at the right place
     if (song.until === null) { const s = Math.max(0, now + 0.12); if (s - now < 1.5) playPart(s, ctx.currentTime + s - now); }
     else if (song.until - now < 1.5) playPart(song.until, ctx.currentTime + song.until - now);
   };
-  timer = setInterval(tick, 100); tick();
+  loadTrack(id).then(b => { mine.buffer = b; tick(); });
+  timer = setInterval(tick, 100);
 }
 export function stopMusic() {
   clearInterval(timer); timer = null; if (!song) return;
-  const old = song.parts; song = null;
-  musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
-  old.forEach(p => { try { p.src.stop(ctx.currentTime + 0.9); } catch { /* already ended */ } });
+  const old = song, end = ctx.currentTime + 0.9; song = null;
+  if (old.id === menu) menuPlace[menu] = (old.clock() - old.startAt) / 1000;
+  old.out.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+  old.parts.forEach(p => { try { p.src.stop(end); } catch { /* already ended */ } });
+  setTimeout(() => old.out.disconnect(), 1200);
 }
-/** For tests: the place in the file being heard now, in seconds. */
+
+// Songs of the pages: 'home' or 'lobby'. Each goes on where it was left. null = none (a battle has its own).
+let menu = null;
+const menuPlace = {};
+export function menuMusic(id) { if (id !== menu) { if (song && song.id === menu) stopMusic(); menu = id; } playMenu(); }
+function playMenu() {
+  if (!ctx || !menu || song?.id === menu) return;
+  startMusic(menu, performance.now() - (menuPlace[menu] || 0) * 1000, () => performance.now());
+}
+/** For tests: the place in the file being heard now, in seconds, and which song it is. */
 export function musicPlace() {
   const p = song?.parts.findLast(x => x.at <= ctx.currentTime);
   return p ? p.from + ctx.currentTime - p.at - (ctx.outputLatency || ctx.baseLatency || 0) : null;
 }
-export const _test = { placeAt, LOOP_FROM, LOOP_TO };
+export const musicName = () => song?.id ?? null;
 
 // ---------- sound effects ----------
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };

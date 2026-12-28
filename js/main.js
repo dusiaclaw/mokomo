@@ -7,7 +7,7 @@ import {
 import * as R from './rules.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
 import { Stage } from './stage.js';
-import { unlockAudio, applyVolume, volume, startMusic, stopMusic, musicPlace, sfx } from './audio.js';
+import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, musicPlace, musicName, sfx } from './audio.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -29,6 +29,7 @@ try {
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
+  if (Object.hasOwn(ARENAS, s.arena) && ARENAS[s.arena].ready) save.arena = s.arena;
   if (Array.isArray(s.bench)) save.bench = [...new Set(s.bench)].filter(id => Object.hasOwn(MOKI, id));
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
@@ -48,11 +49,21 @@ let toastT;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
 
+function dialog(parent, html, wire) {
+  const d = document.createElement('dialog'); d.innerHTML = `<form method="dialog">${html}</form>`; parent.append(d);
+  d.onclose = () => d.remove(); wire(d); d.showModal();
+}
+function askSound(parent) {
+  dialog(parent, `<h2>${t('Sound')}</h2>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"></label>`).join('')}<button class="btn main">${t('Done')}</button>`,
+    d => d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; }));
+}
+$('#sound').onclick = () => { sfx.tap(); askSound(document.body); };
+
 // ---------- navigation ----------
 function go(to) {
   screen = to;
   document.querySelectorAll('nav button').forEach(b => (b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-  draw(); scrollTo(0, 0);
+  draw(); scrollTo(0, 0); menuMusic(to === 'lobby' ? 'lobby' : 'home');
 }
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.go); }; });
 function chooseLang(l) {
@@ -60,7 +71,7 @@ function chooseLang(l) {
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
   const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby') };
   document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
-  $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
+  $('#sound').textContent = t('Sound'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
 function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby })[screen](); }
@@ -343,7 +354,7 @@ class Fight {
     const plate = (f, cls) => `<div class="plate ${cls}" data-el="${MOKI[f.cid].el}"><header><b>${MOKI[f.cid].name}</b><span>${esc(f.name)}</span></header><div class="hp"><u></u><i></i></div><footer><div class="tags"></div><span class="num"></span></footer></div>`;
     arenaEl.innerHTML = `${plate(this.foe, 'foe')}${plate(this.me, 'me')}<div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div>
       <div class="dock"><p class="say" aria-live="polite"></p><div class="moves"></div></div><div class="banner"></div>`;
-    $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => this.askSound();
+    $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => askSound(arenaEl);
     this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)];
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
     this.fit = () => { const h = $('.dock', arenaEl).offsetHeight; arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = h; };
@@ -351,7 +362,7 @@ class Fight {
     [0, 1].forEach(w => this.drawPlate(w)); this.drawMoves(false); this.say('');
     navigator.wakeLock?.request('screen').then(w => { this.open ? wake = w : w.release(); }).catch(() => {});
     stage.startBattle(this.me.cid, this.foe.cid, this.arena);
-    startMusic(this.at, this.net ? sharedClock : () => performance.now());
+    menuMusic(null); startMusic(this.arena, this.at, this.net ? sharedClock : () => performance.now());
 
     this.banner(`${esc(this.me.name)}<br>vs<br>${esc(this.foe.name)}`); await pause(1700); if (!this.open) return;
     this.banner(''); await stage.intro(); if (!this.open) return;
@@ -463,17 +474,9 @@ class Fight {
     else if (this.over) this.endButtons();
   }
 
-  dialog(html, wire) {
-    const d = document.createElement('dialog'); d.innerHTML = `<form method="dialog">${html}</form>`; arenaEl.append(d);
-    d.onclose = () => d.remove(); wire(d); d.showModal();
-  }
   askLeave() {
-    this.dialog(`<h2>${t('Leave the battle?')}</h2><p>${this.net ? t('The battle ends for both players.') : t('This battle will be lost.')}</p><div class="acts"><button class="btn main" value="no">${t('Keep fighting')}</button><button class="btn" id="yes" value="yes">${t('Leave')}</button></div>`,
+    dialog(arenaEl, `<h2>${t('Leave the battle?')}</h2><p>${this.net ? t('The battle ends for both players.') : t('This battle will be lost.')}</p><div class="acts"><button class="btn main" value="no">${t('Keep fighting')}</button><button class="btn" id="yes" value="yes">${t('Leave')}</button></div>`,
       d => { $('#yes', d).onclick = () => this.leave(); });
-  }
-  askSound() {
-    this.dialog(`<h2>${t('Sound')}</h2>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"></label>`).join('')}<button class="btn main">${t('Done')}</button>`,
-      d => d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; }));
   }
   lost(name) {
     stopMusic(); this.open = false; clearTimeout(this.idle);
@@ -493,4 +496,4 @@ const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
 if (invited.length === 4) { net = { want: invited }; go('lobby'); toast(t('Tap Join to enter the room')); } else go('dex');
 
 // For the automatic tests
-window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, musicPlace, getLang, save };
+window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, musicPlace, musicName, getLang, save };

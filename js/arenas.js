@@ -1,18 +1,19 @@
-// Battle arenas. Each builder fills a scene and returns { update(t) }. Add new ones here and in data.js.
+// Shared tools for the battle arenas, and the first arena. Each builder fills a scene and returns { update(t) }.
+// The other arenas are in stadiums.js and places.js; names are in data.js, songs in audio.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rough, makeFlame } from './models.js';
 
 const { PI } = Math;
 const textures = new THREE.TextureLoader();
-function picture(file) { // mirrored repeats hide the seams
+export function picture(file) { // mirrored repeats hide the seams
   const t = textures.load(new URL('../img/' + file, import.meta.url).href);
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 
 /** Collects many coloured shapes into one mesh, which keeps phones fast. */
-class Pile {
+export class Pile {
   constructor() { this.parts = []; }
   add(geo, color, [x = 0, y = 0, z = 0], [rx = 0, ry = 0, rz = 0] = [], [sx, sy, sz] = [1, 1, 1]) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -34,8 +35,8 @@ class Pile {
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     this.parts.push(g);
   }
-  mesh(map) {
-    const m = new THREE.Mesh(mergeGeometries(this.parts), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, map }));
+  mesh(map, material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, map })) {
+    const m = new THREE.Mesh(mergeGeometries(this.parts), material);
     m.castShadow = m.receiveShadow = true;
     this.parts.forEach(p => p.dispose());
     return m;
@@ -170,4 +171,4 @@ function ruins(scene) {
   };
 }
 
-export const ARENA_BUILDERS = { ruins };
+export const RUINS = { ruins };

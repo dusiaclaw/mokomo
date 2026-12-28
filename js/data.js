@@ -3,9 +3,9 @@
 import { MOKI } from './moki.js';
 export { MOKI };
 
-export const VERSION = 'v0.15 · 28 Dec 2026';
+export const VERSION = 'v0.17 · 28 Dec 2026';
 // Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
-export const NET_VERSION = '5.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+export const NET_VERSION = '6.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -100,8 +100,22 @@ export const BENCH_MAX = 6;
 
 export const ARENAS = {
   ruins:   { name: 'Ancient Ruins',   text: 'Torches and glowing runes at sunset', ready: true },
-  stadium: { name: 'Night Stadium',   text: 'Coming later', ready: false },
-  island:  { name: 'Floating Island', text: 'Coming later', ready: false },
+  stadium: { name: 'Night Stadium',   text: 'Floodlights and a cheering crowd', ready: true },
+  island:  { name: 'Floating Island', text: 'A green rock high above the clouds', ready: true },
+  volcano: { name: 'Volcano',         text: 'Black rock in a lake of lava', ready: true },
+  lake:    { name: 'Frozen Lake',     text: 'Ice, snow and northern lights', ready: true },
+  mushroom: { name: 'Mushroom Forest', text: 'A giant tree stump among glowing mushrooms', ready: true },
+  // Real places
+  liguria: { name: 'Liguria, Italy', text: 'A harbour with colourful houses', ready: true },
+  sardinia: { name: 'Sardinia, Italy', text: 'White rocks and a turquoise sea', ready: true },
+  krakow: { name: 'Kraków, Poland', text: 'The market square and its dragon', ready: true },
+  jaslo: { name: 'Jasło, Poland', text: 'Green hills, vineyards and oil lamps', ready: true },
+  alps: { name: 'Swiss Alps', text: 'Chalets, cows and a cable car', ready: true },
+  paris: { name: 'Paris, France', text: 'Under the great iron tower', ready: true },
+  egypt: { name: 'Egypt', text: 'Pyramids and palms in the desert', ready: true },
+  kyoto: { name: 'Kyoto, Japan', text: 'Red gates and cherry blossom', ready: true },
+  newyork: { name: 'New York, USA', text: 'Skyscrapers and yellow taxis', ready: true },
+  savanna: { name: 'Savanna, Kenya', text: 'Giraffes under a snowy mountain', ready: true },
 };
 
 /** One or two types; the first one gives the colour. */
