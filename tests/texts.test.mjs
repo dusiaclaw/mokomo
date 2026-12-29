@@ -1,6 +1,6 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems } from '../tools/builder/check.mjs';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems, moveProblems, moveOf, formOf } from '../tools/builder/check.mjs'; import { OWN_MOVES } from '../js/ownmoves.js';
 const src = ['main', 'app', ...readdirSync(new URL('../js/games', import.meta.url)).map(f => 'games/' + f.slice(0, -3))].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
@@ -33,11 +33,17 @@ setLang('pl'); assert.equal(t('Less {0}', 'X'), 'Mniej: X'); setLang('xx'); asse
 // The Moki-Builder: its own texts, the messages of its programs and the names of all colour parts
 {
   const file = f => readFileSync(new URL(`../tools/builder/${f}`, import.meta.url), 'utf8'), want = new Set();
-  for (const f of ['builder.js', 'check.mjs', 'polish.js']) for (const m of file(f).matchAll(/\bsay\(([^`]*?)\)/g)) for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)+)'/g)) want.add(q[1]);
-  for (const f of ['builder.js', 'check.mjs']) for (const m of file(f).matchAll(/\bsay\('((?:[^'\\]|\\.)+)'/g)) want.add(m[1]); // texts with brackets inside
+  for (const f of ['builder.js', 'attacks.js', 'check.mjs', 'polish.js']) for (const m of file(f).matchAll(/\bsay\(([^`]*?)\)/g)) for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)+)'/g)) want.add(q[1]);
+  for (const f of ['builder.js', 'attacks.js', 'check.mjs']) for (const m of file(f).matchAll(/\bsay\('((?:[^'\\]|\\.)+)'/g)) want.add(m[1]); // texts with brackets inside
   for (const m of file('builder.js').matchAll(/(?:problems: |\|\| )\['([^']+)'\]|: '(An old copy[^']+)'/g)) want.add(m[1] || m[2]);
   for (const f of ['build.mjs', 'server.mjs']) for (const m of file(f).matchAll(/(?:problems: \[|blocked: |Error\(|dirty \? |e\.message, )'([A-Z][^'\\]+|js[^']+)/g)) want.add(m[1]);
+  { const form = file('attacks.js'), lists = form.slice(form.indexOf('const DO ='), form.indexOf('export const statusChip')); for (const m of lists.matchAll(/: '([^']+)'/g)) want.add(m[1]); // the choices of the form, and its labels
+    for (const m of form.matchAll(/(?:field|slide)\('\w+', '([^']+)'/g)) want.add(m[1]); for (const l of ['English', 'Polish']) want.add(`Name in ${l}`).add(`What it does, in ${l}`); }
+  for (const m of file('builder.js').matchAll(/idle = forge \? '([^']+)' : '([^']+)'/g)) want.add(m[1]).add(m[2]);
   for (const id of Object.keys(D.MOKI)) for (const p of partsOf(id)) want.add(p.name);
+  // Attacks made in the builder follow its rules and cost what their numbers say
+  for (const [id, m] of Object.entries(OWN_MOVES)) { assert.deepEqual(moveProblems(id, formOf(m)), [], id); assert.deepEqual(moveOf(formOf(m), m), m, id); }
+  for (const w of ['draft', 'moki', '0.1 m', '99 m', '0.1 kg', '9999 kg']) want.delete(w); // not texts
   const none = [...want].filter(k => !Object.hasOwn(BPL, k) && !Object.hasOwn(PL, k)), idle = Object.keys(BPL).filter(k => !want.has(k));
   console.log(want.size, 'builder texts; missing:', none, '; not used:', idle);
   assert.equal(none.length, 0); assert.equal(idle.length, 0); for (const [k, v] of Object.entries(BPL)) assert.equal(holes(k), holes(v), k);

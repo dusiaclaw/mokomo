@@ -292,7 +292,7 @@ function metalSky() {
 }
 
 /** A mouth that changes shape: two lips, with teeth and a tongue behind them. on(x, y) gives a point of the face, half is half its width. Returns a function that takes the mood. */
-function lips(r, parent, on, half, color, { teeth = '#ffffff', gap = 0, tongue = '#ef7f8d', deep = 1 } = {}) {
+function lips(r, parent, on, half, color, { teeth = '#ffffff', gap = 0, tongue = '#ef7f8d', deep = 1, fat = 1 } = {}) {
   const N = 28, M = 6, S = 8, L = N * 2, inside = new THREE.BufferGeometry(), rim = new THREE.BufferGeometry(), a = new Float32Array((N + 1) * (M + 1) * 3), b = new Float32Array(L * S * 3), col = [], ti = [], tr = [], c = new THREE.Color();
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
     const x = i / N * 2 - 1; c.set(j < (gap ? 3 : 2) && Math.abs(x) < 0.86 && Math.abs(x) >= gap ? teeth : j > (gap ? 2 : 3) && Math.abs(x) < 0.55 ? tongue : '#3a0d16'); col.push(c.r, c.g, c.b);
@@ -308,7 +308,7 @@ function lips(r, parent, on, half, color, { teeth = '#ffffff', gap = 0, tongue =
     for (let i = 0; i <= N; i++) { const x = i / N * 2 - 1, u = edge(x, true), l = edge(x, false); for (let j = 0; j <= M; j++) { const p = on(u[0], u[1] + (l[1] - u[1]) * j / M); a[o++] = p[0]; a[o++] = p[1]; a[o++] = p[2] + 0.006; } }
     const path = i => { const k = (i + L) % L; return k <= N ? edge(k / N * 2 - 1, true) : edge(1 - (k - N) / N * 2, false); }; o = 0;
     for (let i = 0; i < L; i++) {
-      const p = path(i), q = path(i + 1), z = path(i - 1), x = Math.abs(p[0] / w), t = 0.025 * (1 - 0.35 * x * x), tx = q[0] - z[0], ty = q[1] - z[1], l = Math.hypot(tx, ty), nx = l > 1e-5 ? -ty / l : i ? 1 : -1, ny = l > 1e-5 ? tx / l : 0, m = on(p[0], p[1]);
+      const p = path(i), q = path(i + 1), z = path(i - 1), x = Math.abs(p[0] / w), t = 0.025 * fat * (1 - 0.35 * x * x), tx = q[0] - z[0], ty = q[1] - z[1], l = Math.hypot(tx, ty), nx = l > 1e-5 ? -ty / l : i ? 1 : -1, ny = l > 1e-5 ? tx / l : 0, m = on(p[0], p[1]);
       for (let j = 0; j < S; j++) { const e = j / S * PI * 2, d = Math.cos(e) * t; b[o++] = m[0] + nx * d; b[o++] = m[1] + ny * d; b[o++] = m[2] + 0.008 + Math.sin(e) * t; }
     }
     for (const g of [inside, rim]) { g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }
@@ -453,7 +453,7 @@ class Rig {
     this.tag(this.add(g, ball, '#ffffff', [r * 0.2, r * 0.32, r * 0.66], [], [0.16, 0.16, 0.12], 1), 'light');
   }
   /** A lifelike eye that looks around and blinks with real eyelids. toe turns the pupil back to the front when the eye itself points sideways. */
-  livelyEye(parent, x, y, z, r, iris, lid, turn = 0, toe = 0, white = '#fdfaf2') {
+  livelyEye(parent, x, y, z, r, iris, lid, turn = 0, toe = 0, white = '#fdfaf2', dot = 0) { // dot: only a pupil of this size, no iris
     const e = this.joint(parent, x, y, z), soft = { flatShading: false, roughness: 0.18 }; e.rotation.y = turn;
     this.tag(this.add(e, new THREE.SphereGeometry(r, 28, 20), white, [], [], [1, 1, 1], 0.16, soft), 'white');
     const g = this.joint(e, 0, 0, 0, this.gaze); g.userData.toe = toe;
@@ -462,9 +462,9 @@ class Rig {
       return tint(s, (px, py, pz) => mix(c0, c1, (Math.acos(Math.min(1, pz / r / k)) - a) / (b - a)));
     };
     const cs = { ...soft, vertexColors: true };
-    this.tag(this.add(g, cap(1.012, 0.22, 0.5, iris[0], iris[1]), '#ffffff', [], [], [1, 1, 1], 0, cs), 'iris');
-    this.tag(this.add(g, cap(1.013, 0.5, 0.57, iris[1], '#1d2433'), '#ffffff', [], [], [1, 1, 1], 0, cs), 'iris');
-    this.tag(this.add(g, cap(1.016, 0, 0.27, '#0b0c10', '#0b0c10'), '#ffffff', [], [], [1, 1, 1], 0, cs), 'pupil');
+    if (!dot) this.tag(this.add(g, cap(1.012, 0.22, 0.5, iris[0], iris[1]), '#ffffff', [], [], [1, 1, 1], 0, cs), 'iris');
+    if (!dot) this.tag(this.add(g, cap(1.013, 0.5, 0.57, iris[1], '#1d2433'), '#ffffff', [], [], [1, 1, 1], 0, cs), 'iris');
+    this.tag(this.add(g, cap(1.016, 0, dot || 0.27, '#0b0c10', '#0b0c10'), '#ffffff', [], [], [1, 1, 1], 0, cs), 'pupil');
     // Two reflections: they stay where the light is while the pupil moves
     for (const [a, b, k] of [[-0.3, 0.36, 0.17], [0.3, -0.26, 0.08]]) this.tag(this.add(e, new THREE.SphereGeometry(r * k, 10, 8), '#ffffff', V(Math.sin(a), Math.sin(b), 1).setLength(r * 1.0).toArray(), [0, a, 0], [1, 1, 0.15], 1, soft), 'light');
     const l = { ...soft, roughness: 0.6 };
@@ -623,7 +623,7 @@ class Rig {
     else if (a === 'faint') { x = 0; y = 0.5; lid = 0.5 - span(p, 0.1, 0.5) * 0.95; }
     if (this.nextBlink < 0) lid = -0.45;
     const k = dt ? 1 - Math.exp(-dt * quick) : 1; l.x += (x - l.x) * k; l.y += (y - l.y) * k;
-    this.gaze.forEach(g => { g.rotation.set(-l.y, l.x + g.userData.toe, 0); });
+    this.gaze.forEach(g => { g.rotation.set(-l.y + (g.userData.rise || 0), l.x + g.userData.toe, 0); });
     const m = dt ? 1 - Math.exp(-dt * 30) : 1; l.lid = (l.lid ?? lid) + (lid - (l.lid ?? lid)) * m;
     this.lids.forEach(d => { d.rotation.x = d.userData.up > 0 ? -l.lid : Math.max(0.42, Math.min(0.85, 0.45 + (l.lid + 0.45) * 0.4)); });
   }
@@ -1519,6 +1519,96 @@ const builders = {
       b.rotation.z = Math.sin(k * 2.1) * 0.03;
     });
     r.weight = 1.1; r.core = 0.9; r.mouth.set(0, 1.0, 0.6);
+  },
+
+  // ---- Two Moki that follow the design sheets made from a child's drawings: pampuch, dzdzownica ----
+  // A steamed bun that thinks it is a cat: wire ears, whiskers, glasses, patches, jam all over its face and a mouth in the middle of the jam.
+  pampuch(r) {
+    const bun = carve(0.16, melt(0.3, egg([0, 0.8, 0], [0.99, 0.76, 0.68]), egg([0, 0.52, 0], [1.03, 0.62, 0.7])), (x, y) => -y);
+    const near = (list, x, y, z, n) => { let m = -1; for (const [a, b, c, q] of list) m = Math.max(m, 1 - Math.hypot(x - a, y - b, z - c) / q); return m * 0.3 + 0.034 * Math.sin(x * 11 + n) * Math.sin(y * 14 + z * 9 + n); };
+    const GREEN = [[-0.36, 1.5, 0.12, 0.33], [-0.6, 1.36, 0.08, 0.36], [-0.12, 1.5, 0.24, 0.17], [-0.24, 1.38, 0.42, 0.14], [-0.8, 1.14, 0.18, 0.3], [-0.68, 1.12, 0.42, 0.16], [-0.95, 0.88, 0.08, 0.28], [-0.92, 0.62, 0.3, 0.27], [-0.78, 0.5, 0.47, 0.2]];
+    const BROWN = [[0.52, 1.5, 0.08, 0.26], [0.74, 1.3, 0.16, 0.3], [0.9, 1.05, 0.14, 0.27], [1.0, 0.76, 0.12, 0.25], [0.98, 0.45, 0.2, 0.28], [0.86, 0.26, 0.36, 0.25], [0.95, 0.12, 0.15, 0.25]];
+    const jam = (x, y, z) => { // spilled over the lower face, with three drips
+      if (z < 0.1) return -1; const top = 0.62 + 0.035 * Math.sin(x * 16 + 1), c = Math.cos((x + 0.72) * 12.6), drip = 0.23 - 0.13 * Math.sign(c) * Math.abs(c) ** 0.7, low = x < 0.2 ? drip : 0.13 + 0.02 * Math.sin(x * 22);
+      return Math.min(top - y, y - low, x + 0.93, 0.74 + 0.025 * Math.sin(y * 20) - x);
+    };
+    const which = (x, y, z) => { const j = jam(x, y, z); if (j > 0) return [3, j]; const g = near(GREEN, x, y, z, 0), b = near(BROWN, x, y, z, 2); return g > 0 && g >= b ? [1, g] : b > 0 ? [2, b] : [0, 0]; };
+    const thick = (x, y, z) => { const d = bun(x, y, z); return Math.abs(d) > 0.12 ? d : d - 0.03 * ease(Math.min(1, which(x, y, z)[1] / 0.085)); }; thick.min = bun.min; thick.max = bun.max; // the patches lie on the bun like icing
+    const TONES = [['#c3d32c', '#dbe658', '#93a21c'], ['#7f8637', '#a0a75a', '#575d22'], ['#aa5029', '#c8754a', '#743717'], ['#a31f30', '#c9404e', '#6c1220']];
+    const coat = { ...COAT, roughness: 0.42 }, put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, coat), solid = { flatShading: false, roughness: 0.4 };
+    const b = r.joint(r.body, 0, 0, 0); put(b, once('pampuch-body', () => sculpt(thick, 0.031, (x, y, z, up) => { const [c, l, d] = TONES[which(x, y, z)[0]]; return up > 0 ? mix(c, l, up * 0.7) : mix(c, d, -up * 0.8); })));
+    const on = (x, y, out = 0) => { const p = skin(thick, [x, y, 0], [0, 0, 1]); return [x, y, p[2] + out]; };
+
+    // Glasses, or just eyes joined by a line. The tiny pupils never agree on where to look
+    const wire = '#4c4238';
+    [[-0.33, 0.95, 0.02, 0.06], [0.31, 0.96, 0.34, -0.36]].forEach(([x, y, toe, rise], i) => {
+      const p = on(x, y), e = r.livelyEye(b, x, y, p[2] - 0.05, 0.205, ['#ffffff', '#ffffff'], '#c6d533', x * 0.5, toe - x * 0.5, '#ffffff', 0.2); r.gaze[i].userData.rise = rise; e.rotation.x = -0.2;
+      r.add(e, new THREE.TorusGeometry(0.212, 0.02, 10, 40), wire, [0, 0, 0.075], [], [1, 1, 1], 0, solid);
+    });
+    r.add(b, once('pampuch-bridge', () => tube([[-0.125, 0.965, 0.735], [-0.01, 0.99, 0.765], [0.105, 0.97, 0.735]], () => 0.019, 12, 8)), wire, [], [], [1, 1, 1], 0, solid);
+
+    // The mouth: an oval in the jam, lime inside, with a zigzag of teeth that chatters
+    const [mx, my] = [0.4, 0.37], mid = on(mx, my, 0.004), mouth = r.joint(b, ...mid), oval = (a, k) => [Math.cos(a) * 0.215 * k, Math.sin(a) * 0.165 * k];
+    const lay = (x, y) => { const p = on(mx + x, my + y, 0.004); return [x, y, p[2] - mid[2]]; };
+    r.add(mouth, once('pampuch-inside', () => { const pos = [...lay(0, 0)], col = [], tri = [], c = new THREE.Color(); c.set('#86bd34'); col.push(c.r, c.g, c.b); for (let k = 1; k <= 4; k++) for (let i = 0; i < 28; i++) { const o = oval(i / 28 * PI * 2, k / 4); pos.push(...lay(...o)); c.copy(mix('#9ccf3f', '#5d8c22', span(o[1], -0.02, 0.16))); col.push(c.r, c.g, c.b); const n = (i + 1) % 28, q = 1 + (k - 1) * 28, w = q - 28; if (k === 1) tri.push(0, q + i, q + n); else tri.push(w + i, q + i, q + n, w + i, q + n, w + n); } const g = new THREE.BufferGeometry(); g.setIndex(tri); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; }), '#ffffff', [], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.5 });
+    r.add(mouth, once('pampuch-rim', () => { const c = new THREE.CatmullRomCurve3(Array.from({ length: 20 }, (_, i) => V(...lay(...oval(i / 20 * PI * 2, 1.04)))), true); return new THREE.TubeGeometry(c, 48, 0.026, 8, true); }), '#8c1828', [], [], [1, 1, 1], 0, solid);
+    const teeth = r.joint(mouth, 0, 0, 0.012); r.add(teeth, once('pampuch-teeth', () => { const g = []; for (let i = 0; i < 5; i++) { const x = -0.142 + i * 0.066, base = -0.165 * Math.sqrt(1 - (x / 0.215) ** 2) + 0.02, h = [0.14, 0.19, 0.15, 0.19, 0.13][i], t = new THREE.ConeGeometry(0.043, h, 14).scale(1, 1, 0.35).translate(0, h / 2, 0), p = lay(x, base), q = lay(x, base + h); g.push(t.rotateZ(-0.12).rotateX(Math.atan2(q[2] - p[2], h)).translate(x, base, p[2])); } return mergeGeometries(g); }), '#fbfaf0', [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.25 });
+    r.add(b, once('pampuch-smile', () => tube([[-0.24, 0.475], [-0.17, 0.415], [-0.08, 0.4], [0.0, 0.425], [0.045, 0.485]].map(([x, y]) => on(x, y, 0.004)), u => 0.036 * blunt(u, 0.6) * blunt(1 - u, 0.6), 24, 10)), '#37427e', [], [], [1, 1, 1], 0, solid);
+
+    // Ears of bent wire, a stalk, whiskers
+    const loop = once('pampuch-ear', () => tube([[-0.17, -0.2, 0], [-0.175, 0.02, 0], [-0.14, 0.27, 0], [-0.08, 0.33, 0], [-0.01, 0.27, 0], [0.12, 0.09, 0], [0.23, -0.08, 0]], () => 0.036, 40, 10));
+    const ears = [-1, 1].map(s => { const j = r.joint(b, s * 0.64, 1.34, 0), m = r.joint(j, 0, 0, 0); m.scale.x = -s; r.add(m, loop, '#2f7fc6', [], [], [1, 1, 1], 0, solid); return j; });
+    r.add(b, once('pampuch-stalk', () => tube([[0, 0, 0], [-0.015, 0.1, 0], [-0.06, 0.24, 0.01]], u => (0.062 - 0.012 * u) * blunt(u, 0.93), 14, 12)), '#7f8637', [-0.33, 1.47, 0.08], [], [1, 1, 1], 0, solid);
+    const whiskers = [-1, 1].map(s => { const p = skin(thick, [0, 0.8, 0.24], [s, 0, 0]), j = r.joint(b, p[0] - s * 0.03, 0.8, 0.24), m = r.joint(j, 0, 0, 0); m.scale.x = s; r.add(m, once('pampuch-whiskers', () => mergeGeometries([[0.1, 0.17, 0.13], [0, 0.03, -0.02], [-0.1, -0.09, -0.19]].map(([y, a, e]) => tube([[-0.02, y, 0], [0.18, a, 0.02], [0.37, e, 0.03]], u => 0.014 * (1 - 0.55 * u), 12, 6)))), '#2c2a2a', [], [], [1, 1, 1], 0, solid); return j; });
+    r.ticks.push((k, lift) => { // soft as a bun: it squashes when it hops
+      const f = r.face, open = f ? f.open : 0, j = r.act?.name === 'hit' ? Math.sin(r.act.t * 30) * 0.13 * (1 - r.act.t / r.act.dur) : 0, q = Math.sin(k * 2.6) * 0.018 + j + lift * Math.sin(k * 12) * 0.05;
+      b.scale.set(1 + q, 1 - q * 1.3, 1 + q); b.rotation.z = Math.sin(k * 1.4) * 0.02;
+      mouth.scale.set(1, 0.86 + open * 0.3, 1); teeth.position.y = Math.max(0, Math.sin(k * 9)) * 0.022 * (0.4 + open);
+      ears.forEach((e, i) => { e.rotation.z = Math.sin(k * 2.1 + i * 1.9) * 0.06 + (i ? -1 : 1) * lift * 0.22; e.rotation.x = Math.max(0, Math.sin(k * 0.8 + i * 2.5) - 0.85) * Math.sin(k * 26) * 0.9; });
+      whiskers.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (Math.sin(k * 3.1) * 0.07 + lift * 0.25); });
+    });
+    r.lips.push(() => {}); r.weight = 1.2; r.core = 0.8; r.mouth.set(0.4, 0.4, 0.75);
+  },
+
+  // An earthworm with eleven legs, cat's ears and lipstick. One skin with four bones, so that it can wriggle.
+  dzdzownica(r) {
+    const CY = 0.87, box = wedge([0, CY, 0], [0.46, 0.45], [1.2, 1.2], 0.47, 0.24), rings = [-0.76, -0.34, 0.08];
+    const tri = v => Math.abs((((v % 1) + 1) % 1) * 2 - 1), around = (x, y) => (Math.abs(x) * 1.06 > Math.abs(y - CY) ? y : x + 0.1), jag = (x, y) => 0.47 + (tri(around(x, y) * 4.6) - 0.5) * 0.15;
+    const worm = (x, y, z) => { let d = box(x, y, z); for (const q of rings) d += 0.02 * Math.exp(-(((z - q) * 34) ** 2)); return d; }; worm.min = box.min; worm.max = box.max;
+    const collar = (x, y, z) => y < 0.46 + tri((Math.abs(x) > 0.4 && z < 1.1 ? z : x) * 4.4 + 0.5) * 0.15;
+    const tone = (x, y, z, up) => {
+      const [c, l, d] = z > jag(x, y) ? collar(x, y, z) ? ['#dc7490', '#e68aa2', '#bd5876'] : ['#f3a0b2', '#f9bcc8', '#d97d93'] : ['#9a3430', '#b5504a', '#6d2321'];
+      const m = up > 0 ? mix(c, l, up * 0.75) : mix(c, d, -up * 0.8); for (const q of rings) m.multiplyScalar(1 - 0.35 * Math.exp(-(((z - q) * 30) ** 2))); return m;
+    };
+    const AT = [-0.85, -0.25, 0.35, 0.85], geo = once('dzdzownica-body', () => sculpt(worm, 0.03, tone, (x, y, z) => AT.map((q, i) => Math.max(0, 1 - Math.abs((i === 0 && z < q) || (i === 3 && z > q) ? 0 : z - q) / (i === 3 || (i === 2 && z > q) ? 0.5 : 0.6)) + 1e-4)));
+    const b = r.joint(r.body, 0, 0, 0), bones = AT.map(z => { const j = new THREE.Bone(); j.position.set(0, 0, z); b.add(j); return j; });
+    const mesh = new THREE.SkinnedMesh(geo, r.mat('#ffffff', 0, COAT)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.color = '#ffffff'; b.add(mesh); b.updateWorldMatrix(true, true); mesh.bind(new THREE.Skeleton(bones));
+    const head = r.joint(bones[3], 0, 0, -AT[3]), on = (x, y, out = 0) => { const p = skin(worm, [x, y, 1], [0, 0, 1]); return [x, y, p[2] + out]; }, solid = { flatShading: false, roughness: 0.4 }, ink = '#221c1d';
+
+    // Black eyes with a light ring, slanted eyebrows, one line for a nose, and the lips
+    for (const s of [-1, 1]) {
+      const p = on(s * 0.225, 1.0); r.livelyEye(head, p[0], p[1], p[2] - 0.055, 0.112, ['#8d7c7e', '#2a2223'], '#ee94a8', s * 0.1, -s * 0.06, '#1d1819');
+      const w = r.joint(head, ...on(s * 0.235, 1.185, 0.004), r.brows); w.userData = { tilt: s < 0 ? -0.24 : 0.3, y: 1.185 }; r.add(w, once('dzdzownica-brow', () => tube([[-0.09, -0.006, 0], [0, 0.01, 0.006], [0.09, -0.002, 0]], u => 0.017 * blunt(u, 0.6) * blunt(1 - u, 0.7), 14, 8)), ink, [], [], [1, 1, 1], 0, solid);
+    }
+    r.add(head, once('dzdzownica-nose', () => tube([on(0, 1.1), on(-0.004, 0.97), on(0.006, 0.845)], u => 0.013 * blunt(u, 0.8) * blunt(1 - u, 0.8), 16, 8)), ink, [], [], [1, 1, 1], 0, solid);
+    const smile = lips(r, head, (x, y) => on(x, 0.7 + y), 0.235, '#a65a80', { teeth: '#ffffff', tongue: '#d06a86', deep: 1.15, fat: 1.75 }); r.lips.push(f => smile({ ...f, corner: f.corner < 0 && r.act ? f.corner * 0.6 : 1.35 }));
+    const dot = r.joint(head, ...on(0, 0.69, 0.042)); r.add(dot, new THREE.SphereGeometry(0.026, 14, 10), ink, [], [], [1.3, 0.8, 0.5], 0, solid); r.lips.push(f => { dot.position.y = 0.678 + f.open * 0.052 * 1.15; });
+
+    // Ears, tuft and eleven little boards to walk on
+    const ear = once('dzdzownica-ear', () => sculpt(melt(0.05, stick([0, -0.08, 0], 0.165, [0, 0.03, 0], 0.13), stick([0, 0.03, 0], 0.13, [0.03, 0.26, 0], 0.028)), 0.026, (x, y, z, up) => z > 0.05 && Math.abs(x - y * 0.1) < 0.105 - y * 0.36 && y > -0.05 ? '#d9748f' : mix('#f3a0b2', '#f9bcc8', up * 0.7)).scale(1, 1, 0.6));
+    const ears = [-1, 1].map(s => { const j = r.joint(head, s * 0.29, 1.33, 0.88), m = r.joint(j, 0, 0, 0); m.scale.x = s; painted3(r, m, ear); return j; });
+    const tuft = r.joint(bones[0], 0, 1.3, -1.12 - AT[0], r.tail); r.add(tuft, once('dzdzownica-tuft', () => mergeGeometries([[-0.09, 0.16, -0.05], [-0.04, 0.23, -0.1], [0.03, 0.24, -0.03], [0.09, 0.17, -0.09], [0, 0.17, -0.17]].map(([x, y, z]) => tube([[x * 0.2, -0.03, 0], [x * 0.55, y * 0.55, z * 0.35], [x * 1.25, y, z]], u => 0.034 * (1 - u * 0.92), 12, 8)))), '#262324', [], [], [1, 1, 1], 0, solid);
+    const plank = once('dzdzownica-leg', () => tint(brick(1, 0.5, 1, 0.07).translate(0, -0.2, 0), (x, y, z, up) => mix('#c99722', '#efc248', span(y, -0.42, 0) * 0.7 + Math.sin(x * 9 + z * 7) * 0.12)));
+    [[1, 0.98, 0.17], [-1, 0.86, 0.13], [1, 0.62, 0.13], [-1, 0.47, 0.17], [1, 0.25, 0.18], [-1, 0.05, 0.12], [1, -0.12, 0.12], [-1, -0.32, 0.17], [1, -0.52, 0.17], [-1, -0.72, 0.14], [1, -0.93, 0.18]].forEach(([s, z, w]) => {
+      const i = AT.reduce((p, q, k) => (Math.abs(q - z) < Math.abs(AT[p] - z) ? k : p), 0), j = r.joint(bones[i], s * 0.27, 0.45, z - AT[i]); r.legs.push(j); r.add(j, plank, '#ffffff', [], [], [0.15, 1, w], 0, { flatShading: false, vertexColors: true, roughness: 0.6 });
+    });
+    r.ticks.push((k, lift) => { // a wave runs from the head to the tail
+      bones.forEach((o, i) => { const v = k * 2.4 + i * 1.05; o.position.x = Math.sin(v) * 0.035 * (1 + lift * 1.6); o.rotation.y = Math.cos(v) * 0.045 * (1 + lift * 1.6); });
+      if (r.act?.name !== 'faint') bones[3].rotation.x = -lift * 0.05;
+      r.legs.forEach((l, i) => { l.rotation.x += Math.max(0, Math.sin(k * 2.4 - i * 0.57)) * 0.1; });
+      ears.forEach((e, i) => { e.rotation.z = Math.sin(k * 1.9 + i * 2.2) * 0.05; e.rotation.x = Math.max(0, Math.sin(k * 0.9 + i * 2.4) - 0.82) * Math.sin(k * 27) * 0.8; });
+    });
+    r.weight = 1.1; r.core = 0.85; r.mouth.set(0, 0.7, 1.3);
   },
 };
 

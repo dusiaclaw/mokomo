@@ -504,5 +504,54 @@ export const MOKI = {
         {"id":"stonestance","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "pampuch": {
+    "name": "Pampuch",
+    "by": ["c3"],
+    "el": "psychic",
+    "title": "The Bun That Reads Minds",
+    "height": "1.1 m",
+    "weight": "46 kg",
+    "look": "A big lime green steamed bun with blue wire ears, whiskers and glasses. It has green and brown patches, and red jam all over its face.",
+    "text": "It knows what you are thinking, above all when you are thinking of jam. One eye watches you, the other one watches the clock.",
+    "fact": "When it is Pampuch Time, everyone around it moves in slow motion. Nobody knows why.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/pampuch.webp",
+    "gift": {"def":8},
+    "extra": "polskiesmaki",
+    "glb": null,
+    "build": {
+      "skills": {"hp":28,"atk":24,"def":20,"spd":10,"luk":18},
+      "moves": [
+        {"id":"pampuchtime","p":0,"a":0,"u":0},
+        {"id":"mindpush","p":0,"a":0,"u":0},
+        {"id":"polskiesmaki","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "dzdzownica": {
+    "name": "Dżdżownica",
+    "by": ["c3"],
+    "el": "fairy",
+    "title": "The Worm With Eleven Legs",
+    "height": "1.0 m",
+    "weight": "29 kg",
+    "look": "A long red earthworm with a pink cat face, black eyes and lipstick. It walks on eleven yellow legs and has a black tuft on its tail.",
+    "text": "It loves rain, because rain makes mud, and mud makes everybody else slip. It never slips itself: it has legs to spare.",
+    "fact": "Putting on eleven boots takes it all morning.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/dzdzownica.webp",
+    "gift": {"luk":8},
+    "extra": "tailsweep",
+    "glb": null,
+    "build": {
+      "skills": {"hp":26,"atk":24,"def":18,"spd":18,"luk":14},
+      "moves": [
+        {"id":"slipperymud","p":0,"a":0,"u":0},
+        {"id":"glitterflick","p":0,"a":0,"u":0},
+        {"id":"magicdust","p":0,"a":0,"u":0},
+        {"id":"wandwhack","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

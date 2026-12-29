@@ -27,8 +27,8 @@ for (const id of ids) {
 
 for (const id of ids) assert.ok(MOKI[id].by.length && MOKI[id].by.every(b => BOXES.includes(b)), id + ' is in a known box');
 
-// Stronger moves miss more and have fewer uses.
-const hits = Object.values(MOVES).filter(m => m.kind === 'hit' && !m.effect && !m.first).sort((a, b) => a.power - b.power);
+// Stronger moves miss more and have fewer uses. (Attacks from the Moki-Builder are free: their price follows from their numbers.)
+const hits = Object.values(MOVES).filter(m => m.kind === 'hit' && !m.effect && !m.first && !m.status).sort((a, b) => a.power - b.power);
 for (let i = 1; i < hits.length; i++) if (hits[i].power > hits[i - 1].power) {
   assert.ok(hits[i].acc < hits[i - 1].acc && hits[i].uses <= hits[i - 1].uses, hits[i].name);
 }

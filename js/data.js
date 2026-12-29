@@ -1,13 +1,14 @@
 // Game content: skills, moves, arenas. The Moki themselves are in moki.js, the types in types.js.
 
 import { MOKI } from './moki.js';
+import { OWN_MOVES } from './ownmoves.js';
 import { CHANGES } from './changelog.js';
 import { ELEMENTS, TYPES } from './types.js';
 export { MOKI, ELEMENTS, TYPES };
 
 export const VERSION = 'v' + CHANGES[0][0]; // a new version starts with a new line in changelog.js
-// Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki are noticed by themselves.
-export const NET_VERSION = '9.' + [...JSON.stringify(MOKI)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+// Mismatched devices are told to reload. Raise the number when rules or messages change; changed Moki and own attacks are noticed by themselves.
+export const NET_VERSION = '9.' + [...JSON.stringify([MOKI, OWN_MOVES])].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 export const SKILL_POINTS = 100;
 export const ATTACK_POINTS = 100;
@@ -102,6 +103,7 @@ export const MOVES = {
   dizzywaves: { name: 'Dizzy Waves', el: 'psychic', kind: 'hit', cost: 20, power: 21, acc: 92, uses: 7, fx: 'spray', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
   mindpush: { name: 'Mind Push', el: 'psychic', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'bolt', text: 'A hard push without any hands.' },
   dreamcrash: { name: 'Dream Crash', el: 'psychic', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'A heavy dream lands on the target.' },
+  pampuchtime: { name: 'Pampuch Time', el: 'psychic', kind: 'hit', cost: 40, power: 44, acc: 72, uses: 3, fx: 'sky', look: 'pampuch', effect: 'slow', text: 'A giant bun with a clock lands on the target and halves its speed for 3 turns.' },
   // Bug
   tinynibble: { name: 'Tiny Nibble', el: 'bug', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'Many small teeth, one small bite.' },
   mosquitokiss: { name: 'Mosquito Kiss', el: 'bug', kind: 'hit', cost: 25, power: 22, acc: 92, uses: 5, fx: 'melee', effect: 'drain', text: 'Heals the user for half the damage.' },
@@ -133,6 +135,7 @@ export const MOVES = {
   magicdust: { name: 'Magic Dust', el: 'fairy', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
   wandwhack: { name: 'Wand Whack', el: 'fairy', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'The spell failed, the wand did not.' },
   fallingstar: { name: 'Falling Star', el: 'fairy', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'Make a wish, quickly!' },
+  slipperymud: { name: 'Slippery Mud', el: 'fairy', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'spray', look: 'mud', effect: 'weak', text: 'The target slips and hits 25% softer for 3 turns.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },
@@ -141,6 +144,7 @@ export const MOVES = {
   warcry:      { name: 'War Cry',       el: 'wild',  kind: 'self', cost: 15, acc: 100, uses: 3, fx: 'aura', effect: 'power', text: 'Hits 35% harder for 3 turns.' },
   recklessdive:{ name: 'Reckless Dive', el: 'wild',  kind: 'hit',  cost: 35, power: 50, acc: 76, uses: 3,  fx: 'melee', effect: 'recoil', text: 'Huge hit, but a quarter of it hurts the user.' },
 };
+Object.assign(MOVES, OWN_MOVES); // made in the Moki-Builder; only these have a status
 
 // Used automatically when every move has run out.
 export const SCUFFLE = { name: 'Scuffle', el: 'wild', kind: 'hit', cost: 0, power: 12, acc: 95, uses: 0, fx: 'melee', effect: 'recoil', text: 'Out of moves: a clumsy tackle.' };

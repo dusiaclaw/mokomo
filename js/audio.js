@@ -139,7 +139,7 @@ export const musicName = () => song?.id ?? null;
 
 // ---------- sound effects ----------
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'] };
+const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'], pampuch: [160, 'sine'], dzdzownica: [620, 'sine'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),

@@ -208,7 +208,7 @@ export class Stage {
     a.play('cast'); await this.wait(0.42); if (!this.scene) return;
     const from = a.mouthWorld(); from.z += dir * 0.2;
     this.setShot('side'); sfx.shoot(ev.el);
-    if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); return this.wait(0.5); }
+    if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); if (ev.el === 'mud') setTimeout(() => { if (this.scene) this.fx.puddle(SPOT[you]); }, 330); return this.wait(0.5); }
     return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
   }
 

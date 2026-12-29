@@ -1,5 +1,6 @@
 // Rules for a Mok edited in the Moki-Builder. Used by the page (live hints) and by the script (final word).
-import { TYPES, MOVES, ATTACK_POINTS, MAX_MOVES, UPGRADE_MAX } from '../../js/data.js';
+import { TYPES, MOVES, MOKI, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '../../js/data.js';
+import { OWN_MOVES } from '../../js/ownmoves.js'; import { PL } from '../../js/i18n.js';
 import { moveCost, canUpgrade } from '../../js/rules.js';
 import { PARTS } from '../../js/parts.js';
 
@@ -9,14 +10,20 @@ export const MIN_POINTS = 90; // suggested attacks should use most of the 100 po
 export const canLearn = (el, el2, extra) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra);
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
 
-/** edit = { name, el, el2 (null for none), extra, moves, paint (chosen colours, { part: '#rrggbb' }), size (1 = as built) }. say translates the texts (English without it). Returns a list of problems in plain words; empty means fine. */
-export function problems(id, edit, all, say = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i])) {
-  const out = [], { name, el, el2 = null, extra, moves, paint = {}, size = 1 } = edit || {};
+const plain = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i]);
+/** edit = { name, height ('1.2 m'), weight ('38 kg'), skills, el, el2 (null for none), extra, moves, paint (chosen colours, { part: '#rrggbb' }), size (1 = as built) }. say translates the texts (English without it). Returns a list of problems in plain words; empty means fine. */
+export function problems(id, edit, all, say = plain) {
+  const out = [], { name, el, el2 = null, extra, moves, paint = {}, size = 1, height, weight, skills } = edit || {};
   if (!Object.hasOwn(all, id)) return [say('This Mok does not exist.')];
   if (typeof name !== 'string' || !/^\p{Lu}\p{Ll}{2,11}$/u.test(name)) out.push(say('The name needs 3 to 12 letters, starting with a capital: no spaces, digits or signs.'));
   else if (Object.entries(all).some(([k, m]) => k !== id && m.name.toLowerCase() === name.toLowerCase())) out.push(say('Another Mok is already called {0}.', name));
   if (!paint || typeof paint !== 'object' || Object.entries(paint).some(([k, v]) => !Object.hasOwn(PARTS[id] || {}, k) || typeof v !== 'string' || !/^#[0-9a-f]{6}$/.test(v))) out.push(say('One of the colours does not fit this Mok.'));
   if (typeof size !== 'number' || !(size >= SIZE.min && size <= SIZE.max) || Math.round(size * 100) / 100 !== size) out.push(say('The size must be between {0}% and {1}%.', Math.round(SIZE.min * 100), Math.round(SIZE.max * 100)));
+  if (!/^\d{1,2}(\.\d)? m$/.test(height) || !(parseFloat(height) > 0)) out.push(say('The height must be between {0} and {1}.', '0.1 m', '99 m'));
+  if (!/^\d{1,4}(\.\d)? kg$/.test(weight) || !(parseFloat(weight) > 0)) out.push(say('The weight must be between {0} and {1}.', '0.1 kg', '9999 kg'));
+  const points = SKILLS.map(k => skills?.[k.id]), used = points.reduce((s, v) => s + v, 0);
+  if (points.some(v => !Number.isInteger(v) || v < 0 || v > SKILL_MAX)) out.push(say('One of the skills is not allowed.'));
+  else if (used !== SKILL_POINTS) out.push(say('The skills use {0} points. They must use exactly {1}.', used, SKILL_POINTS));
   if (!TYPES.includes(el)) return [...out, say('Choose a type.')];
   if (el2 !== null && (!TYPES.includes(el2) || el2 === el)) return [...out, say('The second type must be a different type, or none.')];
   if (!canBorrow(el, el2).includes(extra)) out.push(say('The borrowed attack must come from another type.'));
@@ -35,6 +42,57 @@ export function problems(id, edit, all, say = (text, ...fill) => text.replace(/\
   }
   return out;
 }
+
+// ---------- Attacks made in the builder ----------
+export const LIMITS = { power: [10, 70], acc: [50, 100], uses: [1, 12], heal: [10, 40] };
+export const DOES = ['hit', 'heal', 'power', 'guard', 'tiny', 'hide'];           // what an attack is for
+export const EXTRAS = ['', 'slow', 'weak', 'burn', 'drain', 'recoil'];             // what a hit does besides damage
+export const LOOKS = ['bolt', 'spray', 'melee', 'sky'];                          // the standard animations of a hit
+/** The price in attack points. It follows from the numbers and fits the attacks that were already in the game to within a few points. */
+export function priceOf({ does, power, acc, uses, heal, effect, first }) {
+  if (does !== 'hit') { const [cost, usual] = { heal: [heal, 2], power: [15, 3], guard: [14, 4], tiny: [20, 2], hide: [22, 3] }[does]; return Math.max(8, Math.round(does === 'heal' ? cost * (0.4 + uses * 0.3) : cost + (uses - usual) * 3)); }
+  const worth = power * acc / 100, usual = Math.max(2, Math.min(12, 12 - (worth - 16.7) * 0.5));
+  return Math.max(8, Math.round(10 + (worth - 16.7) * 1.6 + (uses - usual) * 0.5 + ({ slow: 6, weak: 13, burn: 17, drain: 12, recoil: -9 }[effect] || 0) + (first ? 7 : 0)));
+}
+/** What the form holds for an attack, or for a new one. */
+export const formOf = m => m ? { name: m.name, namePl: m.pl.name, text: m.text, textPl: m.pl.text, el: m.el, does: m.kind === 'hit' ? 'hit' : m.heal ? 'heal' : m.effect, effect: m.kind === 'hit' ? m.effect || '' : '', first: !!m.first, power: m.power || 25, acc: m.acc, uses: m.uses, heal: m.heal || 22, fx: m.kind === 'hit' ? m.fx : 'bolt', idea: m.idea, status: m.status }
+  : { name: '', namePl: '', text: '', textPl: '', el: 'plain', does: 'hit', effect: '', first: false, power: 25, acc: 90, uses: 7, heal: 22, fx: 'bolt', idea: '', status: 'draft' };
+/** The form as an attack for the game. A language that was left empty gets the text of the other one. old: the attack before the change. */
+export function moveOf(f, old, today) {
+  const hit = f.does === 'hit', tidy = v => String(v ?? '').trim().replace(/\s+/g, ' '), en = tidy(f.name), pl = tidy(f.namePl), a = tidy(f.text), b = tidy(f.textPl), first = hit ? !!f.first : f.does === 'guard' || f.does === 'hide', effect = hit ? f.effect : f.does === 'heal' ? '' : f.does;
+  return { name: en || pl, el: f.el, kind: hit ? 'hit' : 'self', cost: priceOf(f), ...(hit && { power: f.power }), ...(f.does === 'heal' && { heal: f.heal }), acc: hit ? f.acc : 100, uses: f.uses, fx: hit ? f.fx : 'aura', ...(old?.look && { look: old.look }), ...(effect && { effect }), ...(first && { first }), text: a || b, pl: { name: pl || en, text: b || a }, idea: tidy(f.idea), status: f.status, made: old?.made || today };
+}
+const users = id => Object.keys(MOKI).filter(k => MOKI[k].extra === id || MOKI[k].build.moves.some(m => m.id === id));
+/** f = the form, id = the attack it changes, or null for a new one. Returns a list of problems; empty means fine. */
+export function moveProblems(id, f, say = plain) {
+  const out = [], fits = (v, [lo, hi]) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (id !== null && !Object.hasOwn(OWN_MOVES, id)) return [say('Only attacks made in the builder can be changed here.')];
+  if (!f || typeof f !== 'object' || !DOES.includes(f.does) || !EXTRAS.includes(f.effect) || !LOOKS.includes(f.fx) || !['draft', 'final'].includes(f.status) || ![...TYPES, 'wild'].includes(f.el)) return [say('One of the choices is not allowed.')];
+  for (const [k, range] of Object.entries(LIMITS)) if (!fits(f[k], range)) return [say('One of the numbers is not allowed.')];
+  const m = moveOf(f), old = id && OWN_MOVES[id];
+  if (!m.name) return [say('Give the attack a name.')];
+  for (const n of new Set([m.name, m.pl.name])) if (!/^\p{L}[\p{L}\p{N} !?.’'-]{2,21}$/u.test(n)) { out.push(say('The name needs 3 to 22 letters. Spaces, digits and ! ? . - are fine.')); break; }
+  const taken = Object.entries(MOVES).some(([k, x]) => k !== id && [x.name, PL[x.name]].some(n => n && [m.name, m.pl.name].some(q => q.toLowerCase() === n.toLowerCase()))) || (Object.hasOwn(PL, m.name) && m.name !== old?.name);
+  if (taken) out.push(say('Another attack is already called that.'));
+  if (!m.text) out.push(say('Describe in one sentence what the attack does.'));
+  if ([m.text, m.pl.text].some(x => x.length > 110)) out.push(say('The description is too long: at most {0} letters.', 110));
+  if (Object.hasOwn(PL, m.text) && m.text !== old?.text) out.push(say('Another text in the game says exactly that. Change the description a little.'));
+  if (m.idea.length > 400) out.push(say('The idea is too long: at most {0} letters.', 400));
+  if ([m.text, m.pl.text, m.idea].some(x => /[<>{}&"`\\]/.test(x))) out.push(say('Please leave out the signs < > { } & " and similar ones.'));
+  if (m.cost > 60) out.push(say('This attack is too strong: it would cost {0} points. The limit is {1}.', m.cost, 60));
+  const stuck = id ? users(id).filter(k => { // Moki that could no longer keep it
+    const c = MOKI[k], mine = c.build.moves, sum = mine.reduce((s, x) => s + (x.id === id ? m.cost : MOVES[x.id].cost) + UPGRADE_COST * (x.p + x.a + x.u), 0), own = mine.find(x => x.id === id);
+    return ![c.el, c.el2, 'wild'].includes(m.el) && c.extra !== id || c.extra === id && [c.el, c.el2, 'wild'].includes(m.el) || own && (sum > ATTACK_POINTS || sum < MIN_POINTS || (own.p && m.kind !== 'hit' && !m.heal) || (own.a && (m.kind !== 'hit' || m.acc >= 100)));
+  }) : [];
+  if (stuck.length) out.push(say('{0} would no longer be allowed to use this attack. Take it off there first.', stuck.map(k => MOKI[k].name).join(', ')));
+  return out;
+}
+export function dropProblems(id, say = plain) {
+  if (!Object.hasOwn(OWN_MOVES, id)) return [say('Only attacks made in the builder can be changed here.')];
+  const who = users(id); return who.length ? [say('{0} still uses this attack. Take it off there first.', who.map(k => MOKI[k].name).join(', '))] : [];
+}
+/** The text of js/ownmoves.js; its first lines stay as they are. */
+export const movesFile = (before, all) => before.slice(0, before.indexOf('export const')) + `export const OWN_MOVES = {\n${Object.entries(all).map(([id, m]) => `  ${JSON.stringify(id)}: ${JSON.stringify(m)},\n`).join('')}};\n`;
 
 /** The text of js/moki.js. */
 export function mokiFile(all) {

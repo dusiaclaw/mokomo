@@ -1,4 +1,5 @@
 // Languages. The English text itself is the key; {0}, {1} are filled in. tests/texts.test.mjs checks that nothing is missing.
+import { OWN_MOVES } from './ownmoves.js';
 export const LANGS = { en: 'English', pl: 'Polski' };
 let lang = 'en';
 export const getLang = () => lang;
@@ -335,6 +336,15 @@ export const PL = {
   'The Crunchy Pieróg': 'Chrupiący Pieróg', 'A golden pieróg with a big smile, yellow teeth and seventeen crunchy tips around its edge.': 'Złocisty pieróg z wielkim uśmiechem, żółtymi zębami i siedemnastoma chrupiącymi końcówkami dookoła.',
   'It used to be a Komet, until somebody forgot it in the oven. It never tells anyone what its filling is.': 'Kiedyś był Kometem, aż ktoś zapomniał go w piekarniku. Nikomu nie zdradza, jakie ma nadzienie.',
   'Its tips grow back in three seconds. The middle one is always the crunchiest.': 'Końcówki odrastają mu w trzy sekundy. Środkowa jest zawsze najbardziej chrupiąca.',
+  // Pampuch and Dżdżownica
+  'Pampuch Time': 'Pampuch Time', 'A giant bun with a clock lands on the target and halves its speed for 3 turns.': 'Olbrzymi pampuch z zegarem spada na cel i na 3 tury zmniejsza jego szybkość o połowę.',
+  'Slippery Mud': 'Śliskie Błoto', 'The target slips and hits 25% softer for 3 turns.': 'Cel ślizga się i przez 3 tury bije o 25% słabiej.',
+  'The Bun That Reads Minds': 'Bułka, Która Czyta w Myślach', 'A big lime green steamed bun with blue wire ears, whiskers and glasses. It has green and brown patches, and red jam all over its face.': 'Wielki limonkowy pampuch z niebieskimi uszami z drutu, wąsami i okularami. Ma zielone i brązowe łaty, a całą buzię umazaną czerwonym dżemem.',
+  'It knows what you are thinking, above all when you are thinking of jam. One eye watches you, the other one watches the clock.': 'Wie, o czym myślisz, zwłaszcza kiedy myślisz o dżemie. Jednym okiem patrzy na ciebie, a drugim na zegar.',
+  'When it is Pampuch Time, everyone around it moves in slow motion. Nobody knows why.': 'Kiedy wybija Pampuch Time, wszyscy dookoła ruszają się w zwolnionym tempie. Nikt nie wie dlaczego.',
+  'The Worm With Eleven Legs': 'Robak o Jedenastu Nogach', 'A long red earthworm with a pink cat face, black eyes and lipstick. It walks on eleven yellow legs and has a black tuft on its tail.': 'Długa czerwona dżdżownica z różową kocią buzią, czarnymi oczami i szminką. Chodzi na jedenastu żółtych nogach, a na ogonie ma czarny czubek.',
+  'It loves rain, because rain makes mud, and mud makes everybody else slip. It never slips itself: it has legs to spare.': 'Uwielbia deszcz, bo z deszczu robi się błoto, a na błocie wszyscy inni się ślizgają. Sama nigdy się nie poślizgnie: nóg ma aż za dużo.',
+  'Putting on eleven boots takes it all morning.': 'Zakładanie jedenastu kaloszy zajmuje jej cały ranek.',
   // Arenas
   'Ancient Ruins': 'Starożytne Ruiny', 'Torches and glowing runes at sunset': 'Pochodnie i świecące runy o zachodzie słońca',
   'Night Stadium': 'Nocny Stadion', 'Floodlights and a cheering crowd': 'Reflektory i wiwatujący kibice', 'Floating Island': 'Latająca Wyspa', 'A green rock high above the clouds': 'Zielona skała wysoko nad chmurami',
@@ -351,3 +361,5 @@ export const PL = {
   'New York, USA': 'Nowy Jork, USA', 'Skyscrapers and yellow taxis': 'Drapacze chmur i żółte taksówki',
   'Savanna, Kenya': 'Sawanna, Kenia', 'Giraffes under a snowy mountain': 'Żyrafy pod ośnieżoną górą',
 };
+// Attacks from the Moki-Builder bring their own Polish
+for (const m of Object.values(OWN_MOVES)) { PL[m.name] = m.pl.name; PL[m.text] = m.pl.text; }

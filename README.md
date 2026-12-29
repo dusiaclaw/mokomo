@@ -20,6 +20,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/moki.js`: the Moki: names, types, Mokopedia texts, drawing dates, suggested setups. Written by the Moki-Builder.
 - `js/types.js`: the types, their colours and the table of strong and weak types (`CHART`).
 - `js/data.js`: skills, moves, arenas. Change balance here.
+- `js/ownmoves.js`: attacks made in the Moki-Builder, each a `draft` or `final`. Written by the Moki-Builder; how to finish drafts is in `docs/CREATING-MOKI.md`.
 - `js/changelog.js`: what is new in each version, in English and Polish. Its first line is the version number of the game. The Moki-Builder has its own in `tools/builder/changelog.js`.
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
@@ -54,7 +55,7 @@ Double-click `Mokomo.bat` (or run `node tools/play/server.mjs`). It shows the ad
 - `img/splash.webp` and `img/splash-tall.webp` (for phones) show all the Moki; make them anew in Gemini when there are many new ones.
 
 ## Moki-Builder
-Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type, attacks, size (60% to 140%) or the colours of its parts, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `main` branch. If anything fails, it puts everything back. The builder speaks English and Polish (`tools/builder/polish.js`). It works on this PC only and never pushes. Undo a build with `git revert <number>`.
+Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Tab **Moki**: load a Mok, change its looks (name, height, weight, size from 60% to 140%, colours), stats (types, skills) and attacks, and press **Build**. Tab **New attacks**: make attacks of your own; the price in points follows from the numbers, and each one is a draft or final. The script checks the change, writes `js/moki.js` or `js/ownmoves.js`, runs the tests and commits to the local `main` branch. If anything fails, it puts everything back. The builder speaks English and Polish (`tools/builder/polish.js`). It works on this PC only and never pushes. Undo a build with `git revert <number>`.
 
 ## Tests
 - `node tests/texts.test.mjs`: every text has a Polish version

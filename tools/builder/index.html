@@ -43,23 +43,34 @@
 .slides{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #page .rows{gap:4px;align-content:start}
 #page .peek{display:block;flex:none;min-height:108px;padding:6px 12px}.peek p{font-size:16px;line-height:1.25}
+#top{justify-content:flex-start}#top .verno{margin-right:18px}#top nav button{padding:5px 18px}
+#page h3{font-size:18px}
+.stats .skill{grid-template-columns:92px 1fr 28px;gap:8px;padding:0}.stats .skill label,.tune label{white-space:nowrap}.stats input[type=range],.tune input[type=range]{height:24px}.stats output,.tune output{font-size:17px}.gift{color:#a9f08a;font-size:14px}.stats .naming{margin-top:6px}
+.looks{display:flex;flex-direction:column;min-height:0}.sizing{display:flex;align-items:center;gap:9px;margin:7px 0 5px;font-weight:700;font-size:15px;color:var(--dim)}.sizing label{white-space:nowrap}.sizing b{color:var(--sand);font-size:17px}.sizing input{flex:1;min-width:0}#page .sizing .x:disabled{opacity:.3}
+#page input[type=number]{font:inherit;font-size:17px;font-weight:700;color:var(--sand);background:#172126;border:2px solid var(--line);border-radius:9px;padding:4px 9px;width:100%;height:38px}
+.fight{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;min-height:0}
+.state{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:800;font-size:14px;margin-right:5px}.state.draft{background:#4b5a61;color:#ffd98f}.state.final{background:#2f5b3a;color:#c9f5b8}
+/* New attacks */
+.forge{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.forge>.panel{display:flex;flex-direction:column;gap:7px;min-height:0;min-width:0}.forge .headline{margin:0!important}
+.yours .btn{min-height:40px;padding:5px 12px}.yours [aria-pressed=true]{outline:2px solid var(--torch);outline-offset:-2px}#page .yours .pick{grid-template-columns:1fr auto;min-height:40px;border-left:7px solid var(--el)}#page .yours .state{margin:0}
+#page textarea{font:inherit;font-size:16px;line-height:1.3;color:var(--sand);background:#172126;border:2px solid var(--line);border-radius:9px;padding:5px 9px;width:100%;resize:none}
+.forge .slides{overflow-x:hidden}.tune{display:grid;gap:5px;margin:8px 0 4px}.tune .skill{grid-template-columns:76px 1fr 30px}.tick{display:flex;align-items:center;gap:9px;font-weight:700;margin:6px 0;cursor:pointer}.tick input{width:20px;height:20px;accent-color:var(--torch)}
+.forge .f{margin-top:9px}.states{display:flex;gap:8px;margin:4px 0}.states .state{border:2px solid transparent;font-size:17px;padding:5px 18px;margin:0;opacity:.55}.states .state[aria-pressed=true]{opacity:1;border-color:var(--torch)}#page .forge .tip+.tip{margin-top:4px}#drop{min-height:36px;padding:4px 12px;font-size:15px;color:var(--bad)}
 @media (min-width:1001px) and (min-height:560px){
   body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#top,#foot{flex:none}
   #page{flex:1;min-height:0;display:flex;flex-direction:column}.bench{flex:none}
-  #page .shop{flex:1;min-height:0;grid-template-columns:minmax(200px,240px) minmax(290px,1fr) minmax(0,1.3fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr)}
-  .stand .hole{flex:1 1 0;height:auto}.colours{flex:1}
+  #page .shop{flex:1;min-height:0;grid-template-columns:minmax(280px,1fr) minmax(280px,1fr) minmax(0,2.5fr);grid-template-rows:minmax(0,1fr)}
+  .stand .hole{flex:1 1 0;height:auto}
   .slides{flex:1 1 0;min-height:0;overflow-y:auto}
+  .forge{flex:1;min-height:0;grid-template-columns:minmax(200px,.8fr) repeat(3,minmax(0,1.15fr));grid-template-rows:minmax(0,1fr)}
 }
-@media (min-width:1001px) and (max-width:1239px) and (min-height:560px){
-  #page .shop{grid-template-columns:minmax(290px,1fr) minmax(0,1.2fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.45fr)}
-  .stand .panel{display:flex;align-items:center;gap:12px}#page .stand .headline{margin:0;flex:none}
-  #page .bench{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:3px}.bench button{font-size:14px;gap:1px}
-  .own,.more{grid-row:1/3}.own{grid-column:2}.more{grid-column:3}.stand .tip{display:none}
+@media (min-width:1001px) and (max-width:1239px){
+  #page .bench{grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:3px}.bench button{font-size:13px;gap:0;padding-right:0}.bench img{width:27px}#page .shop{grid-template-columns:minmax(238px,1fr) minmax(238px,1fr) minmax(0,2.1fr)}
+  .fight{gap:10px}#page .more .pick .chip{display:none}#page .up{font-size:14px}#page .up div{gap:4px}#page .up .sq{width:27px}.stats .skill{grid-template-columns:80px 1fr 24px}
 }
-@media (max-height:759px){.stand .tip{display:none}}
 @media (max-height:709px){.own .tip{display:none}#page .picked{gap:5px}#page .card{padding-block:3px 5px}#page .card.free{min-height:50px}}
-@media (max-height:639px){#page .picked{gap:4px}#page .card{gap:0 8px;padding-block:1px 3px}#page .up div{margin-top:0}#page .up .sq{height:24px}#page .peek{min-height:92px}#page .headline{margin-bottom:3px}}
-@media (min-height:800px){#page .card{padding-block:10px 12px;gap:7px 8px}#page .up .sq{height:31px}#page .pick{padding-block:7px}}
+@media (max-height:639px){#page .picked{gap:4px}#page .card{gap:0 8px;padding-block:1px 3px}#page .up div{margin-top:0}#page .up .sq{height:24px}#page .peek{min-height:92px}#page .headline{margin-bottom:3px}.stats input[type=range]{height:21px}#page .stats select,#page .looks input:not([type=color],[type=range]){height:32px;padding-block:1px}}
+@media (min-height:800px){#page .card{padding-block:10px 12px;gap:7px 8px}#page .up .sq{height:31px}#page .pick{padding-block:7px}.stats input[type=range]{height:28px}}
 </style>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/"}}</script>
 <script type="module" src="/tools/builder/builder.js"></script>
@@ -67,6 +78,7 @@
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header id="top"><h1>Moki-Builder</h1><button class="verno" id="ver"></button>
+  <nav aria-label="Tabs"><button data-tab="moki">Moki</button><button data-tab="attacks">New attacks</button></nav>
   <div class="lang" role="group" aria-label="Language / Język"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div></header>
 <main id="page"></main>
 <footer id="foot"><div><p id="msg" role="status" aria-live="polite"></p><button class="btn" id="undo"></button><button class="btn main" id="build">Build</button></div></footer>
