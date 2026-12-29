@@ -13,7 +13,7 @@ async function one(id) {
   try {
     await p.goto(BASE); await p.click('#play'); await p.click('nav [data-go=games]'); await p.click(`[data-game=${id}]`); await p.waitForSelector('#begin'); await p.screenshot({ path: `${OUT}/${id}-setup.png` });
     const wins = {}; let last = '';
-    for (let n = 0; n < (['dance', 'splat', 'treasure'].includes(id) ? 1 : 2); n++) {
+    for (let n = 0; n < (['dance', 'splat', 'treasure', 'volley', 'hockey', 'whack', 'catch', 'memory', 'egg', 'math'].includes(id) ? 1 : 2); n++) {
       p.evaluate(([id, n]) => import('/js/games/list.js').then(({ GAMES }) => __mokomo.play(GAMES.find(g => g.id === id), { cids: n ? ['goran', 'mip'] : ['kogut', 'brawlorian'], alone: true, levels: [1, 1], song: 'waddle' }, { cpu: [true, true], rate: 4 })), [id, n]).catch(() => {});
       await p.waitForFunction(() => __mokomo.match?.world.live && __mokomo.match.result === undefined, null, { timeout: 15000 });
       for (let k = 1, t0 = Date.now(); Date.now() - t0 < 100000; k++) { if (!n && k < 6) await p.screenshot({ path: `${OUT}/${id}-${k}.png` }); await p.waitForTimeout(1200); if (await p.evaluate(() => __mokomo.match.result !== undefined)) break; }

@@ -1,13 +1,14 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LEVELS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js';
 const src = ['main', 'app', ...readdirSync(new URL('../js/games', import.meta.url)).map(f => 'games/' + f.slice(0, -3))].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
 for (const m of src.matchAll(/(?:fail\(|error: |why: )'([^']+)'/g)) need.add(m[1]);
 for (const m of src.matchAll(/'(\{0\} [^']+)'/g)) need.add(m[1]);
-for (const g of GAMES) { for (const x of [g.name, g.text, g.how, g.act]) if (x) need.add(x); assert.ok(existsSync(new URL(`../img/games/${g.id}.webp`, import.meta.url)), g.id + ' needs a cover picture'); }
-for (const l of LEVELS) need.add(l);
+for (const g of GAMES) { for (const x of [g.name, g.text, g.how, g.act, ...(g.levels || [])]) if (x) need.add(x); assert.ok(existsSync(new URL(`../img/games/${g.id}.webp`, import.meta.url)), g.id + ' needs a cover picture'); }
+for (const l of LANDS) need.add(l.name); assert.deepEqual(LANDS.flatMap(l => l.games).sort(), GAMES.map(g => g.id).sort(), 'every game stands in one land of the park');
+need.add('Several games in a row, drawn by lot. Every game you win is a point. Whoever has the most points at the end gets the cup.');
 need.add('Where is {0}? Nobody sees it!');
 for (const m of net.matchAll(/(?:return|onError\()\s*'([^']{12,})'/g)) need.add(m[1].replace(/\\u2019/g, '’'));
 for (const e of ['Burning', 'Slowed', 'Weakened', 'Powered up', 'Tiny']) need.add(e);

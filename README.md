@@ -36,7 +36,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `img/`, `audio/`: background pictures and music made with Gemini
 
 ## Games for two
-The Games tab has ten games for one keyboard (WASD + Space, arrows + Enter) or one tablet, also against the computer. All Moki play equally well there. `js/games/list.js` lists them, `world.js` has the parts they share, `party.js` runs the rounds, and each game is one file. A new game needs an entry in the list, its file, a picture in `img/games/` and Polish texts. `tools/dance/beats.py` finds the beats of the Dance-Off songs.
+The Games tab is the Moki Park: 21 games in four lands on a painted map, a surprise wheel and the Moki Cup (several games in a row). They are for one keyboard (WASD + Space, arrows + Enter) or one tablet, also against the computer. All Moki play equally well there. `js/games/list.js` lists them, `world.js` has the parts they share, `party.js` runs the rounds, and each game is one file. A new game needs an entry in the list and in one of the `LANDS`, its file, a picture in `img/games/` and Polish texts. `tools/dance/beats.py` finds the beats of the Dance-Off songs.
 
 ## Creating a new Mok
 Follow [docs/CREATING-MOKI.md](docs/CREATING-MOKI.md).
