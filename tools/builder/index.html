@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="/css/style.css">
 <style>
 #page{padding-bottom:120px}
+#top .lang{margin-left:auto}
 .types{display:flex;flex-wrap:wrap;gap:8px}
 .types button{border:3px solid transparent;border-radius:11px;background:var(--slab2);padding:9px 16px;min-height:46px;font-weight:800;border-bottom-color:var(--el)}
 .types button[aria-pressed=true]{background:var(--el);color:#161d20}
@@ -22,6 +23,14 @@ select{font:inherit;font-weight:700;color:inherit;background:#172126;border:2px 
 .paint input{appearance:none;flex:none;width:44px;height:40px;padding:0;border:2px solid var(--line);border-radius:9px;background:none;cursor:pointer;overflow:hidden}
 .paint input::-webkit-color-swatch-wrapper{padding:0}.paint input::-webkit-color-swatch{border:0}
 .paint .x{min-width:40px;min-height:40px;font-size:20px}
+/* Attack cards and the point bar: own rules, so that changes to the game's Training page do not reach the builder */
+#page .budget{grid-template-columns:1fr auto;gap:4px 12px;margin:0 0 14px;align-items:end}#page .budget .bar{grid-column:1/-1}#page .budget b{font-size:19px}
+#page .picked{grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:20px}
+#page .card{display:block;padding:12px}#page .card header{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:10px;align-items:start;padding:0}#page .card header b{display:inline;font-size:19px}
+#page .ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+#page .up{background:var(--slab);border-radius:10px;padding:7px;text-align:center;line-height:1.2}#page .up div{justify-content:space-between;margin-top:5px}#page .up b{font-size:19px}#page .up .sq{width:36px;height:36px;background:var(--slab2)}
+#page .pick{grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px}#page .pick small{display:block}
+#page .x{position:static;width:auto;height:auto;padding:6px 8px}
 @media (max-width:760px){#foot{padding:10px 14px}}
 </style>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/"}}</script>
@@ -29,7 +38,8 @@ select{font:inherit;font-weight:700;color:inherit;background:#172126;border:2px 
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
-<header id="top"><h1>Moki-Builder</h1><button class="verno" id="ver"></button></header>
+<header id="top"><h1>Moki-Builder</h1><button class="verno" id="ver"></button>
+  <div class="lang" role="group" aria-label="Language / Język"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div></header>
 <main id="page"></main>
 <footer id="foot"><div><p id="msg" role="status" aria-live="polite"></p><button class="btn main" id="build">Build</button></div></footer>
 </body>

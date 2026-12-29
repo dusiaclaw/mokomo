@@ -1,6 +1,6 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems } from '../tools/builder/check.mjs';
 const src = ['main', 'app', ...readdirSync(new URL('../js/games', import.meta.url)).map(f => 'games/' + f.slice(0, -3))].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
@@ -21,7 +21,7 @@ for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.tex
 for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
 for (const id of Object.keys(D.MOKI)) assert.ok(partsOf(id).length, id + ' needs its colour parts in js/parts.js');
 for (const [v, day, en, pl] of CHANGES) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && en.length && en.length === pl?.length, `changelog ${v} needs a number, a day and the same lines in English and Polish`);
-for (const [v, day, list] of BUILDER) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && list.length, `builder changelog ${v}`);
+for (const [v, day, en, pl] of BUILDER) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && en.length && en.length === pl?.length, `builder changelog ${v} needs a number, a day and the same lines in English and Polish`);
 for (const list of [CHANGES, BUILDER]) assert.equal(new Set(list.map(c => c[0])).size, list.length, 'a version is listed twice');
 need.delete('Connection problem');
 const missing = [...need].filter(k => !Object.hasOwn(PL, k)), unused = Object.keys(PL).filter(k => !need.has(k));
@@ -29,4 +29,18 @@ const holes = s => (s.match(/\{\d\}/g) || []).sort().join();
 console.log(need.size, 'texts; missing:', missing, '; not used:', unused);
 assert.equal(missing.length, 0); for (const [k, v] of Object.entries(PL)) assert.equal(holes(k), holes(v), k);
 setLang('pl'); assert.equal(t('Less {0}', 'X'), 'Mniej: X'); setLang('xx'); assert.equal(t('Join'), 'Join');
+
+// The Moki-Builder: its own texts, the messages of its programs and the names of all colour parts
+{
+  const file = f => readFileSync(new URL(`../tools/builder/${f}`, import.meta.url), 'utf8'), want = new Set();
+  for (const f of ['builder.js', 'check.mjs', 'polish.js']) for (const m of file(f).matchAll(/\bsay\(([^`]*?)\)/g)) for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)+)'/g)) want.add(q[1]);
+  for (const f of ['builder.js', 'check.mjs']) for (const m of file(f).matchAll(/\bsay\('((?:[^'\\]|\\.)+)'/g)) want.add(m[1]); // texts with brackets inside
+  for (const m of file('builder.js').matchAll(/(?:problems: |\|\| )\['([^']+)'\]|: '(An old copy[^']+)'/g)) want.add(m[1] || m[2]);
+  for (const f of ['build.mjs', 'server.mjs']) for (const m of file(f).matchAll(/(?:problems: \[|blocked: |Error\(|dirty \? |e\.message, )'([A-Z][^'\\]+|js[^']+)/g)) want.add(m[1]);
+  for (const id of Object.keys(D.MOKI)) for (const p of partsOf(id)) want.add(p.name);
+  const none = [...want].filter(k => !Object.hasOwn(BPL, k) && !Object.hasOwn(PL, k)), idle = Object.keys(BPL).filter(k => !want.has(k));
+  console.log(want.size, 'builder texts; missing:', none, '; not used:', idle);
+  assert.equal(none.length, 0); assert.equal(idle.length, 0); for (const [k, v] of Object.entries(BPL)) assert.equal(holes(k), holes(v), k);
+  setLang('pl'); assert.deepEqual(problems('koko', { name: 'x' }, D.MOKI, say).slice(-1), ['Wybierz typ.']); assert.ok(sayLines('The project is on branch "x". The builder only works on main.').includes('„x”')); setLang('en');
+}
 console.log('All texts have a Polish version.');
