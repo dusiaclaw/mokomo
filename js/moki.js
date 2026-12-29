@@ -400,9 +400,9 @@ export const MOKI = {
       "skills": {"hp":20,"atk":24,"def":14,"spd":32,"luk":10},
       "moves": [
         {"id":"ultraspeed","p":1,"a":0,"u":0},
-        {"id":"haymaker","p":0,"a":0,"u":0},
-        {"id":"tailsweep","p":0,"a":0,"u":0},
-        {"id":"pawjab","p":1,"a":0,"u":0}
+        {"id":"ownssacycios","p":2,"a":0,"u":0},
+        {"id":"ownszarza","p":0,"a":0,"u":0},
+        {"id":"ownunik","p":0,"a":0,"u":0}
       ]
     }
   },
