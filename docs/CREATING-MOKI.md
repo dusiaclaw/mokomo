@@ -31,7 +31,7 @@ Wild is only for moves that every Mok can learn. It is never strong or weak.
 ## 4. Numbers
 - **Skills:** the suggested setup spends exactly 100 points over Health, Attack, Defence, Speed and Luck, at most 50 in one.
 - **Gift:** 8 extra points in one skill that suits the creature.
-- **Moves:** it learns all moves of its type (usually 6), the 6 Wild moves and 1 `extra` move from another type.
+- **Moves:** it learns all moves of its type (usually 6), the 6 Wild moves and 1 `extra` move from another type. If its artist's own list needs two from another type, the second one goes into `also` (Molg and Golm).
 - **Suggested moves:** up to 4, costing 90 to 100 points with upgrades (5 points each, at most 3 per value).
 - **Stronger moves** must miss more often and have no more uses than weaker ones.
 - **Special effects** a move can have (`effect`): `burn`, `slow`, `weak`, `drain`, `recoil`, `power`, `guard`, `tiny` (shrinks, 30% harder to hit for 3 turns) and `hide` (invisible this turn, stronger next turn). A new one needs changes in `js/rules.js`, `js/main.js` and `js/stage.js`, and a higher `NET_VERSION`.

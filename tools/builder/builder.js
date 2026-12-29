@@ -103,7 +103,7 @@ function draw(focus) {
     drawn = null; attacks.lang = getLang();
     return attacks.draw(page, { chip, busy: () => busy, touched: () => { if (attacks.changed()) note = null; status(); }, remove: bad => { if (bad) { note = { good: false, text: bad.join('\n') }; status(); } else send(attacks.order(true)); }, preview });
   }
-  const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
+  const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra, MOKI[id].also).filter(x => !e.moves.some(m => m.id === x));
   const types = (sel, list) => list.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${say(ELEMENTS[t].name)}</option>`).join('');
   page.innerHTML = `<div class="bench index" role="group" aria-label="${say('Load a Mok')}">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
   <div class="shop" data-el="${e.el}">
@@ -136,7 +136,7 @@ function draw(focus) {
   $('#name').value = e.name; stage.showcase(id, $('.hole')); hole(); colours(); sizes(); numbers();
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { if (busy) return; note = null; f(b.dataset[k]); draw(`[data-${k}="${b.dataset[k]}"]`); }; });
   each('load', k => { if (k === id || !changed() || confirm(say('Leave {0} without building your changes?', MOKI[id].name))) { id = k; e = fresh(k); } });
-  const fit = () => { const free = canBorrow(e.el, e.el2); if (!free.includes(e.extra)) e.extra = free[0]; const ok = canLearn(e.el, e.el2, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); };
+  const fit = () => { const free = canBorrow(e.el, e.el2); if (!free.includes(e.extra)) e.extra = free[0]; const ok = canLearn(e.el, e.el2, e.extra, MOKI[id].also); e.moves = e.moves.filter(m => ok.includes(m.id)); };
   const pick = (q, f) => { $(q).onchange = v => { if (!busy) { f(v.target.value); fit(); note = null; } draw(q); }; };
   pick('#type', t => { e.el = t; if (e.el2 === t) e.el2 = null; }); pick('#second', t => { e.el2 = t || null; });
   pick('#extra', x => { e.extra = x; peek = [id, `m,${x}`]; });

@@ -1,7 +1,7 @@
 // The Moki. The Moki-Builder (tools/builder) rewrites this file, so keep it plain data without comments inside.
 // Mokopedia: look (what it looks like), text (how it lives), fact (fun fact), drawn (day of the drawing, year-month-day), drawing (its picture, if there is one).
 // el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
-// extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
+// extra: one move borrowed from another type. also: a second one, for a few Moki. glb: optional 3D model file that replaces the built-in body (see README).
 // paint: colours that differ from the 3D model, by part (see js/parts.js).
 // size: how big it is in battles and in the Mokopedia, 1 (or nothing) = as its 3D model was built. In the games for two all Moki are equally big.
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
@@ -563,6 +563,137 @@ export const MOKI = {
         {"id":"rolling","p":1,"a":0,"u":0},
         {"id":"dustdevil","p":0,"a":0,"u":0},
         {"id":"thornflick","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "dusia": {
+    "name": "Dusia",
+    "by": ["c1"],
+    "el": "steel",
+    "el2": "ice",
+    "title": "The Silver Stare",
+    "height": "0.9 m",
+    "weight": "47 kg",
+    "look": "A big silver cat with huge yellow eyes, long whiskers and a big fluffy tail.",
+    "text": "She sits there and looks at you until you forget what you wanted to do. Then she gets up, walks once around you and sits down again.",
+    "fact": "When she blinks very slowly, it means that she likes you.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/dusia.webp",
+    "gift": {"def":8},
+    "extra": "giantpaw",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":24,"def":24,"spd":16,"luk":12},
+      "moves": [
+        {"id":"steelclaws","p":0,"a":0,"u":0},
+        {"id":"icehairball","p":0,"a":0,"u":0},
+        {"id":"icystare","p":0,"a":0,"u":0},
+        {"id":"firstclaw","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "kokoko": {
+    "name": "Kokoko",
+    "by": ["c3"],
+    "el": "electric",
+    "title": "The Bouncing Belly",
+    "height": "1.1 m",
+    "weight": "96 kg",
+    "look": "An extremely round yellow cat with a blue scarf and a long brown tail in the shape of a heart.",
+    "text": "His belly is so big that his legs do not reach the ground. So he bounces, and the scarf flies behind him.",
+    "fact": "Every bounce charges him up a little. After ten bounces he can light a lamp.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/kokoko.webp",
+    "gift": {"hp":8},
+    "extra": "bigpurr",
+    "glb": null,
+    "build": {
+      "skills": {"hp":34,"atk":24,"def":20,"spd":12,"luk":10},
+      "moves": [
+        {"id":"bellyflop","p":0,"a":0,"u":0},
+        {"id":"zapclaws","p":0,"a":0,"u":0},
+        {"id":"purrgenerator","p":0,"a":0,"u":0},
+        {"id":"staticpaw","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "algo": {
+    "name": "Algo",
+    "by": ["c2"],
+    "el": "bloom",
+    "el2": "bug",
+    "title": "The Grumpy Caterpillar",
+    "height": "0.6 m",
+    "weight": "14 kg",
+    "look": "A caterpillar with a huge bumpy green head, clenched teeth and a spiral in each eye. Its body is blue, green and blue, with six black legs.",
+    "text": "He is always in a bad mood, because he is always hungry. He eats a whole bush for breakfast, and then everybody hears it.",
+    "fact": "When Algo has eaten enough, he wraps himself up and becomes Molg.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/algo.webp",
+    "gift": {"atk":8},
+    "extra": "sourcloud",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":26,"def":18,"spd":18,"luk":14},
+      "moves": [
+        {"id":"burp","p":0,"a":0,"u":0},
+        {"id":"chomp","p":0,"a":0,"u":0},
+        {"id":"quickpunch","p":0,"a":0,"u":0},
+        {"id":"fart","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "molg": {
+    "name": "Molg",
+    "by": ["c2"],
+    "el": "bloom",
+    "el2": "bug",
+    "title": "The Shy Cocoon",
+    "height": "1.3 m",
+    "weight": "38 kg",
+    "look": "A dark blue cocoon, wrapped in ribbons from the pointed tip down to a foot like an anchor. He holds his hands before his mouth.",
+    "text": "He is very shy and would like to stay in his cocoon for ever. When something smells strange, he holds his hands before his mouth and looks away.",
+    "fact": "Molg used to be Algo. One day the ribbons come off, and Golm flies out.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/molg.webp",
+    "gift": {"def":8},
+    "extra": "ownunik",
+    "also": "ownobrona",
+    "glb": null,
+    "build": {
+      "skills": {"hp":30,"atk":18,"def":32,"spd":10,"luk":10},
+      "moves": [
+        {"id":"pounce","p":0,"a":0,"u":0},
+        {"id":"ownunik","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0},
+        {"id":"fart","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "golm": {
+    "name": "Golm",
+    "by": ["c2"],
+    "el": "sky",
+    "el2": "bug",
+    "title": "The Flying Needle",
+    "height": "1.6 m",
+    "weight": "21 kg",
+    "look": "A slender green insect with four wings like glass, a long brown beak and a dark blue stinger.",
+    "text": "He was a caterpillar, then a cocoon, and now nobody can catch him. You hear a hum, then you feel a sting, and then there is that smell.",
+    "fact": "Golm is what Algo and Molg become when they are grown up. He never lands, not even to sleep.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/golm.webp",
+    "gift": {"spd":8},
+    "extra": "ownunik",
+    "also": "ownobrona",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":26,"def":14,"spd":28,"luk":12},
+      "moves": [
+        {"id":"megafart","p":0,"a":0,"u":0},
+        {"id":"sting","p":0,"a":0,"u":0},
+        {"id":"ownunik","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0}
       ]
     }
   }

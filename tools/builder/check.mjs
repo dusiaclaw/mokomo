@@ -8,7 +8,7 @@ import { ANIMATIONS } from '../../js/looks.js';
 export { TYPES };
 export const SIZE = { min: 0.6, max: 1.4, step: 0.05 }; // how big a Mok may be, 1 = as its 3D model was built
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
-export const canLearn = (el, el2, extra) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra);
+export const canLearn = (el, el2, extra, also) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra || id === also); // also: a few Moki borrow a second attack
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
 
 const plain = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i]);
@@ -29,7 +29,7 @@ export function problems(id, edit, all, say = plain) {
   if (el2 !== null && (!TYPES.includes(el2) || el2 === el)) return [...out, say('The second type must be a different type, or none.')];
   if (!canBorrow(el, el2).includes(extra)) out.push(say('The borrowed attack must come from another type.'));
   if (!Array.isArray(moves) || moves.length < 1 || moves.length > MAX_MOVES) return [...out, say('Choose 1 to {0} attacks.', MAX_MOVES)];
-  const known = canLearn(el, el2, extra), seen = new Set();
+  const known = canLearn(el, el2, extra, all[id].also), seen = new Set();
   for (const m of moves) {
     if (!m || !known.includes(m.id)) { out.push(say('{0} does not fit this type.', say(MOVES[m?.id]?.name || 'An attack'))); continue; }
     if (seen.has(m.id)) out.push(say('{0} is chosen twice.', say(MOVES[m.id].name)));
@@ -65,7 +65,7 @@ export function moveOf(f, old, today) {
   const hit = f.does === 'hit', tidy = v => String(v ?? '').trim().replace(/\s+/g, ' '), en = tidy(f.name), pl = tidy(f.namePl), a = tidy(f.text), b = tidy(f.textPl), first = hit ? !!f.first : f.does === 'guard' || f.does === 'hide', effect = hit ? f.effect : f.does === 'heal' ? '' : f.does;
   return { name: en || pl, el: f.el, kind: hit ? 'hit' : 'self', cost: priceOf(f), ...(hit && { power: f.power }), ...(f.does === 'heal' && { heal: f.heal }), acc: hit ? f.acc : 100, uses: f.uses, fx: hit ? f.fx : 'aura', ...(f.look && { look: f.look }), ...(effect && { effect }), ...(first && { first }), text: a || b, pl: { name: pl || en, text: b || a }, idea: tidy(f.idea), status: f.status, made: old?.made || today };
 }
-const users = id => Object.keys(MOKI).filter(k => MOKI[k].extra === id || MOKI[k].build.moves.some(m => m.id === id));
+const users = id => Object.keys(MOKI).filter(k => MOKI[k].extra === id || MOKI[k].also === id || MOKI[k].build.moves.some(m => m.id === id));
 /** f = the form, id = the attack it changes, or null for a new one. Returns a list of problems; empty means fine. */
 export function moveProblems(id, f, say = plain) {
   const out = [], fits = (v, [lo, hi]) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -85,7 +85,7 @@ export function moveProblems(id, f, say = plain) {
   if (m.cost > 60) out.push(say('This attack is too strong: it would cost {0} points. The limit is {1}.', m.cost, 60));
   const stuck = id ? users(id).filter(k => { // Moki that could no longer keep it
     const c = MOKI[k], mine = c.build.moves, sum = mine.reduce((s, x) => s + (x.id === id ? m.cost : MOVES[x.id].cost) + UPGRADE_COST * (x.p + x.a + x.u), 0), own = mine.find(x => x.id === id);
-    return ![c.el, c.el2, 'wild'].includes(m.el) && c.extra !== id || c.extra === id && [c.el, c.el2, 'wild'].includes(m.el) || own && (sum > ATTACK_POINTS || sum < MIN_POINTS || (own.p && m.kind !== 'hit' && !m.heal) || (own.a && (m.kind !== 'hit' || m.acc >= 100)));
+    return ![c.el, c.el2, 'wild'].includes(m.el) && c.extra !== id && c.also !== id || c.extra === id && [c.el, c.el2, 'wild'].includes(m.el) || own && (sum > ATTACK_POINTS || sum < MIN_POINTS || (own.p && m.kind !== 'hit' && !m.heal) || (own.a && (m.kind !== 'hit' || m.acc >= 100)));
   }) : [];
   if (stuck.length) out.push(say('{0} would no longer be allowed to use this attack. Take it off there first.', stuck.map(k => MOKI[k].name).join(', ')));
   return out;
@@ -103,7 +103,7 @@ export function mokiFile(all) {
   return `// The Moki. The Moki-Builder (tools/builder) rewrites this file, so keep it plain data without comments inside.
 // Mokopedia: look (what it looks like), text (how it lives), fact (fun fact), drawn (day of the drawing, year-month-day), drawing (its picture, if there is one).
 // el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
-// extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
+// extra: one move borrowed from another type. also: a second one, for a few Moki. glb: optional 3D model file that replaces the built-in body (see README).
 // paint: colours that differ from the 3D model, by part (see js/parts.js).
 // size: how big it is in battles and in the Mokopedia, 1 (or nothing) = as its 3D model was built. In the games for two all Moki are equally big.
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.

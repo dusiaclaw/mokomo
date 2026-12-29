@@ -43,6 +43,8 @@ const PALETTE = {
   sprinkle: ['#b03a74', '#86b95c', '#f4e08a'], pebble: ['#d6cdb8', '#9a8f7c', '#6f675a'], candy: ['#ff6fa8', '#62d2e8', '#ffe05a'], banana: ['#ffffff', '#fff3c0', '#ffe9a0'], bubble: ['#dff8ff', '#ffd6f2', '#d8ffe4'], snow: ['#ffffff', '#eaf6ff', '#cfe6f7'],
   glove: ['#ffd0c4', '#e23b3b', '#ffffff'], plunger: ['#ffb3a3', '#d8452f', '#c98f52'], boomerang: ['#f6c27a', '#c9803a', '#7a4a22'], rainbow: ['#ff5a5a', '#ffe04a', '#4ab8ff'], unseen: ['#ffffff', '#dfe8f0', '#c3d0dc'],
   charge: ['#f3e2c0', '#d8b98a', '#b8946a'], tornado: ['#f4fbff', '#bcd3e0', '#8aa7b8'], punches: ['#ffffff', '#ff6a5a', '#ffd24a'],
+  claws: ['#ffffff', '#c3ccd8', '#8fb4d8'], zapclaws: ['#fffbd0', '#ffd21f', '#ff9a1a'], flop: ['#fffbd0', '#ffd21f', '#e6a93a'], teeth: ['#ffffff', '#c8e070', '#7fae3a'], sting: ['#ffffff', '#8f98ff', '#2a2f63'],
+  hairball: ['#eaf8ff', '#a9d8ea', '#8f959c'], stare: ['#ffffff', '#a8e6f5', '#5aa8d8'], burp: ['#f0f59a', '#bfd04a', '#8fae3a'], stink: ['#d6e07a', '#a3bf3f', '#7b8f2e'], megastink: ['#e4e07a', '#9cbf3a', '#6f7f24'], paws: ['#ffe27a', '#f8b833', '#fff6c0'],
   piano: ['#ffffff', '#8a8794', '#26242c'], cake: ['#fff3e0', '#ff9fc0', '#b06a3c'], weight: ['#c9ced6', '#8d939b', '#4a4f57'],
   care: ['#8fe88a', '#ff7fa6', '#ffffff'], shields: ['#ffd98a', '#7fb4e8', '#ffffff'], smoke: ['#ffffff', '#dfe3ea', '#b9c0cc'], tunes: ['#ffd24a', '#ff7ab0', '#7ad0ff'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
@@ -125,9 +127,18 @@ Object.assign(BIG, {
   cake: [[tubeB, '#b06a3c', [0, -0.55, 0], [1.6, 0.9, 1.6]], [tubeB, '#fff3e0', [0, -0.02, 0], [1.66, 0.2, 1.66]], [tubeB, '#ff9fc0', [0, 0.45, 0], [1.1, 0.8, 1.1]], [tubeB, '#fffaf0', [0, 0.9, 0], [1.15, 0.16, 1.15]], ...Array.from({ length: 12 }, (_, i) => [ballB, i % 2 ? '#e23b4e' : '#ffffff', [Math.cos(i / 6 * Math.PI) * 1.42, 0.12, Math.sin(i / 6 * Math.PI) * 1.42], 0.16]), ...Array.from({ length: 5 }, (_, i) => [tubeB, ['#62c8e8', '#ffd94a', '#9ad06a', '#ff7ab0', '#b08af0'][i], [Math.cos(i * 1.2566) * 0.65, 1.3, Math.sin(i * 1.2566) * 0.65], [0.07, 0.7, 0.07]]), ...Array.from({ length: 5 }, (_, i) => [ballB, '#ffb52e', [Math.cos(i * 1.2566) * 0.65, 1.78, Math.sin(i * 1.2566) * 0.65], [0.09, 0.17, 0.09]])],
   weight: [[new THREE.CylinderGeometry(0.95, 1.65, 1.9, 4, 1).rotateY(Math.PI / 4), '#4a4f57', [0, -0.1, 0], 1.12], [hoopB, '#7d848e', [0, 1.35, 0], [0.55, 0.55, 1]], ...[0, 1, 2, 3].map(i => [ballB, '#ffd94a', [Math.sin(i * Math.PI / 2) * 1.15, -0.15, Math.cos(i * Math.PI / 2) * 1.15], [0.42, 0.42, 0.42]])],
 });
+/** One scratch, a ball of fur, a paw print and a cone-shaped tooth. */
+const scratch = (() => { const s = new THREE.Shape().moveTo(-1, 0).quadraticCurveTo(0, 0.62, 1, 0).quadraticCurveTo(0, 0.36, -1, 0); return new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 24 }).translate(0, -0.2, -0.015); })();
+const furball = (() => {
+  const shade = (geo, color) => { const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, c = new THREE.Color(color), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+  const hairs = Array.from({ length: 34 }, (_, i) => { const y = 1 - (i + 0.5) / 17, q = Math.sqrt(1 - y * y), a = i * 2.4, d = V(Math.cos(a) * q, y, Math.sin(a) * q), side = V(-d.z, 0.3, d.x).normalize(); return shade(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([d.clone().multiplyScalar(0.36), d.clone().multiplyScalar(0.5).addScaledVector(side, 0.08), d.clone().multiplyScalar(0.55).addScaledVector(side, 0.24)]), 6, 0.022, 5), i % 3 ? '#8f959c' : '#c9d2da'); });
+  return mergeGeometries([shade(rough(new THREE.IcosahedronGeometry(0.42, 3), 0.1), '#a9b9c4'), ...hairs, ...[[0.35, 0.25, 0.1], [-0.3, 0.3, -0.15], [0.05, -0.35, 0.28], [-0.2, -0.1, 0.4], [0.2, 0.1, -0.4]].map(p => { const d = V(...p); return shade(new THREE.ConeGeometry(0.09, 0.34, 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate(...d.toArray()), '#dff6ff'); })]);
+})();
+const pawprint = mergeGeometries([new THREE.SphereGeometry(1, 18, 12).scale(0.62, 0.5, 0.22).translate(0, -0.32, 0), ...[[-0.66, 0.16], [-0.24, 0.55], [0.24, 0.55], [0.66, 0.16]].map(([x, y]) => new THREE.SphereGeometry(1, 14, 10).scale(0.22, 0.29, 0.18).translate(x, y, 0))]);
+const fang = new THREE.ConeGeometry(0.17, 0.55, 14).translate(0, 0.275, 0);
 const GLOWS = ['electric', 'psychic', 'fairy'];
 /** Things with a shape are lit so that they look round; all other particles glow evenly. */
-const LIT = { heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
+const LIT = { stare: { roughness: 0.15, emissive: '#3f8fb0', emissiveIntensity: 0.5 }, burp: { roughness: 0.4, emissive: '#5a6a10', emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }, paws: { roughness: 0.4, emissive: '#8a5a00', emissiveIntensity: 0.6 }, heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
   sword: { roughness: 0.6, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, dough: { roughness: 0.6, emissive: '#6b4417', emissiveIntensity: 0.45 },
   sprinkle: { roughness: 0.3, emissive: '#4a2a2a', emissiveIntensity: 0.45 }, pebble: { roughness: 0.9, flatShading: true, emissive: '#2a261f', emissiveIntensity: 0.5 }, candy: { roughness: 0.2, emissive: '#5a1a3a', emissiveIntensity: 0.4 }, banana: { roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.5, vertexColors: true }, bubble: { roughness: 0.05, emissive: '#6f9fb0', emissiveIntensity: 0.35, transparent: true, opacity: 0.5 }, snow: { roughness: 0.8, emissive: '#8fb4cc', emissiveIntensity: 0.45 }, care: { roughness: 0.3, emissive: '#2a5a2a', emissiveIntensity: 0.4 }, tunes: { roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.4 },
   acorn: { roughness: 0.45, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, coin: { roughness: 0.25, metalness: 0.3, emissive: '#8a5a00', emissiveIntensity: 0.6 },
@@ -144,6 +155,7 @@ const cloud = (el, n) => {
 /** A wooden toy sword. */
 const sword = sculpt(melt(0.04, egg([0, 0.5, 0], [0.24, 1.05, 0.1]), stick([-0.45, -0.35, 0], 0.1, [0.45, -0.35, 0], 0.1), stick([0, -0.4, 0], 0.11, [0, -0.95, 0], 0.13)), 0.09, (x, y) => (y < -0.2 ? '#8a5a32' : '#d3a567'));
 const GEO = {
+  claws: star, zapclaws: flash, flop: flash, teeth: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), sting: star, hairball: new THREE.OctahedronGeometry(1).scale(0.55, 1.3, 0.55), stare: new THREE.OctahedronGeometry(1).scale(0.4, 1.2, 0.4), burp: new THREE.SphereGeometry(0.9, 14, 10), stink: new THREE.SphereGeometry(0.8, 14, 10), megastink: new THREE.SphereGeometry(0.9, 14, 10), paws: pawprint,
   sprinkle: new THREE.CapsuleGeometry(0.3, 1.15, 4, 10), pebble: rough(new THREE.DodecahedronGeometry(0.95, 1), 0.2), candy, banana, bubble: new THREE.SphereGeometry(1, 20, 14), snow: rough(new THREE.IcosahedronGeometry(1, 2), 0.08),
   glove: star, plunger: new THREE.IcosahedronGeometry(0.8, 1), boomerang: new THREE.TetrahedronGeometry(0.9), rainbow: new THREE.IcosahedronGeometry(0.8, 1), unseen: new THREE.TorusGeometry(0.8, 0.12, 6, 18),
   charge: new THREE.IcosahedronGeometry(0.9, 1), tornado: new THREE.TetrahedronGeometry(1), punches: star, piano: note, cake: new THREE.IcosahedronGeometry(0.85, 1), weight: new THREE.DodecahedronGeometry(0.9),
@@ -158,7 +170,7 @@ const GEO = {
   rock: new THREE.DodecahedronGeometry(0.95), ghost: new THREE.IcosahedronGeometry(0.8, 2).scale(0.8, 1.2, 0.8), dark: new THREE.TetrahedronGeometry(1.1), steel: new THREE.CylinderGeometry(0.8, 0.8, 0.45, 6), fairy: star,
 };
 
-const KEEP = new Set([...Object.values(GEO).flat(), shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
+const KEEP = new Set([...Object.values(GEO).flat(), scratch, furball, fang, shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
 
 export class FX {
   static has(el) { return el in PALETTE && el in GEO; }
@@ -220,8 +232,8 @@ export class FX {
   }
 
   spray(from, to, el) {
-    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' ? 26 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
-    if (el === 'alarm' || el === 'hypno') this.waves(from, to, el);
+    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' || el === 'burp' ? 26 : el === 'stink' || el === 'stare' ? 34 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
+    if (el === 'alarm' || el === 'hypno' || el === 'burp') this.waves(from, to, el); if (el === 'stink' || el === 'megastink') this.gas(from, to, el); if (el === 'stare') this.beams(from, to);
     const m = cloud(el, n);
     const ps = Array.from({ length: n }, () => { return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
     const side = V(dir.z, 0, -dir.x);
@@ -238,6 +250,22 @@ export class FX {
       });
       m.done();
     });
+  }
+
+  /** A cloud that rolls over to the target and hangs around it for a while. */
+  gas(from, to, el) {
+    const mega = el === 'megastink', g = new THREE.Group(), N = mega ? 46 : 26, col = PALETTE[el], puffs = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(ballB, new THREE.MeshStandardMaterial({ color: col[i % 3], transparent: true, opacity: 0, roughness: 1, depthWrite: false, emissive: col[2], emissiveIntensity: 0.45 })), a = i * 2.4; g.add(m); return { m, a, d: i / N * (mega ? 0.42 : 0.34), r: 0.25 + (i * 0.37 % 1) * (mega ? 1.7 : 1.05), y: (i * 0.61 % 1) * (mega ? 2.2 : 1.5) - 0.7, s: (0.3 + (i * 0.23 % 1) * 0.3) * (mega ? 1.55 : 1) }; });
+    if (mega) { const away = Math.sign(to.z - from.z); for (let i = 0; i < 3; i++) setTimeout(() => { if (this.alive) this.ring(V(from.x, 0, from.z + away * 0.4 * i), col[i], { r: 2.6 + i, life: 0.7 }); }, i * 110); }
+    return this.run(g, mega ? 2.1 : 1.8, (p, dt, s) => puffs.forEach(q => {
+      const u = Math.max(0, s - q.d), k = 1 - (1 - Math.min(1, u / 0.5)) ** 2, a = q.a + s * 0.9; q.m.visible = u > 0; q.m.position.lerpVectors(from, to, k); q.m.position.x += Math.cos(a) * q.r * k; q.m.position.z += Math.sin(a) * q.r * k * 0.8; q.m.position.y = Math.max(0.25, q.m.position.y + q.y * k + Math.sin(s * 5 + q.a) * 0.08);
+      q.m.scale.setScalar(Math.max(0.001, q.s * (0.25 + k * 0.75 + p * 0.35))); q.m.material.opacity = 0.62 * Math.min(1, u / 0.1) * Math.min(1, (1 - p) * 2.4);
+    }));
+  }
+  /** Two cold beams from the eyes; ice crystals grow where they land. */
+  beams(from, to) {
+    const g = new THREE.Group(), far = to.distanceTo(from), turn = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), to.clone().sub(from).normalize()), rays = [-0.2, 0.2].flatMap(x => [[0.022, '#e8fbff', 0.9], [0.06, '#4fb8e0', 0.4]].map(([r, color, o]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 2.2, r * 0.8, 1, 14, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); m.position.set(from.x + x, from.y + 0.18, from.z); m.quaternion.copy(turn); g.add(m); return { m, o }; }));
+    const ice = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2, m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: i % 2 ? '#c9f1f5' : '#8fd3e8', roughness: 0.2, transparent: true, opacity: 0.9, emissive: '#5aa8d8', emissiveIntensity: 0.3 })); m.position.set(to.x + Math.cos(a) * 1.05, 0, to.z + Math.sin(a) * 1.05); m.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); m.castShadow = true; g.add(m); return { m, h: 0.6 + (i * 0.37 % 1) * 0.7, i }; });
+    return this.run(g, 1.9, (p, dt, s) => { const u = Math.min(1, s / 0.28), off = Math.max(0, 1 - Math.max(0, s - 0.65) / 0.2); rays.forEach(({ m, o }) => { m.scale.set(1 + Math.sin(s * 60) * 0.15, Math.max(0.01, far * u), 1 + Math.sin(s * 60) * 0.15); m.material.opacity = o * off; }); ice.forEach(({ m, h, i }) => { const k = Math.min(1, Math.max(0, (s - 0.42 - i * 0.02) / 0.2)) * Math.min(1, (1.9 - s) / 0.25); m.scale.set(Math.max(0.01, k), Math.max(0.01, k * h), Math.max(0.01, k)); }); });
   }
 
   /** A puddle of mud that spreads under the target and dries up again. */
@@ -274,7 +302,7 @@ export class FX {
     }));
   }
 
-  /** Things that fly over by themselves (looks.js, "bolt"): glove, plunger, boomerang, rainbow, unseen. Resolves at the impact; what comes after it goes on alone. */
+  /** Things that fly over by themselves (looks.js, "bolt"): glove, plunger, boomerang, rainbow, unseen, hairball. Resolves at the impact; what comes after it goes on alone. */
   fly(from, to, el) {
     const g = new THREE.Group(), dir = to.clone().sub(from), far = dir.length(), turn = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().normalize());
     const solid = (geo, more = {}) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: !!geo.attributes.color, roughness: 0.42, emissive: '#5a2418', emissiveIntensity: 0.25, side: THREE.DoubleSide, ...more })); m.castShadow = !more.transparent; g.add(m); return m; };
@@ -292,12 +320,12 @@ export class FX {
       this.run(g, 1.05, (p, dt, s) => { const out = s < 0.5 ? (s / 0.5) ** 2.2 : Math.max(0, 1 - ((s - 0.5) / 0.55) ** 0.8), z = Math.max(0.05, out * (far - 0.35)); fist.position.z = z; coil.scale.set(1, 1, Math.max(0.05, z - 0.5)); fist.rotation.z = Math.sin(s * 40) * 0.08 * (s > 0.5 ? 1 : 0); if (s >= 0.5) landed(); }).then(() => landed());
       return hit;
     }
-    const arrow = el === 'unseen' ? solid(mitt, { vertexColors: false, color: '#ffffff', transparent: true, opacity: 0.13, depthWrite: false, emissive: '#ffffff', emissiveIntensity: 0.4 }) : solid(el === 'plunger' ? pump : boomerang);
+    const arrow = el === 'unseen' ? solid(mitt, { vertexColors: false, color: '#ffffff', transparent: true, opacity: 0.13, depthWrite: false, emissive: '#ffffff', emissiveIntensity: 0.4 }) : solid(el === 'plunger' ? pump : el === 'hairball' ? furball : boomerang, el === 'hairball' ? { roughness: 0.35, emissive: '#4f7f95', emissiveIntensity: 0.35 } : {});
     arrow.scale.setScalar(el === 'boomerang' ? 0.62 : 1.15); if (el !== 'boomerang') arrow.quaternion.copy(turn);
     const side = V(dir.z, 0, -dir.x).normalize(); let trail = 0;
     return this.run(g, 0.5, (p, dt, s) => {
       g.position.lerpVectors(from, to, p); g.position.y += Math.sin(p * Math.PI) * (el === 'plunger' ? 0.55 : 0.2);
-      if (el === 'boomerang') { g.position.addScaledVector(side, Math.sin(p * Math.PI) * 1.9); arrow.rotation.set(0.25, s * 26, 0.2); } else if (el === 'plunger') { arrow.quaternion.copy(turn); arrow.rotateX((p - 0.5) * 0.5); arrow.rotateZ(s * 8); }
+      if (el === 'boomerang') { g.position.addScaledVector(side, Math.sin(p * Math.PI) * 1.9); arrow.rotation.set(0.25, s * 26, 0.2); } else if (el === 'hairball') { arrow.rotation.set(s * 15, s * 9, 0); g.position.y += Math.sin(p * Math.PI) * 0.6; } else if (el === 'plunger') { arrow.quaternion.copy(turn); arrow.rotateX((p - 0.5) * 0.5); arrow.rotateZ(s * 8); }
       if ((trail += dt) > (el === 'unseen' ? 0.09 : 0.04)) { trail = 0; if (el === 'unseen') this.ripple(g.position, turn); else this.burst(g.position, el, { n: 3, speed: 0.7, life: 0.35, size: 0.06, up: 0.2, grav: 0 }); }
     }).then(() => {
       if (!this.scene || !this.alive) return;
@@ -318,13 +346,33 @@ export class FX {
     return this.run(m, 0.45, p => { m.scale.setScalar(0.15 + p * 0.75); m.material.opacity = 0.5 * (1 - p); });
   }
 
-  /** What goes along with a Mok that runs up (looks.js, "melee"): charge, tornado, punches. */
+  /** What goes along with a Mok that runs up (looks.js, "melee"): charge, tornado, punches, claws, zapclaws, flop, teeth, sting. */
   rush(from, to, el) {
     const dir = to.clone().sub(from); dir.y = 0; const far = dir.length(); dir.normalize();
     if (el === 'charge') {
       for (let i = 0; i < 9; i++) setTimeout(() => { if (this.alive) this.burst(V(from.x, 0.15, from.z).addScaledVector(dir, far * i / 9), 'charge', { n: 12, speed: 1.6, life: 0.75, size: 0.24, up: 1.1, grav: -1 }); }, i * 45);
       setTimeout(() => { if (this.alive) { this.ring(to, '#ffd59a', { r: 4.5, life: 0.6 }); this.ring(to, '#ff8a4a', { r: 3, life: 0.5, y: 1 }); } }, 420);
       return;
+    }
+    if (el === 'claws' || el === 'zapclaws') { // two swipes, crosswise, with four claws each
+      const g = new THREE.Group(), zap = el === 'zapclaws', list = [0, 1].flatMap(n => [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(scratch, new THREE.MeshBasicMaterial({ color: PALETTE[el][zap ? i % 2 : i % 3], transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.position.set(to.x - dir.z * 0.1, 1.15 + (i - 1.5) * 0.3, to.z - dir.z * (0.55 + n * 0.1)); m.rotation.set(0, Math.PI / 2 - 0.55, (n ? -1 : 1) * 0.75, 'YXZ'); g.add(m); return { m, n, i }; })), done = [false, false];
+      return this.run(g, 1.05, (p, dt, s) => list.forEach(({ m, n, i }) => {
+        const u = (s - 0.34 - n * 0.16 - i * 0.015) / 0.1; m.visible = u > 0; const k = Math.max(0.01, Math.min(1, u)); m.scale.set(1.25 * k, 1.25 * (0.6 + 0.4 * k), 1); m.material.opacity = Math.max(0, 1 - Math.max(0, u - 1) / 3.2) * (zap ? 0.75 + 0.25 * Math.sin(s * 70 + i) : 1);
+        if (u > 0.5 && !done[n]) { done[n] = true; this.burst(V(to.x, 1.2, to.z - dir.z * 0.6), el, { n: zap ? 16 : 10, speed: 4, life: 0.5, size: zap ? 0.15 : 0.1, grav: -3 }); }
+      }));
+    }
+    if (el === 'flop') { // the ground shakes, and everything the belly has saved up jumps out
+      setTimeout(() => { if (!this.alive) return; this.ring(to, '#fff3b0', { r: 5.5, life: 0.7 }); this.ring(to, '#ffd21f', { r: 3.6, life: 0.55, y: 0.6 }); this.burst(V(to.x, 0.15, to.z), 'charge', { n: 34, speed: 5, life: 0.9, size: 0.26, up: 1.2, grav: -2 }); }, 400);
+      const g = new THREE.Group(), list = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(flash, new THREE.MeshBasicMaterial({ color: PALETTE.flop[i % 2], transparent: true, fog: false })), a = i / 10 * Math.PI * 2; m.rotation.set(0, -a, 0); g.add(m); return { m, a, i }; }); g.position.set(to.x, 0, to.z);
+      return this.run(g, 1.15, (p, dt, s) => list.forEach(({ m, a, i }) => { const u = (s - 0.4 - (i % 3) * 0.05) / 0.5; m.visible = u > 0 && u < 1 && Math.sin(s * 90 + i * 2) > -0.5; const r = 0.9 + u * 1.5; m.position.set(Math.cos(a) * r, 0.9 + Math.sin(i * 2.1) * 0.4, Math.sin(a) * r); m.scale.setScalar(0.55 + (i % 3) * 0.14); }));
+    }
+    if (el === 'teeth') { // two rows of teeth close around the target
+      const g = new THREE.Group(), white = () => new THREE.MeshStandardMaterial({ color: '#fffdf2', roughness: 0.25, emissive: '#8a8a70', emissiveIntensity: 0.3 }), rows = [1, -1].map(up => { const j = new THREE.Group(), gum = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.13, 10, 30, Math.PI).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#c94a63', roughness: 0.4, emissive: '#5a1626', emissiveIntensity: 0.4 })); gum.castShadow = true; j.add(gum); for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI, m = new THREE.Mesh(fang, white()); m.position.set(Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95); m.rotation.x = up > 0 ? Math.PI : 0; m.scale.setScalar(i === 2 || i === 6 ? 1.3 : 0.95); m.castShadow = true; j.add(m); } j.rotation.y = dir.z > 0 ? Math.PI : 0; g.add(j); return { j, up }; }); let shut = false; g.position.set(to.x, 1.15, to.z);
+      return this.run(g, 0.95, (p, dt, s) => { const open = s < 0.28 ? 1 : s < 0.42 ? 1 - ((s - 0.28) / 0.14) ** 2 : s < 0.55 ? 0 : (s - 0.55) / 0.4, grow = Math.min(1, s / 0.18) * Math.min(1, (0.95 - s) / 0.2); g.scale.setScalar(Math.max(0.01, grow * 1.15)); rows.forEach(({ j, up }) => { j.position.y = up * (0.27 + open * 0.95); }); if (s > 0.42 && !shut) { shut = true; this.burst(V(to.x, 1.15, to.z - dir.z * 0.5), 'teeth', { n: 22, speed: 4, life: 0.7, size: 0.12, grav: -5 }); } });
+    }
+    if (el === 'sting') { // a needle of light, in and out again
+      const g = new THREE.Group(), m = new THREE.Mesh(new THREE.ConeGeometry(0.13, 2.1, 16).rotateX(Math.PI / 2 * Math.sign(dir.z)), new THREE.MeshStandardMaterial({ color: '#2f3680', roughness: 0.15, metalness: 0.3, emissive: '#5a66ff', emissiveIntensity: 0.55 })); m.castShadow = true; g.add(m); let stuck = false;
+      return this.run(g, 0.85, (p, dt, s) => { const u = Math.max(0, (s - 0.26) / 0.16), out = Math.max(0, (s - 0.56) / 0.2), k = Math.min(1, u) ** 2 - Math.min(1, out); m.visible = u > 0 && out < 1; g.position.set(to.x, 1 + (1 - k) * 0.25, to.z - dir.z * (2.6 - k * 1.5)); if (k > 0.95 && !stuck) { stuck = true; this.burst(V(to.x, 1.1, to.z - dir.z * 0.35), 'sting', { n: 14, speed: 4.5, life: 0.5, size: 0.14, grav: -2 }); this.ring(V(to.x, 0, to.z), '#8f98ff', { r: 2.2, life: 0.5, y: 1.1 }); } });
     }
     if (el === 'punches') {
       const g = new THREE.Group(), N = 10, list = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(mitt, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#5a1414', emissiveIntensity: 0.3 })), a = i * 2.4; m.castShadow = true; g.add(m); return { m, at: V(Math.sin(a) * 1.9, 0.5 + (i * 0.37 % 1) * 1.5, -dir.z * (0.6 + 1.1 * Math.abs(Math.cos(a)))), hit: false }; });
@@ -344,7 +392,7 @@ export class FX {
     });
   }
 
-  /** What appears around a Mok that helps itself (looks.js, "aura"): care, shields, smoke, tunes. */
+  /** What appears around a Mok that helps itself (looks.js, "aura"): care, shields, smoke, tunes, paws. */
   around(at, el, big = 1) { // big: the size of the Mok
     if (el === 'smoke') {
       const g = new THREE.Group(), puffs = Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, m = new THREE.Mesh(ballB, new THREE.MeshStandardMaterial({ color: PALETTE.smoke[i % 3], transparent: true, roughness: 1, emissive: '#aab2c0', emissiveIntensity: 0.35 })); g.add(m); return { m, a, r: 0.25 + (i * 0.37 % 1) * 0.95, y: 0.3 + (i * 0.61 % 1) * 1.8, s: 0.5 + (i * 0.23 % 1) * 0.45, d: i * 0.012 }; });

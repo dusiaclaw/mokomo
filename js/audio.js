@@ -139,7 +139,20 @@ export const musicName = () => song?.id ?? null;
 
 // ---------- sound effects ----------
 /** Sounds of the animations in looks.js. */
+/** Prrrt: a low, fluttering tone. f = pitch at the start and the end, long = seconds. */
+const prrt = (t, f0, f1, long, loud) => { const n = Math.round(long / 0.032); for (let i = 0; i < n; i++) { const u = i / n, f = f0 + (f1 - f0) * u + Math.sin(i * 1.7) * f0 * 0.09; tone(t + i * 0.032 * (1 + u * 0.35), 'sawtooth', f, f * 0.82, loud * (1 - u * 0.45), 0.003, 0.03, sfxBus, 900); } noise(t, 'bandpass', 420, 230, 1.6, loud * 0.5, 0.02, long, sfxBus); };
 const OWN = {
+  claws: t => [0.32, 0.48].forEach(k => { noise(t + k, 'highpass', 3200, 6800, 1, 0.5, 0.004, 0.14, sfxBus); for (const f of [1900, 2650]) tone(t + k, 'triangle', f, f * 1.25, 0.09, 0.002, 0.2, sfxBus); }),
+  zapclaws: t => [0.32, 0.48].forEach(k => { noise(t + k, 'highpass', 2600, 5200, 1, 0.4, 0.003, 0.13, sfxBus); for (let i = 0; i < 4; i++) tone(t + k + i * 0.025, 'square', 900 + (i % 2) * 900, 300, 0.1, 0.001, 0.03, sfxBus); }),
+  flop: t => { tone(t, 'sine', 300, 760, 0.2, 0.12, 0.2, sfxBus); tone(t + 0.4, 'sine', 140, 30, 1, 0.002, 0.45, sfxBus); noise(t + 0.4, 'lowpass', 1500, 120, 0.7, 0.8, 0.002, 0.3, sfxBus); for (let i = 0; i < 6; i++) tone(t + 0.45 + i * 0.05, 'square', 1500 - (i % 3) * 400, 260, 0.08, 0.001, 0.035, sfxBus); tone(t + 0.62, 'sine', 90, 170, 0.35, 0.02, 0.2, sfxBus); },
+  teeth: t => { tone(t + 0.2, 'triangle', 240, 420, 0.14, 0.05, 0.12, sfxBus); for (const k of [0.4, 0.43]) { noise(t + k, 'bandpass', 2300, 1100, 2, 0.8, 0.001, 0.05, sfxBus); tone(t + k, 'square', 720, 300, 0.18, 0.001, 0.04, sfxBus); } for (let i = 0; i < 3; i++) noise(t + 0.56 + i * 0.09, 'lowpass', 1300, 500, 1, 0.4, 0.004, 0.05, sfxBus); }, // snap, and then it chews
+  sting: t => { for (let i = 0; i < 9; i++) tone(t + i * 0.035, 'sawtooth', 230 + (i % 2) * 26 + i * 14, 240 + i * 14, 0.13, 0.004, 0.035, sfxBus, 1700); tone(t + 0.38, 'triangle', 2600, 900, 0.3, 0.001, 0.1, sfxBus); tone(t + 0.46, 'sine', 700, 1300, 0.14, 0.005, 0.12, sfxBus); },
+  hairball: t => { for (const k of [0, 0.1, 0.2]) { noise(t + k, 'bandpass', 900, 380, 3, 0.75, 0.004, 0.05, sfxBus); tone(t + k, 'sawtooth', 170, 110, 0.2, 0.003, 0.05, sfxBus, 800); } tone(t + 0.28, 'sine', 380, 90, 0.4, 0.004, 0.12, sfxBus); for (const f of [1700, 2300, 3100]) tone(t + 0.5, 'triangle', f, f * 1.1, 0.1, 0.001, 0.3, sfxBus); },
+  stare: t => { tone(t, 'sine', 1900, 2500, 0.13, 0.05, 0.5, sfxBus); tone(t, 'sine', 1910, 2520, 0.13, 0.05, 0.5, sfxBus); noise(t, 'highpass', 5200, 7000, 1, 0.14, 0.05, 0.45, sfxBus); for (let i = 0; i < 6; i++) tone(t + 0.44 + i * 0.045, 'triangle', 2100 + (i * 5 % 4) * 420, 2300 + (i * 5 % 4) * 420, 0.1, 0.001, 0.1, sfxBus); },
+  burp: t => { for (let i = 0; i < 15; i++) { const f = 92 + Math.sin(i * 0.42) * 34 - i * 1.6; tone(t + i * 0.036, 'sawtooth', f, f * 0.9, 0.42 * (1 - i / 24), 0.004, 0.036, sfxBus, 1300); } noise(t, 'bandpass', 520, 300, 1.4, 0.4, 0.03, 0.5, sfxBus); },
+  stink: t => prrt(t, 135, 82, 0.5, 0.5),
+  megastink: t => { prrt(t, 105, 46, 0.95, 0.7); tone(t, 'sine', 80, 32, 0.8, 0.02, 0.8, sfxBus); prrt(t + 1.32, 150, 175, 0.1, 0.35); }, // and a little one afterwards
+  paws: t => { for (let i = 0; i < 26; i++) { noise(t + i * 0.042, 'lowpass', 340 + Math.sin(i * 0.5) * 110, 160, 1.4, 0.62 * Math.sin((i + 1) / 27 * Math.PI) + 0.06, 0.006, 0.03, sfxBus); } [0, 7, 12].forEach((k, i) => tone(t + 0.5 + i * 0.13, 'triangle', hz(64 + k), hz(64 + k), 0.13, 0.01, 0.3, sfxBus)); }, // purrs
   glove: t => { tone(t, 'triangle', 160, 620, 0.32, 0.005, 0.4, sfxBus); tone(t + 0.02, 'sine', 320, 1100, 0.12, 0.01, 0.35, sfxBus); for (let i = 0; i < 5; i++) tone(t + 0.55 + i * 0.07, 'triangle', 420 - i * 50, 300 - i * 40, 0.12, 0.003, 0.06, sfxBus); },
   plunger: t => { noise(t, 'bandpass', 700, 2200, 1.4, 0.4, 0.1, 0.35, sfxBus); tone(t + 0.48, 'sine', 420, 80, 0.7, 0.003, 0.1, sfxBus); tone(t + 1.22, 'sine', 160, 900, 0.5, 0.01, 0.12, sfxBus); }, // stuck... and plop
   boomerang: t => { for (let i = 0; i < 9; i++) noise(t + i * 0.12, 'bandpass', 700 + (i % 2) * 500, 1500, 2.2, 0.32, 0.03, 0.07, sfxBus); },
@@ -163,7 +176,7 @@ const OWN = {
   tunes: t => [0, 4, 7, 4, 9, 7, 12].forEach((k, i) => tone(t + i * 0.09, 'square', hz(67 + k), hz(67 + k), 0.08, 0.004, 0.1, sfxBus)),
 };
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { donatniko: [165, 'sine'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'], pampuch: [160, 'sine'], dzdzownica: [620, 'sine'], frogopig: [150, 'sawtooth'], mrmok: [130, 'triangle'], petarda: [290, 'square'], wilga: [500, 'triangle'], set: [430, 'sine'] };
+const BASE = { dusia: [520, 'triangle'], kokoko: [250, 'triangle'], algo: [190, 'square'], molg: [340, 'sine'], golm: [680, 'sawtooth'], donatniko: [165, 'sine'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'], pampuch: [160, 'sine'], dzdzownica: [620, 'sine'], frogopig: [150, 'sawtooth'], mrmok: [130, 'triangle'], petarda: [290, 'square'], wilga: [500, 'triangle'], set: [430, 'sine'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),

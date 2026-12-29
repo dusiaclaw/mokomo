@@ -142,6 +142,20 @@ export const MOVES = {
   hypnosis: { name: 'Hypnosis', el: 'psychic', kind: 'hit', cost: 26, power: 22, acc: 92, uses: 6, fx: 'spray', look: 'hypno', effect: 'slow', text: 'Turning rings make the target sleepy and halve its speed for 3 turns.' },
   kick: { name: 'Kick', el: 'fairy', kind: 'hit', cost: 34, power: 32, acc: 86, uses: 4, fx: 'melee', look: 'kick', effect: 'weak', text: 'A whole row of feet kicks the target, which hits 25% softer for 3 turns.' },
   slipperymud: { name: 'Slippery Mud', el: 'fairy', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'spray', look: 'mud', effect: 'weak', text: 'The target slips and hits 25% softer for 3 turns.' },
+  // Cats and insects
+  steelclaws: { name: 'Steel Claws', el: 'steel', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'melee', look: 'claws', text: 'Shining claws, freshly sharpened on the sofa.' },
+  icehairball: { name: 'Ice Hairball', el: 'ice', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'bolt', look: 'hairball', effect: 'slow', text: 'Hck, hck, hck... A frozen ball of fur halves the target’s speed for 3 turns.' },
+  icystare: { name: 'Icy Stare', el: 'ice', kind: 'hit', cost: 20, power: 21, acc: 92, uses: 7, fx: 'spray', look: 'stare', effect: 'slow', text: 'Two huge eyes, no blinking. The target freezes and moves at half speed for 3 turns.' },
+  bellyflop: { name: 'Belly Flop', el: 'electric', kind: 'hit', cost: 36, power: 36, acc: 80, uses: 4, fx: 'melee', look: 'flop', effect: 'slow', text: 'Lands on the target belly first. Flat as a pancake, it moves at half speed for 3 turns.' },
+  zapclaws: { name: 'Zap Claws', el: 'electric', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'melee', look: 'zapclaws', text: 'Cat claws with a lightning bolt in every tip.' },
+  purrgenerator: { name: 'Purr Generator', el: 'electric', kind: 'self', cost: 15, acc: 100, uses: 3, fx: 'aura', look: 'paws', effect: 'power', text: 'Purring makes electricity. Hits 35% harder for 3 turns.' },
+  burp: { name: 'Burp', el: 'bug', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'burp', effect: 'weak', text: 'Loud, long and without saying sorry. The target hits 25% softer for 3 turns.' },
+  chomp: { name: 'Chomp', el: 'bug', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'teeth', text: 'Takes a big bite, just like out of a leaf.' },
+  quickpunch: { name: 'Quick Punch', el: 'bug', kind: 'hit', cost: 24, power: 24, acc: 96, uses: 5, fx: 'melee', look: 'punches', first: true, text: 'Six feet, six punches. Goes before normal moves.' },
+  fart: { name: 'Fart', el: 'bug', kind: 'hit', cost: 26, power: 26, acc: 90, uses: 5, fx: 'spray', look: 'stink', effect: 'slow', text: 'Turns around and... prrrt! In the green cloud the target moves at half speed for 3 turns.' },
+  pounce: { name: 'Pounce', el: 'bug', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', look: 'charge', text: 'Nobody expects a cocoon to jump.' },
+  megafart: { name: 'Mega Fart', el: 'sky', kind: 'hit', cost: 36, power: 46, acc: 74, uses: 3, fx: 'spray', look: 'megastink', text: 'The most powerful wind of all. Even the clouds move away.' },
+  sting: { name: 'Sting', el: 'bug', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'melee', look: 'sting', effect: 'weak', text: 'One quick stab with the stinger. The target hits 25% softer for 3 turns.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },
@@ -185,5 +199,5 @@ export const typesOf = c => (c.el2 ? [c.el, c.el2] : [c.el]);
 
 export function learnable(cid) {
   const c = MOKI[cid];
-  return Object.keys(MOVES).filter(id => typesOf(c).includes(MOVES[id].el) || MOVES[id].el === 'wild' || id === c.extra);
+  return Object.keys(MOVES).filter(id => typesOf(c).includes(MOVES[id].el) || MOVES[id].el === 'wild' || id === c.extra || id === c.also);
 }
