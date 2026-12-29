@@ -326,9 +326,9 @@ const MOODS = {
 
 // --- Helpers for the horses (kelan, deneliks), the brick tower (karan) and the dough Moki (komet, kotem) ---
 /** Cuts one shape with another; soft rounds the edge. */
-const carve = (soft, a, b) => { const f = (x, y, z) => { const p = a(x, y, z), q = b(x, y, z), h = Math.max(soft - Math.abs(p - q), 0) / soft; return Math.max(p, q) + h * h * soft / 4; }; f.min = a.min; f.max = a.max; return f; };
+export const carve = (soft, a, b) => { const f = (x, y, z) => { const p = a(x, y, z), q = b(x, y, z), h = Math.max(soft - Math.abs(p - q), 0) / soft; return Math.max(p, q) + h * h * soft / 4; }; f.min = a.min; f.max = a.max; return f; };
 /** A box that gets narrower upwards: hx and hz are [bottom, top] half widths, hy half the height, round its edges. */
-const wedge = ([cx, cy, cz], hx, hz, hy, round) => {
+export const wedge = ([cx, cy, cz], hx, hz, hy, round) => {
   const f = (x, y, z) => { const k = Math.max(0, Math.min(1, (y - cy + hy) / hy / 2)), d = [Math.abs(x - cx) - hx[0] - (hx[1] - hx[0]) * k + round, Math.abs(y - cy) - hy + round, Math.abs(z - cz) - hz[0] - (hz[1] - hz[0]) * k + round]; return Math.hypot(...d.map(v => Math.max(v, 0))) + Math.min(Math.max(...d), 0) - round; };
   const X = Math.max(...hx), Z = Math.max(...hz); f.min = [cx - X, cy - hy, cz - Z]; f.max = [cx + X, cy + hy, cz + Z]; return f;
 };
@@ -501,6 +501,7 @@ class Rig {
     if (n === 'faint') return [[0.8, -0.35 + p * 0.5, 0.1], [0.9, -0.5, 0], 6];
     if (n === 'enter') return [[0.75, 0.75 - p, 0], [0.55, 1 - p * 1.6, 0.2], 14];
     if (n === 'win') { const h = Math.abs(Math.sin(a.t * 4.6)); return [[0.7, 0.25 + h * 0.8, 0.15], [-0.05, 1, 0.1 + (1 - h) * 0.4], 16]; }
+    if (this.steer !== undefined) { const q = this.steer * (i ? -0.45 : 0.45) * L.out * (i ? 1 : -1); return [[0.42, -0.75, 0.6], [-0.3, 0.2 + q, 1], 14]; } // hands on the steering wheel
     if (run > 0.05) { const q = Math.sin(this.now * 15 + (i ? PI : 0)); return [[0.28, -1, q * 1.1], [-0.05, -0.15 + q * 0.5, 1], 16]; } // against the legs
     if (lift > 0.25) return [[0.6, 0.3 + lift * 0.6, 0.15], [w * 0.4, 1, 0.1], 10]; // cheering or dancing in a game
     // Waiting: every few seconds each arm finds something else to do

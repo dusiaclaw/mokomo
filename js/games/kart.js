@@ -3,7 +3,8 @@ import { World, V, rnd, clamp, THREE, solid, COLORS } from './world.js';
 import { place, tree, pine, rock } from '../stadiums.js';
 import { Pile } from '../arenas.js';
 import { sfx } from '../audio.js';
-
+import { MOKI, ELEMENTS } from '../data.js';
+import { GoKart } from './karts.js';
 
 const LAPS = 3, ROAD = 4.6, N = 480, FAST = 17;
 const TRACKS = {
@@ -15,6 +16,8 @@ const TRACKS = {
     look: { fog: '#dcebf6', near: 60, far: 170, sky: [[-0.2, '#dcebf6'], [0.05, '#e6f1f8'], [0.4, '#93c1ea'], [1, '#4a86cc']], view: 'alps.webp', light: '#ffffff', ground: '#b9c9dc', sun: '#fff4dc', power: 2.2 } },
 };
 const ITEMS = { boost: '🚀', peel: '🍌', ball: '⚽' };
+/** The colour of the Mok's type, or of its second type, as long as it is unlike the colours of both players; otherwise gold. */
+const trimFor = m => { const far = c => COLORS.every(k => { const p = new THREE.Color(k), q = new THREE.Color(c); return Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) > 0.42; }); return [m.el, m.el2].filter(e => e && e !== 'plain').map(e => ELEMENTS[e].color).find(far) || '#ffc83d'; };
 export default class Kart extends World {
   constructor(stage, o) {
     super(stage, o); const T = TRACKS[o.track] || TRACKS.jaslo, s = this.scene; place(s, T.look); this.cams = [0, 1].map(() => new THREE.PerspectiveCamera(62, 1, 0.1, 300));
@@ -28,7 +31,7 @@ export default class Kart extends World {
     const pile = new Pile(); for (let i = 0; i < 230; i++) { const a = rnd(6.28), d = Math.sqrt(rnd()) * 74, x = Math.cos(a) * d, z = Math.sin(a) * d; if (this.near(x, z).d < ROAD + 3.2) continue; const h = rnd(2.6, 5.5), c = T.leaf[i % 3]; if (T.plant === 'tree') tree(pile, x, z, h, c, '#6b4a33', i, 0); else if (T.plant === 'pine') pine(pile, x, z, h * 1.2, c, '#ffffff', 0); else pile.add(rock(rnd(0.6, 2.2), 0, 0.35, i), T.leaf[i % 9 === 0 ? 2 : i % 2], [x, 0.2, z], [rnd(3), rnd(3), 0]); } const wood = pile.mesh(null); wood.castShadow = false; s.add(wood);
     this.pads = [0.14, 0.41, 0.63, 0.86].map(k => { const i = Math.floor(k * N), m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#38e0ff', transparent: true, opacity: 0.85 })), off = rnd(-2, 2), p = this.at(i, off); m.position.set(p.x, 0.06, p.z); m.rotation.y = Math.atan2(this.dir[i].x, this.dir[i].z); s.add(m); return { m, x: p.x, z: p.z }; });
     this.boxes = [0.09, 0.3, 0.52, 0.75].flatMap(k => [-2.8, 0, 2.8].map(off => { const p = this.at(Math.floor(k * N), off), m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ff9d1e', emissiveIntensity: 0.5, transparent: true, opacity: 0.88 })); m.position.set(p.x, 0.85, p.z); s.add(m); return { m, x: p.x, z: p.z, off: 0 }; }));
-    this.karts = this.a.map((a, i) => { const k = new THREE.Group(), body = solid(new THREE.BoxGeometry(1.3, 0.34, 2), COLORS[i]), nose = solid(new THREE.BoxGeometry(0.9, 0.24, 0.6), '#ffffff'), wing = solid(new THREE.BoxGeometry(1.4, 0.1, 0.4), COLORS[i]); body.position.y = 0.42; nose.position.set(0, 0.38, 1.2); wing.position.set(0, 0.95, -1); k.add(body, nose, wing); k.wheels = [[-0.75, 0.7], [0.75, 0.7], [-0.75, -0.7], [0.75, -0.7]].map(([x, z]) => { const w = solid(new THREE.CylinderGeometry(0.33, 0.33, 0.3, 16).rotateZ(Math.PI / 2), '#22262e'); w.position.set(x, 0.33, z); k.add(w); return w; }); s.add(k); a.ring.visible = false; a.ring.removeFromParent(); a.ring = null; a.rig.root.scale.multiplyScalar(0.8); return k; });
+    this.karts = this.a.map((a, i) => { a.ring.removeFromParent(); a.ring = null; a.rig.root.scale.multiplyScalar(0.8); a.rig.steer = 0; return new GoKart(s, COLORS[i], trimFor(MOKI[a.cid]), String(i + 1)); });
     this.shade = this.a.map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.28, depthWrite: false })); s.add(m); return m; });
     this.things = []; this.ui = document.createElement('div'); this.ui.className = 'race'; const xs = this.pts.map(p => `${p.x.toFixed(1)},${p.z.toFixed(1)}`); this.ui.innerHTML = `<div class="item p0"></div><div class="item p1"></div><svg viewBox="-54 -54 108 108" aria-hidden="true"><polygon points="${xs.join(' ')}" fill="none" stroke="#f5e6cc" stroke-width="6" stroke-linejoin="round"/>${COLORS.map(c => `<circle r="7" fill="${c}" stroke="#1d2a30" stroke-width="2"/>`).join('')}</svg>`; o.over.append(this.ui); this.icons = this.ui.querySelectorAll('.item'); this.dots = this.ui.querySelectorAll('circle');
   }
@@ -44,7 +47,7 @@ export default class Kart extends World {
   step(dt) {
     const [p, q] = this.a;
     this.a.forEach((a, i) => {
-      const inp = this.input(i, dt), foe = this.a[1 - i], road = this.near(a.pos.x, a.pos.z, a.i0); let di = road.i - a.i0; if (di > N / 2) di -= N; if (di < -N / 2) di += N; a.way += di; a.i0 = road.i; const off = road.d > ROAD + 0.5;
+      const inp = this.input(i, dt), foe = this.a[1 - i], road = this.near(a.pos.x, a.pos.z, a.i0); let di = road.i - a.i0; if (di > N / 2) di -= N; if (di < -N / 2) di += N; a.way += di; a.i0 = road.i; const off = a.off = road.d > ROAD + 0.5; a.brake = inp.y < -0.5;
       a.boost -= dt; a.spin -= dt; const behind = clamp((foe.way - a.way) / 60, -0.3, 1), top = FAST * (1 + behind * 0.1) * (off ? 0.5 : 1) * (a.boost > 0 ? 1.5 : 1) * (inp.y < -0.5 ? 0.35 : 1) * (a.spin > 0 ? 0.15 : 1) * (1 - Math.abs(inp.x) * 0.06);
       a.speed += (top - a.speed) * (1 - Math.exp(-(a.boost > 0 ? 4 : a.speed > top ? 3 : 1.5) * dt)); a.slide += (inp.x - a.slide) * (1 - Math.exp(-9 * dt)); if (a.spin <= 0) a.yaw -= a.slide * dt * 1.95 * Math.min(1, a.speed / 6);
       a.pos.x += Math.sin(a.yaw) * a.speed * dt; a.pos.z += Math.cos(a.yaw) * a.speed * dt; a.face = a.turn = a.yaw + (a.spin > 0 ? a.spin * 11.4 : 0);
@@ -66,8 +69,9 @@ export default class Kart extends World {
   }
   update(dt) {
     this.boxes.forEach((b, i) => { b.m.rotation.y += dt * 1.6; b.m.position.y = 0.9 + Math.sin(this.t * 3 + i) * 0.1; }); this.pads.forEach(p => { p.m.material.opacity = 0.6 + Math.sin(this.t * 9) * 0.3; });
-    this.a.forEach((a, i) => { const k = this.karts[i]; k.position.copy(a.pos); k.rotation.set(0, a.turn, -(a.slide || 0) * -0.06); k.wheels.forEach((w, n) => { w.rotation.set((this.t * (a.speed || 0)) * 2, n < 2 ? -(a.slide || 0) * 0.4 : 0, 0, 'YXZ'); }); a.moving = 0; const o = a.rig.pose; o.y = 0.55 / a.scale; o.rz = (a.slide || 0) * 0.12; this.shade[i].position.set(a.pos.x, 0.07, a.pos.z); this.dots[i].setAttribute('cx', a.pos.x.toFixed(1)); this.dots[i].setAttribute('cy', a.pos.z.toFixed(1)); });
+    this.a.forEach((a, i) => { const k = this.karts[i]; k.root.position.copy(a.pos); k.root.rotation.y = a.turn; k.drive({ speed: this.live ? a.speed : 0, slide: a.slide, boost: a.boost, brake: a.brake, rough: a.off ? 1 : 0 }, this.t, dt); a.rig.steer = k.steer; a.moving = 0; const o = a.rig.pose; o.y = 0.42 / a.scale + k.body.position.y; o.z = -0.16 / a.scale; o.rz = k.steer * 0.1; this.shade[i].position.set(a.pos.x, 0.07, a.pos.z); this.dots[i].setAttribute('cx', a.pos.x.toFixed(1)); this.dots[i].setAttribute('cy', a.pos.z.toFixed(1)); });
   }
+  close() { this.karts.forEach(k => k.dispose()); }
   views(w, h) {
     const tall = w < h, W = tall ? w : Math.floor(w / 2), H = tall ? Math.floor(h / 2) : h;
     return this.cams.map((c, i) => { const a = this.a[i], yaw = a.yaw ?? a.face; a.look = a.look === null || a.look === undefined ? yaw : a.look + Math.atan2(Math.sin(yaw - a.look), Math.cos(yaw - a.look)) * 0.12; a.wide = (a.wide || 0) + ((a.boost > 0 ? 9 : 0) - (a.wide || 0)) * 0.1; c.fov = 60 + a.wide; c.aspect = W / H; c.position.set(a.pos.x - Math.sin(a.look) * 6.4, 3.5, a.pos.z - Math.cos(a.look) * 6.4); c.lookAt(a.pos.x + Math.sin(a.look) * 5, 0.9, a.pos.z + Math.cos(a.look) * 5); return { cam: c, x: tall ? 0 : i * W, y: tall ? (1 - i) * H : 0, w: W, h: H }; });
