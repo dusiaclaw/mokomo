@@ -35,6 +35,9 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/i18n.js`: Polish texts and the language switch
 - `img/`, `audio/`: background pictures and music made with Gemini
 
+## Games for two
+The Games tab has ten games for one keyboard (WASD + Space, arrows + Enter) or one tablet, also against the computer. All Moki play equally well there. `js/games/list.js` lists them, `world.js` has the parts they share, `party.js` runs the rounds, and each game is one file. A new game needs an entry in the list, its file, a picture in `img/games/` and Polish texts. `tools/dance/beats.py` finds the beats of the Dance-Off songs.
+
 ## Creating a new Mok
 Follow [docs/CREATING-MOKI.md](docs/CREATING-MOKI.md).
 
@@ -56,6 +59,7 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 ## Tests
 - `node tests/texts.test.mjs`: every text has a Polish version
 - `node tests/rules.test.mjs`: rules and a balance report
+- `node tests/games.mjs [ids]`: plays the games for two to the end, computer against computer (requirements at the top of the file)
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
 
 ## Licences

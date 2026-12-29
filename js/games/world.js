@@ -80,7 +80,7 @@ export class World {
   views(w, h) {
     const c = this.cam; c.aspect = w / h; c.fov = this.fov;
     const half = Math.tan(this.fov * Math.PI / 360), dir = this.eye.clone().sub(this.aim), need = this.radius / Math.sin(Math.atan(half * Math.min(1.25, c.aspect)));
-    c.position.copy(this.aim).add(dir.setLength(need));
+    c.position.copy(this.aim).add(dir.setLength(need)); const f = this.scene.fog; if (f) { this.mist ??= [f.near, f.far]; const more = Math.max(0, need - 17); f.near = this.mist[0] + more; f.far = this.mist[1] + more; } // tall screens look from further away
     if (this.shake > 0.004) { c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake; this.shake *= 0.9; }
     c.lookAt(this.aim); return [{ cam: c, x: 0, y: 0, w, h }];
   }

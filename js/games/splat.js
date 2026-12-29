@@ -4,18 +4,18 @@ import { sfx } from '../audio.js';
 import { t } from '../i18n.js';
 
 const PAINT = ['#1273dc', '#f03528'];
-const W = 6.4, D = 4.4, NX = 64, NZ = 44, TIME = 45, PX = 80; // half sizes in metres, cells, seconds, picture points per metre
+const W = 6.4, D = 4.4, NX = 64, NZ = 44, TIME = 45, PX = 48; // half sizes in metres, cells, seconds, picture points per metre
 export default class Splat extends World {
   constructor(stage, o) {
     super(stage, o); this.eye.set(0, 13, 8.5); this.aim.set(0, 0, 0.4); this.radius = 6.6;
-    const c = this.pic = document.createElement('canvas'); c.width = W * 2 * PX; c.height = D * 2 * PX; this.g = c.getContext('2d');
-    this.map = new THREE.CanvasTexture(c); this.map.colorSpace = THREE.SRGBColorSpace; this.map.anisotropy = 4;
+    const c = this.pic = document.createElement('canvas'); c.width = W * 2 * PX; c.height = D * 2 * PX; this.g = c.getContext('2d', { willReadFrequently: true });
+    this.map = new THREE.CanvasTexture(c); this.map.colorSpace = THREE.SRGBColorSpace; this.map.generateMipmaps = false; this.map.minFilter = THREE.LinearFilter;
     const base = solid(new THREE.BoxGeometry(W * 2 + 0.5, 0.5, D * 2 + 0.5), '#8a93a3'); base.position.y = 0.05; this.scene.add(base);
     const top = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, D * 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: this.map, roughness: 0.9 })); top.position.y = 0.315; top.receiveShadow = true; this.scene.add(top);
     this.can = new THREE.Group(); const body = solid(new THREE.CylinderGeometry(0.34, 0.3, 0.6, 20), '#dfe6ee', { metalness: 0.4, roughness: 0.3 }), paint = solid(new THREE.CylinderGeometry(0.29, 0.29, 0.05, 20), '#7be06a', { emissive: '#7be06a', emissiveIntensity: 0.6 }); paint.position.y = 0.3; this.can.add(body, paint); this.scene.add(this.can);
   }
   setup() {
-    const g = this.g; g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, this.pic.width, this.pic.height); g.strokeStyle = '#e3ddd0'; g.lineWidth = 3; for (let x = 0; x <= W * 2; x++) { g.beginPath(); g.moveTo(x * PX, 0); g.lineTo(x * PX, D * 2 * PX); g.stroke(); } for (let y = 0; y <= D * 2; y++) { g.beginPath(); g.moveTo(0, y * PX); g.lineTo(W * 2 * PX, y * PX); g.stroke(); }
+    const g = this.g; g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, this.pic.width, this.pic.height); g.strokeStyle = '#e3ddd0'; g.lineWidth = 2; for (let x = 0; x <= W * 2; x++) { g.beginPath(); g.moveTo(x * PX, 0); g.lineTo(x * PX, D * 2 * PX); g.stroke(); } for (let y = 0; y <= D * 2; y++) { g.beginPath(); g.moveTo(0, y * PX); g.lineTo(W * 2 * PX, y * PX); g.stroke(); }
     this.map.needsUpdate = true; this.cells = new Int8Array(NX * NZ).fill(-1); this.count = [0, 0]; this.left = TIME; this.nextCan = 7; this.can.visible = false;
     this.a.forEach((a, i) => { a.place(i ? 5 : -5, 0.32, 0, i ? -Math.PI / 2 : Math.PI / 2); Object.assign(a, { rest: 0, big: 0, stun: 0, plan: null }); this.splat(i, a.pos.x, 0, 1); }); this.score();
   }

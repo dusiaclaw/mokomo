@@ -262,6 +262,28 @@ input[type=text]{background:#172126;border:2px solid var(--line);border-radius:1
 .pads .p0 button{border-color:#3fa7ff;}.pads .p1 button{border-color:#ff6a5e}.pads button.on{background:#f5e6cc66}
 .pads.arrows .half{display:flex;height:34%;padding:0 5px}.pads.arrows button{flex:1;border:0;background:none;color:transparent}
 
+/* Penalty shoot-out */
+.pen{position:absolute;inset:0;pointer-events:none}.pen>div{position:absolute;bottom:20px;width:min(230px,32vw);background:#1d2a30e0;border-radius:12px;padding:8px 14px 12px;border-bottom:4px solid var(--c)}.pen .p0{left:14px}.pen .p1{right:14px}
+.pen b{font:400 21px var(--head)}.meter{position:relative;height:16px;border-radius:8px;background:#0f171b;overflow:hidden}.meter em{position:absolute;inset:0 auto 0 0;background:#7cc95a66}.meter i{position:absolute;inset:0 auto 0 0;background:var(--c);opacity:.9}
+.kicks{position:absolute;top:14px;left:50%;translate:-50% 0;display:grid;gap:2px;background:#1d2a30e0;border-radius:12px;padding:6px 16px;font-weight:800;font-size:19px;line-height:1.2;white-space:nowrap}
+
+/* Boss, tower and kart */
+.giant{position:absolute;top:14px;left:50%;translate:-50% 0;width:min(420px,38vw);text-align:center}.giant b{font:400 21px var(--head);text-shadow:0 2px 6px #1d2a30}.giant .meter{height:18px}.giant .meter i{background:#f0542f;opacity:1;transition:width .15s}
+.tower::after,.kart::after{content:'';position:absolute;inset:0 calc(50% - 2px);background:#1d2a30;pointer-events:none}
+.race{position:absolute;inset:0;pointer-events:none;z-index:1}.race svg{position:absolute;top:8px;left:50%;translate:-50% 0;width:min(120px,20vw);background:#1d2a30d0;border-radius:14px;padding:5px}
+.item{position:absolute;bottom:18px;width:76px;height:76px;border-radius:18px;background:#1d2a30b0;border:4px solid #4a6069;display:grid;place-items:center;font-size:42px}.item.p0{left:16px}.item.p1{right:16px}.item.on{border-color:var(--torch)}
+@media (max-aspect-ratio:1/1){.kart::after{inset:calc(50% - 2px) 0}.item.p0{bottom:calc(50% + 14px)}}
+
+/* Touch buttons on the screen: bars and boxes move out of their way */
+.pts{white-space:nowrap}
+.game:has(.pads) .pen>div{bottom:auto;top:84px}.game:has(.pads) .item{bottom:auto;top:84px}
+@media (max-width:700px){
+  .pads.stick:not(.alone) button{bottom:178px;right:auto;left:44px}
+  .kicks,.race svg{top:60px}.giant{top:66px;width:70vw}.game .clock{top:58px}.game:has(.pads) .pen>div{top:122px;width:42vw}
+  .hud .pts{font-size:20px}.hud .who img{display:none}.game .hud .pips u{width:12px;height:12px}
+}
+@media (max-aspect-ratio:1/1){.game:has(.pads) .item.p1{top:calc(50% + 14px)}}
+
 /* Battle */
 #battle{position:fixed;inset:0;z-index:3;user-select:none;-webkit-user-select:none;overflow:hidden}
 body.fight{overflow:hidden}
