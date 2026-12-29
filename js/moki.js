@@ -426,8 +426,9 @@ export const MOKI = {
       "skills": {"hp":26,"atk":28,"def":22,"spd":14,"luk":10},
       "moves": [
         {"id":"swordattack","p":0,"a":0,"u":0},
-        {"id":"hatwhack","p":0,"a":1,"u":0},
-        {"id":"bigpurr","p":0,"a":0,"u":0}
+        {"id":"ownniewidzialnycios","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":2,"a":0,"u":0},
+        {"id":"ownssacycios","p":0,"a":0,"u":0}
       ]
     }
   },
