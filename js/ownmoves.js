@@ -3,5 +3,5 @@
 // The other fields are the same as in MOVES in data.js. How to finish a draft: docs/CREATING-MOKI.md, "Attacks from the Moki-Builder".
 export const OWN_MOVES = {
   "ownunik": {"name":"unik","el":"plain","kind":"hit","cost":18,"power":25,"acc":90,"uses":6,"fx":"bolt","text":"sprawia ze atak przeciwnika nie trafia","pl":{"name":"unik","text":"sprawia ze atak przeciwnika nie trafia"},"idea":"","status":"draft","made":"2026-12-29"},
-  "ownszarza": {"name":"szarza","el":"plain","kind":"hit","cost":18,"power":25,"acc":90,"uses":7,"fx":"melee","text":"moki uderza w przeciwnika powodujac przyplyw obrazen","pl":{"name":"szarza","text":"moki uderza w przeciwnika powodując przypływ obrażeń"},"idea":"","status":"draft","made":"2026-12-29"},
+  "ownszarza": {"name":"szarza","el":"plain","kind":"hit","cost":18,"power":25,"acc":90,"uses":7,"fx":"melee","text":"moki uderza w przeciwnika powodujac przyplyw obrazen","pl":{"name":"Szarza","text":"Moki uderza w przeciwnika powodując przypływ obrażeń"},"idea":"","status":"draft","made":"2026-12-29"},
 };
