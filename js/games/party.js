@@ -54,10 +54,11 @@ function drawCup() {
   page.innerHTML = `<div class="setup cuppage"><header><button class="btn" id="park">← ${t('Moki Park')}</button><h2>${t('Moki Cup')}</h2></header>
     <div class="cupscore">${who(0)}<ol>${cup.games.map((id, k) => `<li class="${k < cup.at ? 'was' : k === cup.at ? 'now' : ''}" ${k < cup.at && cup.log[k] >= 0 ? `style="--c:${COLORS[cup.log[k]]}"` : ''}>${k < cup.at ? `<img src="img/games/${id}.webp" alt="${t(of(id).name)}">` : k + 1}</li>`).join('')}</ol>${who(1)}</div>
     ${over ? `<div class="trophy"><i>🏆</i><h2 style="color:${COLORS[champ]}">${s.alone ? (champ ? t('The computer gets the cup!') : t('You get the cup!')) : t('{0} gets the cup!', MOKI[s.cids[champ]].name)}</h2></div>`
-    : `<div class="next"><img src="img/games/${g.id}.webp" alt="" width="640" height="360"><div><small>${t('Game {0} of {1}', cup.at + 1, cup.games.length)}</small><h3>${t(g.name)}</h3><p>${t(g.how)}</p></div></div>`}
+    : `<div class="next"><img src="img/games/${g.id}.webp" alt="" width="640" height="360"><div><small>${t('Game {0} of {1}', cup.at + 1, cup.games.length)}</small><h3>${t(g.name)}</h3><p>${t(g.how)}</p>${g.levels ? [0, 1].filter(i => !(i && s.alone)).map(i => `<p class="pick" style="--c:${COLORS[i]}"><b>${name(i)}</b></p>${levelBar(g, s, i)}`).join('') : ''}</div></div>`}
     <div class="acts"><button class="btn main" id="go">${over ? t('New cup') : t('Start')}</button>${over ? '' : `<button class="btn" id="stop">${t('End the cup')}</button>`}</div></div>`;
   $('#park').onclick = () => { sfx.tap(); cupOpen = false; if (over) cup = null; game = null; drawGames(); };
   $('#go').onclick = () => { if (over) { sfx.tap(); cup = null; cupOpen = false; open(CUP); } else { sfx.count(true); play(g, s); } };
+  page.querySelectorAll('[data-level]').forEach(b => { b.onclick = () => { sfx.tap(); const [i, k] = b.dataset.level.split(',').map(Number), y = scrollY; levelOf(g, s)[i] = k; ui.store(); drawCup(); scrollTo(0, y); $(`[data-level="${b.dataset.level}"]`).focus({ preventScroll: true }); }; });
   if ($('#stop')) $('#stop').onclick = () => ui.dialog(page, `<h2>${t('End the cup?')}</h2><div class="acts"><button class="btn main">${t('Keep playing')}</button><button class="btn" id="yes">${t('End the cup')}</button></div>`, d => { $('#yes', d).onclick = () => { cup = null; cupOpen = false; game = null; setTimeout(drawGames); }; });
   if (over && !cup.sung) { cup.sung = true; sfx.win(); sfx.cry(s.cids[champ]); }
 }
@@ -69,28 +70,31 @@ function cupResult(winner) { if (winner >= 0) cup.wins[winner]++; cup.log.push(w
 function choices() {
   const s = ui.save.party ??= {}, all = ui.visible();
   s.cids = [0, 1].map(i => (all.includes(s.cids?.[i]) ? s.cids[i] : i ? all.find(id => id !== s.cids?.[0] && id !== ui.save.active) ?? all[0] : ui.save.active));
-  s.alone = !!s.alone; if (![3, 5, 7].includes(s.long)) s.long = 5; s.levels = [0, 1].map(i => ([0, 1, 2].includes(s.levels?.[i]) ? s.levels[i] : 0)); if (!Object.hasOwn(SONGS, s.song)) s.song = Object.keys(SONGS)[0];
+  s.alone = !!s.alone; s.solo = !!s.solo; s.steps = [0, 1].map(i => ([0, 1, 2, 3, 4, 5].includes(s.steps?.[i]) ? s.steps[i] : 2)); if (![3, 5, 7].includes(s.long)) s.long = 5; s.levels = [0, 1].map(i => ([0, 1, 2].includes(s.levels?.[i]) ? s.levels[i] : 0)); if (!Object.hasOwn(SONGS, s.song)) s.song = Object.keys(SONGS)[0];
   if (!GAMES.find(g => g.tracks)?.tracks.includes(s.track)) s.track = 'jaslo';
   return s;
 }
+const levelOf = (g, s) => s[g.keep || 'levels'] ?? s.levels; // the math levels are kept apart from the dance levels
+const levelBar = (g, s, i) => `<div class="seg" role="group" aria-label="${t('Difficulty')}">${g.levels.map((l, k) => `<button data-level="${i},${k}" aria-pressed="${levelOf(g, s)[i] === k}">${t(l)}</button>`).join('')}</div>`;
 export const leaveSetup = () => { game = null; };
 function drawSetup() {
   const g = game, s = choices(), all = ui.visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl')), touch = matchMedia('(hover: none)').matches;
-  const keys = i => (touch ? '' : s.alone ? t('WASD or arrow keys') : i ? t('Arrow keys') : 'WASD') + (touch || g.pad === 'arrows' ? '' : ' + ' + (s.alone ? t('Space or Enter') : i ? 'Enter' : t('Space')));
-  const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : s.alone ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
+  const solo = !!g.solo && s.solo, one = s.alone || solo;
+  const keys = i => (touch ? '' : one ? t('WASD or arrow keys') : i ? t('Arrow keys') : 'WASD') + (touch || g.pad === 'arrows' ? '' : ' + ' + (one ? t('Space or Enter') : i ? 'Enter' : t('Space')));
+  const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
     <div class="mine"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b></div>
     <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${all.map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
-    ${g.levels && !(i && s.alone) ? `<div class="seg" role="group" aria-label="${t('Difficulty')}">${g.levels.map((l, k) => `<button data-level="${i},${k}" aria-pressed="${s.levels[i] === k}">${t(l)}</button>`).join('')}</div>` : ''}</section>`;
+    ${g.levels && !(i && s.alone) ? levelBar(g, s, i) : ''}</section>`;
   page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Moki Park')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
-    <div class="seg" role="group" aria-label="${t('Players')}"><button data-alone="0" aria-pressed="${!s.alone}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>
+    <div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>
     ${g.cup ? `<div class="seg" role="group" aria-label="${t('How many games')}">${[3, 5, 7].map(n => `<button data-long="${n}" aria-pressed="${s.long === n}">${t('{0} games', n)}</button>`).join('')}</div>` : ''}
-    <div class="sides">${side(0)}${side(1)}</div>
+    <div class="sides">${side(0)}${solo ? '' : side(1)}</div>
     ${g.songs ? `<div class="songs" role="group" aria-label="${t('Choose a song')}">${Object.entries(SONGS).map(([id, o]) => `<button data-song="${id}" aria-pressed="${s.song === id}">${o.pic ? `<img src="img/arenas/${o.pic}.webp" alt="" width="320" height="200">` : ''}<span>${ARENAS[id] ? t(ARENAS[id].name) : o.name}</span><small>${o.bpm} BPM</small></button>`).join('')}</div>` : ''}
     ${g.tracks ? `<div class="songs" role="group" aria-label="${t('Choose a track')}">${g.tracks.map(id => `<button data-track="${id}" aria-pressed="${s.track === id}"><img src="img/arenas/${id}.webp" alt="" width="320" height="200"><span>${t(ARENAS[id].name)}</span></button>`).join('')}</div>` : ''}
     <button class="btn main" id="begin">${t('Start')}</button></div>`;
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { sfx.tap(); f(b.dataset[k]); ui.store(); const y = scrollY; drawSetup(); scrollTo(0, y); $(`[data-${k}="${b.dataset[k]}"]`)?.focus({ preventScroll: true }); }; });
-  each('alone', v => { s.alone = v === '1'; }); each('song', v => { s.song = v; }); each('track', v => { s.track = v; }); each('long', v => { s.long = +v; });
-  each('level', v => { const [i, k] = v.split(',').map(Number); s.levels[i] = k; });
+  each('alone', v => { if (g.solo) s.solo = v === '2'; if (v !== '2') s.alone = v === '1'; }); each('song', v => { s.song = v; }); each('track', v => { s.track = v; }); each('long', v => { s.long = +v; });
+  each('level', v => { const [i, k] = v.split(',').map(Number); levelOf(g, s)[i] = k; });
   each('face', v => { const [i, id] = v.split(','); s.cids[i] = id; sfx.cry(id); });
   $('#all').onclick = () => { sfx.tap(); game = null; drawGames(); };
   $('#begin').onclick = () => { sfx.count(true); if (g.cup) { cup = { games: draw(s.long), at: 0, wins: [0, 0], log: [] }; cupOpen = true; game = null; drawCup(); scrollTo(0, 0); } else play(g, s); };
@@ -98,20 +102,20 @@ function drawSetup() {
 
 // ---------- playing ----------
 export async function play(g, s, extra = {}) {
-  match?.close(); const cpu = extra.cpu || [false, s.alone];
+  match?.close(); const solo = !!g.solo && !!s.solo && !(cupOpen && cup), cpu = extra.cpu || [false, s.alone || solo];
   let mod; try { mod = await import(`./${g.id}.js`); } catch (e) { console.error(e); ui.toast(t('This game could not be loaded.')); return; }
-  ui.full(); match = new Match(g, s, cpu, mod.default, extra); await match.run();
+  ui.full(); match = new Match(g, s, cpu, mod.default, { ...extra, solo }); await match.run();
 }
 
 class Match {
   constructor(g, s, cpu, Game, extra) {
     Object.assign(this, { g, s, cpu, wins: [0, 0], open: true, inCup: cupOpen && !!cup });
-    const names = this.names = cpu.map((c, i) => (c && i ? t('Computer') : s.alone ? t('You') : t('Player {0}', i + 1)));
+    const names = this.names = cpu.map((c, i) => (c && i ? t('Computer') : s.alone || extra.solo ? t('You') : t('Player {0}', i + 1)));
     const plate = i => `<div class="who p${i}" style="--c:${COLORS[i]}"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><div><b>${MOKI[s.cids[i]].name}</b><span>${names[i]}</span></div><strong class="pts num"></strong><i class="pips">${g.best > 1 ? '<u></u>'.repeat(Math.ceil(g.best / 2)) : ''}</i></div>`;
-    screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
+    screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${extra.solo ? '' : plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
     this.box = $('.game', screen); this.pts = [...screen.querySelectorAll('.pts')]; this.clock = $('.clock', screen);
-    this.input = new Input(this.box, { alone: s.alone, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
-    this.world = new Game(ui.stage, { arena: g.tracks ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: s.levels, names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), ...extra });
+    this.input = new Input(this.box, { alone: s.alone || extra.solo, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
+    this.world = new Game(ui.stage, { arena: g.tracks ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: levelOf(g, s), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), ...extra });
     ui.stage.startGame(this.world);
     $('#snd', screen).onclick = () => { this.hold(); ui.askSound(screen, () => this.go()); }; $('#quit', screen).onclick = () => this.askLeave();
     this.esc = e => { if (e.key === 'Escape' && !$('dialog[open]')) this.askLeave(); }; addEventListener('keydown', this.esc);
@@ -120,7 +124,7 @@ class Match {
   }
   hold() { this.world.paused = true; this.world.onPause?.(true); }
   go() { if (this.open) { this.world.paused = false; this.world.onPause?.(false); } }
-  points(i, v) { if (this.pts[i].textContent !== String(v)) this.pts[i].textContent = v; }
+  points(i, v) { if (this.pts[i] && this.pts[i].textContent !== String(v)) this.pts[i].textContent = v; }
   time(sec) { this.clock.hidden = sec === null; if (sec !== null) { const s = Math.max(0, Math.ceil(sec)); if (this.clock.textContent !== String(s)) { this.clock.textContent = s; this.clock.classList.toggle('few', s <= 5); if (s <= 5 && s && this.world.live) sfx.count(false); } } }
   banner(html, extra = '', end = false) { const b = $('.banner', this.box); if (!b) return; b.classList.toggle('end', end); b.innerHTML = html ? `<strong>${html}</strong>${extra}` : ''; }
   /** A short word that flies up over a place in the world. */
@@ -154,7 +158,7 @@ class Match {
   end(winner) {
     const { g, s, names } = this, won = g.coop ? winner === 0 : winner >= 0, bad = g.coop ? !won : s.alone && winner === 1;
     this.result = winner; stopMusic(); bad ? sfx.lose() : sfx.win(); this.world.ending?.(winner); if (g.coop && won) this.world.a.slice(0, 2).forEach(a => a.rig.play('win'));
-    const title = g.coop ? (won ? t('You did it together!') : t('Not this time!')) : winner < 0 ? t('Draw!') : s.alone ? (winner ? t('The computer wins!') : t('You win!')) : t('{0} wins!', names[winner]);
+    const title = this.world.title?.() || (g.coop ? (won ? t('You did it together!') : t('Not this time!')) : winner < 0 ? t('Draw!') : s.alone ? (winner ? t('The computer wins!') : t('You win!')) : t('{0} wins!', names[winner]));
     const text = this.world.summary?.(winner) ?? (g.coop ? '' : winner < 0 ? t('Nobody was better today.') : t('{0} is the champion.', MOKI[s.cids[winner]].name));
     if (this.inCup) { cupResult(winner); this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="on">${t('Go on')}</button></div>`, true); $('#on', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#on', this.box).focus({ preventScroll: true }); return; }
     this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="again">${t('Play again')}</button><button class="btn" id="other">${t('Change')}</button><button class="btn" id="games">${t('Moki Park')}</button></div>`, true);

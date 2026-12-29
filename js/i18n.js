@@ -103,6 +103,7 @@ export const PL = {
   'Your sum is under your name. Run to the stone with the right number and press the action button. A mistake costs nothing, and after two you get a hint. The first with ten right answers wins. Each player chooses their own sums.': 'Twoje zadanie jest pod imieniem. Biegnij do kamienia z dobrą liczbą i naciśnij przycisk akcji. Błąd nic nie kosztuje, a po dwóch dostaniesz podpowiedź. Wygrywa ten, kto pierwszy ma dziesięć dobrych odpowiedzi. Każdy gracz wybiera swoje zadania.',
   'This one!': 'To ten!',
   'Up to 10': 'Do 10',
+  'Counting': 'Liczenie', 'Up to 5': 'Do 5', 'Up to 100': 'Do 100', 'One player': 'Jeden gracz', 'How many?': 'Ile?', 'Well done!': 'Brawo!',
   'Up to 20': 'Do 20',
   'Times tables': 'Tabliczka mnożenia',
   '×': '·',
