@@ -503,9 +503,9 @@ export const MOKI = {
       "skills": {"hp":26,"atk":26,"def":20,"spd":14,"luk":14},
       "moves": [
         {"id":"tipbarrage","p":0,"a":0,"u":0},
-        {"id":"polskiesmaki","p":0,"a":0,"u":0},
         {"id":"rolling","p":0,"a":0,"u":0},
-        {"id":"stonestance","p":0,"a":0,"u":0}
+        {"id":"polskiesmaki","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0}
       ]
     }
   },
