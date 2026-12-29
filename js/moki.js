@@ -422,6 +422,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "ironshell",
     "glb": null,
+    "size": 1.4,
     "build": {
       "skills": {"hp":26,"atk":28,"def":22,"spd":14,"luk":10},
       "moves": [
