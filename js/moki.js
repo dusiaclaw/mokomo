@@ -284,7 +284,7 @@ export const MOKI = {
     "el": "fairy",
     "title": "The Living Flag",
     "height": "1.7 m",
-    "weight": "12 kg",
+    "weight": "10 kg",
     "look": "A white and red flag with big blue eyes, thick eyebrows and thin blue arms and legs.",
     "text": "It flutters proudly even when there is no wind. The smell of fresh pierogi makes it twice as brave.",
     "fact": "On wash day it hangs on the line by itself and enjoys the view.",
