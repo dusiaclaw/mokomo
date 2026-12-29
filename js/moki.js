@@ -191,6 +191,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "undertow",
     "glb": null,
+    "size": 1.4,
     "build": {
       "skills": {"hp":24,"atk":24,"def":14,"spd":22,"luk":16},
       "moves": [
