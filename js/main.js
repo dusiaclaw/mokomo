@@ -11,6 +11,7 @@ import { changeList, longDate as dateIn } from './changelist.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
 import { Stage } from './stage.js';
 import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, musicPlace, musicName, sfx } from './audio.js';
+import { splash, appPanel, paint, shareAddress } from './app.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -38,6 +39,11 @@ function tidyBench() {
   if (!ids.includes(save.active)) save.active = save.bench[0] ?? ids[0];
   if (!save.bench.includes(save.active)) save.bench = [save.active, ...save.bench].slice(0, BENCH_MAX);
 }
+// Coming from the home Wi-Fi address to install the game here: take the setup along, unless there is one already.
+if (location.hash.startsWith('#save=')) {
+  try { localStorage.getItem(KEY) ?? localStorage.setItem(KEY, JSON.stringify(JSON.parse(decodeURIComponent(location.hash.slice(6))))); } catch { /* not readable */ }
+  history.replaceState(null, '', location.pathname + location.search);
+}
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
@@ -53,7 +59,8 @@ for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
 save.bench ??= visible().slice(0, BENCH_MAX);
 tidyBench();
 // Only setups the player has changed are saved, so new suggested attacks reach every device.
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, chart: save.chart === CHART ? undefined : save.chart, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) })); } catch { /* private mode */ } };
+const saved = () => JSON.stringify({ ...save, chart: save.chart === CHART ? undefined : save.chart, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) });
+const store = () => { try { localStorage.setItem(KEY, saved()); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx });
 
 const stage = new Stage($('#gl'));
@@ -246,10 +253,11 @@ const SIGN = { 0: '0', h: '½', 1: '1', 2: '2' }, SAYS = { 0: 'no damage', h: 'h
 function drawSettings() {
   stage.hide();
   const cell = (a, d, i) => { const v = save.chart[i]; return [`f${v}${v === CHART[i] ? '' : ' mine'}`, SIGN[v], t('{0} against {1}: {2}', t(ELEMENTS[a].name), t(ELEMENTS[d].name), t(SAYS[v]))]; }, n = TYPES.length;
-  page.innerHTML = `<div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
+  page.innerHTML = `${appPanel()}<div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
     <div class="key">${Object.keys(SAYS).sort((a, b) => '2h01'.indexOf(a) - '2h01'.indexOf(b)).map(v => `<span><i class="f${v}">${SIGN[v]}</i>${t(SAYS[v])}</span>`).join('')}<button class="btn" id="normal">${t('Original table')}</button></div></div>
     <div class="chartbox"><table class="chart"><thead><tr><th>${t('Defender')} →<br>${t('Attacker')} ↓</th>${TYPES.map(d => `<th scope="col" data-el="${d}"><span>${t(ELEMENTS[d].name)}</span></th>`).join('')}</tr></thead>
     <tbody>${TYPES.map((a, r) => `<tr><th scope="row" data-el="${a}"><span>${t(ELEMENTS[a].name)}</span></th>${TYPES.map((d, k) => { const [cls, sign, say] = cell(a, d, r * n + k); return `<td><button class="${cls}" data-cell="${r * n + k}" aria-label="${say}" title="${say}">${sign}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  paint();
   const normal = $('#normal'), fresh = () => { normal.disabled = save.chart === CHART; }; fresh();
   $('.chart').onclick = e => {
     const b = e.target.closest('[data-cell]'); if (!b) return;
@@ -294,7 +302,7 @@ function drawLobby() {
   on('#cancel', () => { sfx.tap(); leaveNet(); drawLobby(); });
   on('#solo', () => { sfx.tap(); startSolo(); });
   on('#share', async () => {
-    const url = new URL(location.href); url.hash = ''; url.searchParams.set('room', net.code);
+    const url = new URL(shareAddress()); url.hash = ''; url.searchParams.set('room', net.code);
     try { if (navigator.share) await navigator.share({ title: 'Mokomo', text: t('Battle me in Mokomo! Room {0}', net.code), url: url.href }); else { await copyText(url.href); toast(t('Link copied')); } } catch (e) { if (e.name !== 'AbortError') toast(url.href); }
   });
   const jf = $('#jf'); if (jf) jf.onsubmit = e => { e.preventDefault(); const code = normalizeCode($('#code').value); if (code.length === 4) startJoin(code); else { net = { error: 'A room code has 4 characters.', want: code }; sfx.no(); drawLobby(); } };
@@ -608,7 +616,8 @@ class Fight {
 chooseLang(save.lang);
 thumbs = stage.portraits(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
-if (invited.length === 4) { net = { want: invited }; go('lobby'); toast(t('Tap Join to enter the room')); } else go('dex');
+if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('dex');
+splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
 
 // For the automatic tests
 window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save };

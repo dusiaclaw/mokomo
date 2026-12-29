@@ -2,11 +2,10 @@
 // Only the game's own files are served: no project history, tools, tests or notes. Nothing goes on the internet;
 // only the short handshake that connects two players uses the public PeerJS server.
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { createSocket } from 'node:dgram';
-import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import path from 'node:path';
+import { execFile } from 'node:child_process'; import path from 'node:path';
+import { ROOT, TYPES, isGame, files, version } from './files.mjs';
 
-const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url))), PORT = Number(process.env.PORT) || 8770;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
-const GAME = /^\/(index\.html|(css|js|img|audio|vendor)\/[\w./-]+)$/;
+const PORT = Number(process.env.PORT) || 8770;
 
 /** This PC's address on the home network. Picking a route sends nothing. */
 const homeAddress = () => new Promise(ok => {
@@ -18,10 +17,13 @@ const server = createServer(async (req, res) => {
   const end = (code, body, type = 'text/plain') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(req.method === 'HEAD' ? undefined : body); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return end(405, 'Not allowed');
   let name; try { name = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return end(400, 'Bad address'); }
-  if (name === '/') name = '/index.html';
-  const type = TYPES[path.extname(name)];
-  if (!GAME.test(name) || name.includes('..') || !type) return end(404, 'Not found');
-  try { end(200, await readFile(path.join(ROOT, name)), type); } catch { end(404, 'Not found'); }
+  name = name.slice(1) || 'index.html';
+  try {
+    if (name === 'version.json') return end(200, JSON.stringify({ ...await version(), share: url }), 'application/json');
+    if (name === 'files.json') return end(200, JSON.stringify(await files()), 'application/json');
+    if (isGame(name)) return end(200, await readFile(path.join(ROOT, name)), TYPES[path.extname(name)]);
+  } catch (e) { if (e.code !== 'ENOENT') console.log(e.message); }
+  end(404, 'Not found');
 });
 const home = await homeAddress(), url = `http://${home || 'localhost'}:${PORT}/`;
 const open = () => { if (process.argv.includes('--open') && process.platform === 'win32') execFile('rundll32', ['url.dll,FileProtocolHandler', url]); };

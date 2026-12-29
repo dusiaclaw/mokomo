@@ -1,6 +1,6 @@
 # Mokomo
 
-A turn-based 3D creature battle game for two devices, in the browser. Prototype v0.3.
+A turn-based 3D creature battle game for two devices, in the browser. The version number is the first line of `js/changelog.js`.
 The creatures (Moki), moves, arena, music and artwork are original to this game.
 
 ## Play
@@ -30,6 +30,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/fx.js`, `js/stage.js`: effects, camera
 - `js/audio.js`: sound effects and music: one song for the pages, one for the Lobby and one for each arena. Battle music follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games
+- `js/app.js`: the splash screen, the question for a newer version, and installing; `js/offline.js` downloads the whole game to the device and `sw.js` starts it from there
 - `js/main.js`: the screens (Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
 - `js/i18n.js`: Polish texts and the language switch
 - `img/`, `audio/`: background pictures and music made with Gemini
@@ -42,6 +43,12 @@ Put a `.glb` file in the project and set its path in `glb` in `js/moki.js`. It i
 
 ## Play on the home Wi-Fi
 Double-click `Mokomo.bat` (or run `node tools/play/server.mjs`). It shows the address to open on each phone, tablet or PC. Only the game's own files are shared, not the project history, tools or notes. Devices need internet for the short handshake that connects two players.
+
+## Updates and installing
+- When the game opens it asks the server for `version.json`. If the version there is newer, it shows what is new and offers the update. A change without a new version number (for example from the Moki-Builder) is downloaded quietly and used at the next start.
+- **Settings > Install on this device** downloads all files (`files.json`, about 43 MB) and installs the app. An update downloads only the files that changed. Only `tools/play/server.mjs` makes these two lists; with another web server the game works, but without updates and installing.
+- Browsers install apps only from https or from `localhost`. So it works on the PC where Mokomo.bat runs (http://localhost:8770), but not on phones over the plain home Wi-Fi address.
+- `img/splash.webp` and `img/splash-tall.webp` (for phones) show all the Moki; make them anew in Gemini when there are many new ones.
 
 ## Moki-Builder
 Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type, attacks or the colours of its parts, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `main` branch. If anything fails, it puts everything back. It works on this PC only and never pushes. Undo a build with `git revert <number>`.

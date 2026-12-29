@@ -9,6 +9,19 @@ export function t(text, ...fill) {
 }
 
 export const PL = {
+  // Splash screen, updates and installing
+  'Draw it. Train it. Battle!': 'Narysuj. Wytrenuj. Walcz!', 'Play': 'Graj', 'Looking for updates…': 'Szukam aktualizacji…',
+  'You have the newest version.': 'Masz najnowszą wersję.', 'Version {0} is available.': 'Dostępna jest wersja {0}.', 'The server cannot be reached, so updates are not checked.': 'Nie ma połączenia z serwerem, więc nie sprawdzono aktualizacji.',
+  'You have {0}. Your Moki and settings stay as they are.': 'Masz {0}. Twoje Moki i ustawienia zostaną bez zmian.', 'Update now': 'Aktualizuj', 'Later': 'Później',
+  'The game on this device is up to date again.': 'Gra na tym urządzeniu jest znów aktualna.', 'The download stopped. Please try again.': 'Pobieranie zostało przerwane. Spróbuj ponownie.',
+  '{0} of {1} MB': '{0} z {1} MB', 'Downloading the whole game…': 'Pobieram całą grę…', 'Mokomo is ready on this device.': 'Mokomo jest gotowe na tym urządzeniu.',
+  'Install on this device': 'Instalacja na tym urządzeniu', 'Install Mokomo': 'Zainstaluj Mokomo', 'Check for updates': 'Sprawdź aktualizacje', 'Open on this PC for installing': 'Otwórz na tym komputerze, aby zainstalować',
+  'Mokomo is installed. All pictures and music are on this device ({0} MB), so it also starts without the server.': 'Mokomo jest zainstalowane. Wszystkie obrazki i muzyka są na tym urządzeniu ({0} MB), więc gra działa też bez serwera.',
+  'All pictures and music are on this device ({0} MB).': 'Wszystkie obrazki i muzyka są na tym urządzeniu ({0} MB).',
+  'If there is no Mokomo icon yet, open the menu of your browser and choose “Install app” or “Add to Home screen”.': 'Jeśli nie ma jeszcze ikony Mokomo, otwórz menu przeglądarki i wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.',
+  'Mokomo becomes an app with its own icon on this phone or PC. All pictures, music and Moki are downloaded, so it also starts without the server.': 'Mokomo stanie się aplikacją z własną ikoną na tym telefonie lub komputerze. Wszystkie obrazki, muzyka i Moki zostaną pobrane, więc gra działa też bez serwera.',
+  'Phones install apps only from secure addresses (https), and this address is not one. You can still play here in the browser.': 'Telefony instalują aplikacje tylko z bezpiecznych adresów (https), a ten adres taki nie jest. Nadal możesz grać tutaj w przeglądarce.',
+  'This address is not secure (no https), and browsers only install apps from secure addresses. On the PC where Mokomo.bat runs, it works at the address below.': 'Ten adres nie jest bezpieczny (brak https), a przeglądarki instalują aplikacje tylko z bezpiecznych adresów. Na komputerze, na którym działa Mokomo.bat, zadziała adres poniżej.',
   // Settings
   'Settings': 'Ustawienia', 'Strong and weak types': 'Mocne i słabe typy', 'Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.': 'Dotknij pola, aby zmienić, ile obrażeń zadaje atak. W grze we dwoje liczy się tabela gracza, który założył grę.',
   'no damage': 'brak obrażeń', 'half damage': 'połowa obrażeń', 'normal damage': 'zwykłe obrażenia', 'double damage': 'podwójne obrażenia', 'Original table': 'Oryginalna tabela', 'Defender': 'Obrońca', 'Attacker': 'Atak', '{0} against {1}: {2}': '{0} przeciw {1}: {2}',

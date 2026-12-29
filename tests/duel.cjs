@@ -1,5 +1,5 @@
 // Two separate browsers meet through a room code and play a whole battle, then a rematch, then one leaves.
-// Needs: the game on http://127.0.0.1:8771, `npm i playwright-core peer`, and EXE = path of Chrome or Edge.
+// Needs: the game on http://127.0.0.1:8771 (PORT=8771 node tools/play/server.mjs), `npm i playwright-core peer`, and EXE = path of Chrome or Edge.
 const { chromium } = require('playwright-core'), { PeerServer } = require('peer');
 const assert = require('node:assert/strict'), out = process.env.OUT || '.';
 const TABLE = '2'.repeat(17) + 'h' + '1'.repeat(306); // the host's own table of strong types; the guest keeps the original
@@ -11,7 +11,7 @@ const TABLE = '2'.repeat(17) + 'h' + '1'.repeat(306); // the host's own table of
     const c = await b.newContext({ viewport: vp }); await c.addInitScript(s => { if (!localStorage['mokomo-save-1']) localStorage['mokomo-save-1'] = s; }, JSON.stringify(save));
     const p = await c.newPage(); p.setDefaultTimeout(15000);
     p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push(name + ': ' + m.text() + ' ' + (m.location().url || '')));
-    await p.goto((process.env.BASE || 'http://127.0.0.1:8771/') + '?peer=localhost:9000'); await p.click('nav [data-go=lobby]'); return p;
+    await p.goto((process.env.BASE || 'http://127.0.0.1:8771/') + '?peer=localhost:9000'); await p.click('#play'); await p.click('nav [data-go=lobby]'); return p;
   };
   const [A, B] = await Promise.all([open(b1, 'host', { width: 1100, height: 720 }, { name: 'Host <b>', active: 'petalynx', lang: 'en', chart: TABLE }), open(b2, 'guest', { width: 390, height: 844 }, { name: 'Guest', active: 'quillfin', lang: 'pl' })]);
   // A wrong code gives a clear message

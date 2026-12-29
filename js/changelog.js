@@ -1,6 +1,8 @@
 // What changed in each version of the game, newest first. The first line gives the game its version number,
 // so a new version starts with a new line here: [number, day, English, Polish]. Players read it: plain words, no names of real people.
 export const CHANGES = [
+  ['0.25', '2026-12-29', ['A splash screen with all the Moki. It looks for a newer version and shows what is new before you update.', 'Settings: install Mokomo as an app, with all pictures and music, so it also starts without the server.'],
+    ['Ekran startowy ze wszystkimi Mokami. Sprawdza, czy jest nowsza wersja, i pokazuje, co nowego, zanim ją pobierzesz.', 'Ustawienia: Mokomo można zainstalować jako aplikację, ze wszystkimi obrazkami i muzyką, więc działa też bez serwera.']],
   ['0.24', '2026-12-28', ['18 types of Moki, each strong or weak against others. Ember, Tide and Bloom are now called Fire, Water and Grass.', '44 new attacks for the 11 new types.', 'New Settings tab: change the table of strong and weak types. The table of the player who hosts the game counts.'],
     ['18 typów Moków, każdy mocny lub słaby przeciw innym. Żar, Fala i Zieleń to teraz Ogień, Woda i Trawa.', '44 nowe ataki dla 11 nowych typów.', 'Nowa zakładka Ustawienia: tabelę mocnych i słabych typów można zmienić. Liczy się tabela gracza, który założył grę.']],
   ['0.23', '2026-12-28', ['A button in the Mokopedia shows the original drawing of a Mok beside its 3D model.', 'On a PC the Mokopedia has the list of Moki on the left and the details on the right.'],
