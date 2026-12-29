@@ -139,7 +139,7 @@ export const musicName = () => song?.id ?? null;
 
 // ---------- sound effects ----------
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'] };
+const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),
@@ -153,7 +153,7 @@ export const sfx = {
     : el === 'food' ? [0, 4, 7, 12, 7].forEach((k, i) => { tone(t + i * 0.09, 'triangle', hz(67 + k), hz(67 + k) * 1.06, 0.2, 0.004, 0.1, sfxBus); noise(t + i * 0.09, 'bandpass', 900, 500, 1.5, 0.25, 0.003, 0.05, sfxBus); })
     : el === 'heart' ? [0, 0.14, 0.28].forEach((k, i) => { tone(t + k, 'sine', 520 + i * 90, 1500 + i * 200, 0.22, 0.01, 0.09, sfxBus); noise(t + k + 0.07, 'bandpass', 2600, 1500, 2, 0.3, 0.004, 0.05, sfxBus); }) : el === 'tide' ? noise(t, 'bandpass', 900, 3000, 2.2, 0.7, 0.03, 0.45, sfxBus) : el === 'ember' || el === 'drake' ? noise(t, 'lowpass', 3200, 420, 0.8, 0.8, 0.03, 0.5, sfxBus) : noise(t, 'bandpass', 3600, 1400, 1.6, 0.5, 0.02, 0.35, sfxBus)),
   shrink: on(t => { tone(t, 'sine', 900, 2100, 0.2, 0.01, 0.35, sfxBus); tone(t + 0.3, 'triangle', 2300, 2700, 0.12, 0.004, 0.08, sfxBus); tone(t + 0.42, 'triangle', 2300, 2800, 0.12, 0.004, 0.08, sfxBus); }),
-  fall: on((t, el) => { if (el === 'waterfall') { noise(t, 'lowpass', 500, 2600, 0.7, 0.9, 0.6, 1.2, sfxBus); noise(t + 0.5, 'bandpass', 2400, 900, 0.8, 0.6, 0.1, 1.1, sfxBus); return; } tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
+  fall: on((t, el) => { if (el === 'avalanche') { for (let i = 0; i < 12; i++) { const k = t + 0.42 + i * 0.09; noise(k, 'lowpass', 380 + (i % 4) * 130, 70, 0.8, 0.75, 0.003, 0.2, sfxBus); tone(k, 'sine', 120 - (i % 3) * 18, 40, 0.5, 0.003, 0.16, sfxBus); } return; } if (el === 'waterfall') { noise(t, 'lowpass', 500, 2600, 0.7, 0.9, 0.6, 1.2, sfxBus); noise(t + 0.5, 'bandpass', 2400, 900, 0.8, 0.6, 0.1, 1.1, sfxBus); return; } tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
   aura: on((t, el) => [0, 4, 7, 12].forEach((k, i) => tone(t + i * 0.07, 'triangle', hz((el === 'tide' ? 69 : 62) + k), hz((el === 'tide' ? 69 : 62) + k), 0.17, 0.01, 0.3, sfxBus))),
   heal: on(t => [0, 5, 9, 12, 17].forEach((k, i) => tone(t + i * 0.06, 'sine', hz(72 + k), hz(72 + k), 0.17, 0.01, 0.34, sfxBus))),
   burn: on(t => noise(t, 'bandpass', 1800, 500, 0.8, 0.5, 0.02, 0.35, sfxBus)),

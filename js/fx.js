@@ -28,6 +28,11 @@ const PALETTE = {
   food:  ['#ffffff', '#fff4e6', '#ffffff'],
   toilet: ['#7fd0ea', '#a0672f', '#e8f6fb'],
   waterfall: ['#ffffff', '#7fdcf5', '#2f9fd8'],
+  speed: ['#ffffff', '#ffb27a', '#b06a9a'],
+  sword: ['#ffffff', '#fff1dc', '#f2dfc2'],
+  roll:  ['#fffaf0', '#f0dcb4', '#d9bd8a'],
+  dough: ['#f3d59c', '#d9a255', '#e8c07e'],
+  avalanche: ['#c4c7c9', '#85888b', '#55575a'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
   heal:  ['#f3ffd0', '#a9f08a', '#5fd3a0'],
 };
@@ -78,7 +83,8 @@ const BIG = (() => {
 })();
 const GLOWS = ['electric', 'psychic', 'fairy'];
 /** Things with a shape are lit so that they look round; all other particles glow evenly. */
-const LIT = { heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true } };
+const LIT = { heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
+  sword: { roughness: 0.6, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, dough: { roughness: 0.6, emissive: '#6b4417', emissiveIntensity: 0.45 } };
 const particle = el => LIT[el] ? new THREE.MeshStandardMaterial({ fog: false, ...LIT[el] }) : new THREE.MeshBasicMaterial({ fog: false });
 /** n particles; types with several shapes take turns. */
 const cloud = (el, n) => {
@@ -88,7 +94,10 @@ const cloud = (el, n) => {
   g.put = (i, matrix) => parts[i % k].setMatrixAt(Math.floor(i / k), matrix); g.done = () => parts.forEach(m => { m.instanceMatrix.needsUpdate = true; });
   return g;
 };
+/** A wooden toy sword. */
+const sword = sculpt(melt(0.04, egg([0, 0.5, 0], [0.24, 1.05, 0.1]), stick([-0.45, -0.35, 0], 0.1, [0.45, -0.35, 0], 0.1), stick([0, -0.4, 0], 0.11, [0, -0.95, 0], 0.13)), 0.09, (x, y) => (y < -0.2 ? '#8a5a32' : '#d3a567'));
 const GEO = {
+  speed: new THREE.SphereGeometry(1, 8, 6).scale(0.14, 0.14, 3.2), sword, roll: new THREE.IcosahedronGeometry(0.8, 2), dough: new THREE.IcosahedronGeometry(1, 2).scale(0.62, 1, 0.66), avalanche: new THREE.DodecahedronGeometry(0.95),
   heart, food, alarm: note, toilet: new THREE.IcosahedronGeometry(0.8, 1), plain: new THREE.IcosahedronGeometry(0.8, 1),
   waterfall: new THREE.IcosahedronGeometry(0.8, 1), ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
   bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), sky: new THREE.OctahedronGeometry(1.1).scale(1, 0.12, 0.35), drake: new THREE.TetrahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
@@ -157,7 +166,7 @@ export class FX {
   }
 
   spray(from, to, el) {
-    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'alarm' ? 26 : shaped ? 44 : 70; dir.normalize();
+    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'alarm' || el === 'sword' ? 26 : shaped ? 44 : 70; dir.normalize();
     if (el === 'alarm') this.waves(from, to);
     const m = cloud(el, n);
     const ps = Array.from({ length: n }, () => { return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
@@ -167,8 +176,10 @@ export class FX {
         const u = (s - q.d) / 0.45, on = u > 0 && u < 1;
         this.dummy.position.copy(from).addScaledVector(dir, far * u).addScaledVector(side, q.x * u * 1.9 + Math.sin(s * 14 + q.r) * 0.1);
         this.dummy.position.y += q.y * u * 1.6; if (el === 'heart' || el === 'alarm') this.dummy.rotation.set(0, Math.PI / 2 + Math.sin(s * 5 + q.r) * 0.95, Math.sin(s * 5 + q.r) * 0.35); // upright, so that they read as hearts
+        else if (el === 'speed') this.dummy.rotation.set(0, 0, 0);
+        else if (el === 'sword') this.dummy.rotation.set(Math.sign(dir.z) * Math.PI / 2, s * 9 + q.r, 0, 'YXZ'); // point first
         else this.dummy.rotation.set(q.r + s * 7, q.r, s * 5);
-        this.dummy.scale.setScalar(on ? q.s * (0.6 + u) * (shaped ? 1.65 : 1) : 0);
+        this.dummy.scale.setScalar(on ? q.s * (0.6 + u) * (el === 'sword' ? 2.3 : shaped ? 1.65 : 1) : 0);
         this.dummy.updateMatrix(); m.put(i, this.dummy.matrix);
       });
       m.done();
@@ -189,6 +200,7 @@ export class FX {
   /** The big finishers: a small sun, a wave or an old tree drops on the target. */
   sky(to, el) {
     if (el === 'waterfall') return this.waterfall(to);
+    if (el === 'avalanche') return this.avalanche(to);
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
     if (el === 'ember' || el === 'drake') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
@@ -260,6 +272,30 @@ export class FX {
     return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
       this.ring(to, PALETTE.waterfall[1], { r: 6, life: 0.9 }); this.ring(to, PALETTE.waterfall[0], { r: 4, life: 0.7 });
       this.burst(V(to.x, 0.6, to.z), 'waterfall', { n: 80, speed: 7, life: 1.2, size: 0.17, up: 5, grav: -11 });
+    });
+  }
+
+  /** Stones of all sizes tumble down one after another, bounce off and roll away. Resolves with the biggest one. */
+  avalanche(to) {
+    const g = new THREE.Group(), N = 20, shapes = [1, 2, 3].map(n => rough(new THREE.IcosahedronGeometry(1, 1), 0.3, n));
+    const stones = Array.from({ length: N }, (_, i) => {
+      const last = i === N - 1, size = last ? 1.25 : 0.32 + (i * 0.37 % 1) * 0.5, m = new THREE.Mesh(shapes[i % 3], new THREE.MeshStandardMaterial({ color: PALETTE.avalanche[i % 3], flatShading: true, roughness: 0.9, emissive: PALETTE.avalanche[2], emissiveIntensity: 0.25 }));
+      m.castShadow = true; m.scale.set(size, size * 0.8, size * 0.9); g.add(m);
+      return { m, size, land: last ? 1.05 : 0.4 + i / N * 0.68, x: last ? 0 : (Math.random() - 0.5) * 1.9, z: last ? 0 : (Math.random() - 0.5) * 1.9, a: Math.random() * 6.3, v: 1.6 + Math.random() * 2.4, r: 3 + Math.random() * 6 };
+    });
+    g.position.set(to.x, 0, to.z);
+    let landed; const hit = new Promise(ok => { landed = ok; }), base = 1.5; // where they meet the target
+    const end = this.run(g, 1.9, (p, dt, s) => {
+      if (s >= 1.05) landed();
+      for (const q of stones) {
+        const u = s - q.land, down = Math.max(0, 1 + u / 0.4); let y = 11 - (11 - base) * down * down, out = 0;
+        if (u > 0) { out = u * q.v; y = Math.max(q.size * 0.7, base + 2.4 * u - 9 * u * u); }
+        q.m.visible = u > -0.4; q.m.position.set(q.x + Math.cos(q.a) * out, y, q.z + Math.sin(q.a) * out); q.m.rotation.set(s * q.r, q.a, s * q.r * 0.6);
+        const k = Math.min(1, (1.9 - s) / 0.25); q.m.scale.set(q.size * k, q.size * 0.8 * k, q.size * 0.9 * k);
+      }
+    });
+    return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
+      this.ring(to, PALETTE.avalanche[0], { r: 6, life: 0.8 }); this.burst(V(to.x, 0.6, to.z), 'avalanche', { n: 70, speed: 7, life: 1.1, size: 0.17, up: 4, grav: -11 });
     });
   }
 

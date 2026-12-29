@@ -292,10 +292,10 @@ function metalSky() {
 }
 
 /** A mouth that changes shape: two lips, with teeth and a tongue behind them. on(x, y) gives a point of the face, half is half its width. Returns a function that takes the mood. */
-function lips(r, parent, on, half, color) {
+function lips(r, parent, on, half, color, { teeth = '#ffffff', gap = 0, tongue = '#ef7f8d', deep = 1 } = {}) {
   const N = 28, M = 6, S = 8, L = N * 2, inside = new THREE.BufferGeometry(), rim = new THREE.BufferGeometry(), a = new Float32Array((N + 1) * (M + 1) * 3), b = new Float32Array(L * S * 3), col = [], ti = [], tr = [], c = new THREE.Color();
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
-    const x = i / N * 2 - 1; c.set(j < 2 && Math.abs(x) < 0.86 ? '#ffffff' : j > 3 && Math.abs(x) < 0.55 ? '#ef7f8d' : '#3a0d16'); col.push(c.r, c.g, c.b);
+    const x = i / N * 2 - 1; c.set(j < (gap ? 3 : 2) && Math.abs(x) < 0.86 && Math.abs(x) >= gap ? teeth : j > (gap ? 2 : 3) && Math.abs(x) < 0.55 ? tongue : '#3a0d16'); col.push(c.r, c.g, c.b);
     if (i < N && j < M) { const o = i * (M + 1) + j, q = o + M + 1; ti.push(o, o + 1, q + 1, o, q + 1, q); }
   }
   for (let i = 0; i < L; i++) for (let j = 0; j < S; j++) { const o = i * S + j, p = i * S + (j + 1) % S, q = (i + 1) % L * S + j, w = (i + 1) % L * S + (j + 1) % S; tr.push(o, p, w, o, w, q); }
@@ -303,7 +303,7 @@ function lips(r, parent, on, half, color) {
   rim.setIndex(tr); rim.setAttribute('position', new THREE.BufferAttribute(b, 3));
   for (const [g, tone, extra] of [[inside, '#ffffff', { vertexColors: true }], [rim, color, {}]]) r.add(parent, g, tone, [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.45, ...extra }).frustumCulled = false;
   return f => {
-    const w = half * f.wide, edge = (x, up) => { const h = f.open * 0.13 * Math.max(0, 1 - x * x) ** 0.55, y = f.corner * 0.085 * (x * x - 0.4) + f.skew * 0.035 * x; return [w * x, y + (up ? h * 0.5 : -h * 1.3)]; };
+    const w = half * f.wide, edge = (x, up) => { const h = f.open * 0.13 * deep * Math.max(0, 1 - x * x) ** 0.55, y = f.corner * 0.085 * (x * x - 0.4) + f.skew * 0.035 * x; return [w * x, y + (up ? h * 0.5 : -h * 1.3)]; };
     let o = 0;
     for (let i = 0; i <= N; i++) { const x = i / N * 2 - 1, u = edge(x, true), l = edge(x, false); for (let j = 0; j <= M; j++) { const p = on(u[0], u[1] + (l[1] - u[1]) * j / M); a[o++] = p[0]; a[o++] = p[1]; a[o++] = p[2] + 0.006; } }
     const path = i => { const k = (i + L) % L; return k <= N ? edge(k / N * 2 - 1, true) : edge(1 - (k - N) / N * 2, false); }; o = 0;
@@ -316,11 +316,93 @@ function lips(r, parent, on, half, color) {
 }
 /** Faces. cross: angry eyebrows (below 0: worried or friendly), up: raised eyebrows, open: mouth, corner: corners of the mouth up or down, skew: smile on one side, wide: width of the mouth. */
 const MOODS = {
+  roll: { cross: 1.6, up: 0, open: 0.4, corner: -0.3, skew: 0, wide: 0.95 },
   smirk: { cross: 0.45, up: 0, open: 0, corner: 0.55, skew: 1, wide: 1 }, calm: { cross: -0.35, up: 0.3, open: 0, corner: 0.05, skew: 0, wide: 0.72 }, happy: { cross: -0.9, up: 0.9, open: 0.4, corner: 1.1, skew: 0, wide: 0.95 },
   grumpy: { cross: 1.4, up: 0, open: 0, corner: -0.85, skew: 0.2, wide: 0.75 }, surprised: { cross: -1.1, up: 1.3, open: 0.6, corner: 0, skew: 0, wide: 0.36 },
   cast: { cross: 1.3, up: 0, open: 0.1, corner: 0.1, skew: 0, wide: 0.8 }, lunge: { cross: 1.6, up: 0, open: 0.4, corner: -0.3, skew: 0, wide: 0.95 }, hit: { cross: -2, up: 0.9, open: 0.55, corner: -1.2, skew: 0.4, wide: 0.7 },
   faint: { cross: -2.1, up: 0.2, open: 0.15, corner: -1.1, skew: 0, wide: 0.6 }, dodge: { cross: -1.1, up: 1.3, open: 0.6, corner: 0, skew: 0, wide: 0.4 }, aura: { cross: -0.7, up: 1.1, open: 0.6, corner: 1, skew: 0, wide: 1 }, win: { cross: -0.9, up: 1.2, open: 0.6, corner: 1.2, skew: 0, wide: 1.05 },
 };
+
+// --- Helpers for the horses (kelan, deneliks), the brick tower (karan) and the dough Moki (komet, kotem) ---
+/** Cuts one shape with another; soft rounds the edge. */
+const carve = (soft, a, b) => { const f = (x, y, z) => { const p = a(x, y, z), q = b(x, y, z), h = Math.max(soft - Math.abs(p - q), 0) / soft; return Math.max(p, q) + h * h * soft / 4; }; f.min = a.min; f.max = a.max; return f; };
+/** A box that gets narrower upwards: hx and hz are [bottom, top] half widths, hy half the height, round its edges. */
+const wedge = ([cx, cy, cz], hx, hz, hy, round) => {
+  const f = (x, y, z) => { const k = Math.max(0, Math.min(1, (y - cy + hy) / hy / 2)), d = [Math.abs(x - cx) - hx[0] - (hx[1] - hx[0]) * k + round, Math.abs(y - cy) - hy + round, Math.abs(z - cz) - hz[0] - (hz[1] - hz[0]) * k + round]; return Math.hypot(...d.map(v => Math.max(v, 0))) + Math.min(Math.max(...d), 0) - round; };
+  const X = Math.max(...hx), Z = Math.max(...hz); f.min = [cx - X, cy - hy, cz - Z]; f.max = [cx + X, cy + hy, cz + Z]; return f;
+};
+/** A brick with rounded edges and slightly uneven faces. */
+const brick = (w, h, d, round, seed = 1) => {
+  const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, half = [w / 2, h / 2, d / 2], v = V();
+  for (let i = 0; i < p.count; i++) {
+    const at = [p.getX(i), p.getY(i), p.getZ(i)].map((q, k) => Math.abs(q) > 0.4 ? Math.sign(q) * half[k] : Math.sign(q) * (half[k] - round)), inner = at.map((q, k) => Math.max(round - half[k], Math.min(half[k] - round, q)));
+    v.set(...at.map((q, k) => q - inner[k])).normalize(); n.setXYZ(i, v.x, v.y, v.z); const bump = round * (1 + 0.22 * Math.sin(at[0] * 31 + at[1] * 47 + at[2] * 29 + seed * 2.3)); p.setXYZ(i, inner[0] + v.x * bump, inner[1] + v.y * bump, inner[2] + v.z * bump);
+  }
+  return g;
+};
+const COAT = { flatShading: false, vertexColors: true, roughness: 0.55, skin: { size: 1.1, scales: 0, relief: 0, crayon: 0.16, spots: 0 } };
+const painted3 = (r, parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, COAT);
+const horseLegs = (s, ...legs) => legs.flatMap(([a, ra, k, rk, f, rf]) => { const m = p => [s * p[0], p[1], p[2]]; return [stick(m(a), ra, m(k), rk), stick(m(k), rk, m(f), rf)]; });
+/** The skin of a horse with bones for its heads, tail and four legs, and its hooves. turn(x, y, z) gives the weight of every head; hips: front and back joint; low: where the legs begin. */
+function steed(r, id, whole, cell, necks, turn, hips, tailAt, low) {
+  const b = r.joint(r.body, 0, 0, 0), geo = once(id + '-skin', () => sculpt(whole, cell, (x, y, z, up) => up > 0 ? mix('#ab6231', '#c98650', up * 0.8) : mix('#ab6231', '#74401f', -up * 0.8), (x, y, z) => {
+    const h = turn(x, y, z), l = ease(span(-y, -low, -low + 0.26)) * ease(span(Math.abs(z), 0.06, 0.24)) * ease(span(Math.abs(x), 0.0, 0.1)) * (h.some(v => v > 0) ? 0 : 1), i = (z > 0 ? 0 : 2) + (x < 0 ? 0 : 1), legs = [0, 0, 0, 0]; legs[i] = l;
+    return [Math.max(0, 1 - h.reduce((p, q) => p + q, 0) - l), ...h, ...legs];
+  }));
+  const bone = (parent, [x, y, z], list) => { const j = new THREE.Bone(); j.position.set(x, y, z); parent.add(j); list?.push(j); return j; };
+  const root = bone(b, [0, 0, 0]), heads = necks.map(p => bone(root, p)), legs = hips.flatMap(([x, y, z]) => [-1, 1].map(s => bone(root, [s * x, y, z], r.legs)));
+  const mesh = new THREE.SkinnedMesh(geo, r.mat('#ffffff', 0, COAT)); mesh.castShadow = true; mesh.frustumCulled = false; b.add(mesh); b.updateWorldMatrix(true, true); mesh.bind(new THREE.Skeleton([root, ...heads, ...legs]));
+  // Hooves sit where the lowest part of each leg ends
+  const hoof = once(id + '-hoof', () => spun([[0, 0, 0, 0], [0, 0.002, 0.07, 0.08, 0.012], [0, 0.01, 0.096, 0.112, 0.014], [0, 0.07, 0.088, 0.1, 0.008], [0, 0.135, 0.076, 0.082, 0], [0, 0.15, 0.06, 0.066, 0], [0, 0.152, 0, 0, 0]], 20, 24, (x, y) => mix('#1b1b1e', '#3a393d', y / 0.14)));
+  const k = id === 'kelan' ? 1 : 0.86, ends = id === 'kelan' ? [[0.2, 0.46], [0.2, -0.38]] : [[0.175, 0.41], [0.175, -0.35]];
+  legs.forEach((l, i) => { const [x, z] = ends[i >> 1], s = i % 2 ? 1 : -1; r.add(l, hoof, '#ffffff', [s * x - l.position.x, -l.position.y, z - l.position.z], [], [k, k, k], 0, { flatShading: false, vertexColors: true, roughness: 0.4 }); });
+  return { b, heads, tail: r.joint(b, ...tailAt, r.tail) };
+}
+/** Eyes at the sides, ears, nostrils and a mouth line for a horse's head. p is the joint of the head, x the middle of the head. */
+function horseFace(r, head, whole, p, { eye: [ex, ey, ez, er], snout, ear: [ax, ay, az, aw, al, lean = 0.25], x, name }) {
+  const at = q => q.map((v, i) => v - p[i]), dark = { flatShading: false, roughness: 0.5 };
+  for (const s of [-1, 1]) {
+    r.livelyEye(head, ...at([x + s * (ex - er * 0.42), ey, ez]), er, ['#3a2a22', '#120d0b'], '#a55f30', s * 0.95, -s * 0.55);
+    const e = r.joint(head, ...at([x + s * ax, ay, az])); e.rotation.set(-0.12, s * 0.35, -s * lean);
+    painted3(r, e, once(name + '-ear', () => tint(tube([[0, -0.05, 0], [0, al * 0.4, 0], [0, al, 0]], u => aw * (0.75 + 1.5 * u * (1 - u)) * Math.sqrt(1 - u ** 3 * 0.995), 16, 16).scale(1.15, 1, 0.75), (px, y, z) => z > 0.012 && y > 0.02 && y < al * 0.85 && Math.abs(px) < aw * 0.7 ? '#8a4520' : mix('#ab6231', '#c27a45', y / al))));
+    r.add(head, new THREE.SphereGeometry(1, 14, 10), '#4a2412', at(skin(whole, snout, [s * 0.45, -0.05, 0.9])), [0, s * 0.45, s * 0.3], [0.021, 0.03, 0.014], 0, dark);
+    // half a mouth: from under the nose round to the side
+    r.add(head, tube([0.02, 0.35, 0.75, 1.1, 1.35].map((a, i) => at(skin(whole, snout, [s * Math.sin(a), -0.66 + i * 0.02 + (i === 4 ? 0.12 : 0), Math.cos(a)]))), u => 0.0085 * blunt(u, 0.8), 22, 8), '#4a2412', [], [], [1, 1, 1], 0, dark);
+  }
+  const m = r.joint(head, ...at(skin(whole, snout, [0, -0.66, 0.85])), r.mouths); r.add(m, new THREE.SphereGeometry(1, 18, 12), '#43131a', [], [0.65, 0, 0], [0.058, 0.042, 0.026], 0, dark); r.add(m, new THREE.SphereGeometry(1, 14, 10), '#e2707c', [0, -0.014, 0.01], [0.65, 0, 0], [0.034, 0.017, 0.017], 0, dark);
+}
+const plum = u => mix('#5a2347', '#93527c', u), lock = (pts, R) => tint(tube(pts, u => R * (0.75 + 0.6 * u * (1 - u) * 2) * Math.sqrt(Math.max(0.0004, 1 - u ** 2.2)), 9, 7), () => '#ffffff');
+/** Pointed locks along the crest of the neck, plus a fringe that ends at the given points. */
+function mane(crest, n, long, R, fringe) {
+  const c = new THREE.CatmullRomCurve3(crest.map(q => V(...q))), list = [], paint = (g, a) => tint(g, (x, y, z, up) => plum(0.35 + a + up * 0.4));
+  for (let i = 0; i < n; i++) for (const s of [-1, 0, 1]) {
+    const u = (i + (s ? 0.5 : 0)) / n, q = c.getPointAt(Math.min(1, u)), t = c.getTangentAt(Math.min(1, u)), out = V(0, -t.z, t.y).multiplyScalar(-1); if (out.z > 0 && out.y < 0) out.negate(); if (out.y < 0 && out.z > 0) out.negate();
+    const l = long * (s ? 0.85 : 1) * (0.9 + 0.2 * Math.sin(i * 2.3 + s)), step = (a, d, w) => q.clone().addScaledVector(t, a * l).addScaledVector(out, d * l).add(V(s * w, 0, 0)).toArray();
+    list.push(paint(lock([step(-0.15, -0.2, 0.02), step(0.2, 0.16, 0.05), step(0.65, 0.26, 0.075), step(1.05, 0.34, 0.07)], R), s ? 0 : 0.15));
+  }
+  const top = V(...crest[0]); fringe.forEach((e, i) => { const q = V(...e), m = top.clone().lerp(q, 0.5).add(V(0, 0.05, 0.05)); list.push(paint(lock([top.clone().add(V((e[0] - top.x) * 0.25, 0, -0.06)).toArray(), m.toArray(), e], R * 0.85), i % 2 * 0.15)); });
+  return mergeGeometries(list);
+}
+/** A heavy tail of five strands; the middle one is the longest. */
+const horseTail = (pts, R, wide) => mergeGeometries([-1, -0.5, 0, 0.5, 1].map((s, i) => {
+  const short = 1 - Math.abs(s) * 0.12 - (i % 2) * 0.05, end = pts.length - 1;
+  return tint(tube(pts.map(([x, y, z], j) => [x + s * wide * Math.min(1, j * 0.55 + 0.25), y * (j === end ? short : 1), z + (j ? Math.abs(s) * 0.035 : 0)]), u => R * (0.7 + 0.45 * Math.sin(Math.min(1, u * 1.25) * PI)) * Math.sqrt(Math.max(0.0004, 1 - u ** 6)) * (1 - 0.45 * u ** 3), 26, 10), (x, y, z, up) => plum(0.42 + up * 0.35 + (i % 2 ? -0.14 : 0.1)));
+}));
+/** A blunt wooden blade, pointing up. */
+const bladeUp = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w * 0.7, 0).lineTo(-w, h * 0.72).lineTo(0, h).lineTo(w, h * 0.72).lineTo(w * 0.7, 0).lineTo(-w * 0.7, 0); return new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelSize: 0.007, bevelThickness: 0.01, bevelSegments: 2 }).translate(0, 0, -0.004); };
+
+const doughCoat = (base, light, dark) => (x, y, z, up) => { const k = 0.5 + 0.5 * Math.sin(x * 6.3 + Math.sin(y * 5.1) * 1.6 + z * 4.2), c = mix(base, light, k * 0.35); return up > 0 ? c.lerp(new THREE.Color(light), up * 0.55) : c.lerp(new THREE.Color(dark), -up * 0.6); };
+const dough = r => (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, { flatShading: false, vertexColors: true, roughness: 0.62, skin: { size: 1.3, scales: 0, relief: 0, crayon: 0.1, spots: 0 } });
+/** Short arms with three fingers and a thumb, and legs with round feet. */
+function doughLimbs(r, put, shade, id, { arm, reach, leg: [lx, ly, lz], thick }) {
+  const t = thick, hand = -reach - 0.02;
+  const a = once(id + '-arm', () => sculpt(melt(0.05, stick([-0.04, 0.03, 0], 0.095 * t, [0.05, -reach * 0.5, 0], 0.08 * t), stick([0.05, -reach * 0.5, 0], 0.08 * t, [0.03, hand, 0.02], 0.068 * t), egg([0.025, hand - 0.03, 0.02], [0.07, 0.08, 0.085]), ...[-0.05, 0.005, 0.06].map(z => stick([0.02, hand - 0.06, z + 0.015], 0.032, [-0.005, hand - 0.135, z * 1.15 + 0.02], 0.028)), stick([0, hand, 0.08], 0.03, [-0.05, hand - 0.06, 0.11], 0.026)), 0.026, shade));
+  const l = once(id + '-leg', () => { const w = melt(0.07, stick([0, 0.05, 0], 0.13 * t, [0, 0.12 - ly, 0], 0.115 * t), egg([0, 0.075 - ly, 0.05], [0.145 * t, 0.085, 0.185 * t])); return sculpt(carve(0.03, w, (x, y) => -ly - y), 0.034, shade); });
+  for (const s of [-1, 1]) {
+    const j = r.joint(r.body, s * arm[0], arm[1], arm[2], r.arms); j.userData = { rest: 0.16, swing: 0.1, beat: 2.2, shift: 1.6, raise: 1.5, punch: 0.4 }; const m = r.joint(j, 0, 0, 0); m.scale.x = s; put(m, a);
+    put(r.joint(r.mount, s * lx, ly, lz, r.legs), l, [], [0, s * 0.14, 0]);
+  }
+}
 
 class Rig {
   constructor(cid) {
@@ -402,7 +484,7 @@ class Rig {
   /** Starts a movement. Resolves when it has finished. */
   play(name, opts = {}) {
     if (this.act?.done) this.act.done();
-    const dur = opts.dur || { enter: 0.9, lunge: 0.95, cast: 0.9, aura: 1.1, hit: 0.6, dodge: 0.65, faint: 1.5, win: 1e9 }[name];
+    const dur = opts.dur || { enter: 0.9, lunge: 0.95, roll: 0.95, cast: 0.9, aura: 1.1, hit: 0.6, dodge: 0.65, faint: 1.5, win: 1e9 }[name];
     if (this.mixer) this.clip(name);
     return new Promise(done => { this.act = { name, t: 0, dur, dist: opts.dist || 0, done }; });
   }
@@ -432,6 +514,9 @@ class Rig {
         m.position.y = Math.sin(go * PI) * 0.35 + Math.sin(home * PI) * 0.7;
         m.rotation.x = -back * 0.4 + Math.sin(span(p, 0.3, 0.6) * PI) * 0.35;
         run = go < 1 ? go * 1.2 : 0; lift = arc;
+      } else if (a.name === 'roll') { // a lunge as a ball: rolls there and back around its own middle
+        const go = span(p, 0.2, 0.46), home = ease(span(p, 0.56, 1)), way = go * go - home, th = way * PI * 4, c = this.core ?? 1;
+        m.position.set(0, c - c * Math.cos(th) + Math.sin(span(p, 0, 0.2) * PI) * 0.3 + Math.sin(home * PI) * 0.25, a.dist * way - c * Math.sin(th)); m.rotation.x = th; lift = arc * 0.5;
       } else if (a.name === 'cast') {
         const pull = Math.sin(span(p, 0, 0.5) * PI), push = Math.sin(span(p, 0.42, 1) * PI);
         m.rotation.x = -pull * 0.26 + push * 0.24; m.position.z = -pull * 0.3 + push * 0.4;
@@ -531,7 +616,7 @@ class Rig {
       l.toX = foe ? 0 : (Math.random() - 0.5) * 1.1; l.toY = foe ? 0 : (Math.random() - 0.45) * 0.55; l.next = 0.5 + Math.random() * 1.5;
     }
     let x = l.toX, y = l.toY;
-    if (a === 'lunge' || a === 'cast') { x = y = 0; lid = 0.42; }
+    if (a === 'lunge' || a === 'cast' || a === 'roll') { x = y = 0; lid = 0.42; }
     else if (a === 'aura' || a === 'win') { x *= 0.5; y = 0.18; lid = 1.05; }
     else if (a === 'dodge') { x = -0.5; y = 0; lid = 1.05; }
     else if (a === 'hit') { x = Math.sin(t * 22) * 0.4; y = Math.cos(t * 22) * 0.35; lid = p < 0.35 ? -0.45 : 0.6; quick = 40; }
@@ -1271,6 +1356,169 @@ const builders = {
     const hair = r.joint(head, 0, 0.84, 0); r.add(hair, tube([[-0.022, -0.02, 0], [-0.014, 0.09, 0], [0.012, 0.168, -0.012], [0.068, 0.197, -0.018], [0.124, 0.143, 0], [0.068, 0.086, 0.018], [0.014, 0.143, 0.022], [0.046, 0.23, 0.02], [0.127, 0.284, 0.02]], u => 0.0165 * blunt(u, 0.97), 80, 10), navy, ...plain, 0, shiny);
     r.ticks.push((k, lift) => { feelers.forEach(([g, e, s], i) => { g.rotation.z = s * (0.05 * Math.sin(k * 2.3 + i) + lift * 0.3); e.rotation.z = s * (0.1 * Math.sin(k * 3.1 + i * 2) + Math.max(0, Math.sin(k * 0.8 + i)) * 0.08 * Math.sin(k * 16)); }); hair.rotation.z = 0.06 * Math.sin(k * 2.7); });
     r.float = true; r.weight = 0.8; r.mouth.set(0, 1.4, 0.4);
+  },
+
+  // ---- Five Moki that follow the design sheets made from one child's drawings: kelan, deneliks, karan, komet, kotem ----
+  // A brown horse with a plum mane and a colourful hill on its back.
+  kelan(r) {
+    const whole = melt(0.1, melt(0.2, egg([0, 1.06, 0.2], [0.31, 0.29, 0.33]), egg([0, 1.08, -0.2], [0.32, 0.29, 0.36]), stick([0, 1.2, 0.25], 0.24, [0, 1.6, 0.5], 0.19), egg([0, 1.62, 0.62], [0.185, 0.23, 0.23]), stick([0, 1.52, 0.72], 0.16, [0, 1.21, 0.86], 0.135)),
+      ...[-1, 1].flatMap(s => horseLegs(s, [[0.17, 0.98, 0.32], 0.15, [0.2, 0.55, 0.4], 0.09, [0.2, 0.13, 0.46], 0.075], [[0.16, 1.0, -0.32], 0.19, [0.2, 0.57, -0.44], 0.095, [0.2, 0.13, -0.38], 0.075])));
+    const turn = (x, y, z) => ease(span((y - 1.25) * 0.8 + (z - 0.35) * 0.6, 0, 0.22));
+    const { b, heads: [head], tail } = steed(r, 'kelan', whole, 0.044, [[0, 1.25, 0.28]], (x, y, z) => [turn(x, y, z)], [[0.19, 0.9, 0.34], [0.19, 0.9, -0.34]], [0, 1.34, -0.44], 0.95);
+    r.head = head;
+    horseFace(r, head, whole, [0, 1.25, 0.28], { eye: [0.178, 1.585, 0.76, 0.084], snout: [0, 1.2, 0.84], ear: [0.1, 1.76, 0.6, 0.045, 0.27], x: 0, name: 'kelan' });
+    const crest = [[0, 1.86, 0.7], [0, 1.86, 0.52], [0, 1.72, 0.36], [0, 1.55, 0.22], [0, 1.38, 0.1]];
+    painted3(r, head, once('kelan-mane', () => mane(crest, 11, 0.24, 0.062, [[-0.09, 1.66, 0.84], [-0.045, 1.6, 0.89], [0.02, 1.55, 0.9], [0.06, 1.62, 0.88], [0.1, 1.7, 0.83]]).translate(0, -1.25, -0.28)));
+    painted3(r, tail, once('kelan-tail', () => horseTail([[0, 0, 0.04], [0, 0.08, -0.12], [0, -0.05, -0.27], [0, -0.45, -0.32], [0, -0.95, -0.42]], 0.075, 0.08)));
+    // The hill: a green dome, a blue arch over it and a violet ball on top
+    const dome = carve(0.08, egg([0, 1.3, -0.13], [0.33, 0.42, 0.28]), (x, y) => 1.3 - y), arch = carve(0.09, carve(0.09, egg([0, 1.3, -0.13], [0.6, 0.53, 0.35]), (x, y) => 1.3 - y), x => Math.abs(x) - 0.2);
+    painted3(r, b, once('kelan-dome', () => sculpt(dome, 0.04, (x, y, z, up) => mix('#4c7a3c', '#7cae5e', 0.5 + up * 0.5))));
+    painted3(r, b, once('kelan-arch', () => sculpt(arch, 0.036, (x, y, z, up) => mix('#2f5f9e', '#5b95d2', 0.5 + up * 0.5))));
+    const ball = r.joint(b, 0, 1.82, -0.13); painted3(r, ball, once('kelan-ball', () => sculpt(egg([0, 0.03, 0], [0.15, 0.145, 0.15]), 0.035, (x, y, z, up) => mix('#6b3a92', '#a068c8', 0.5 + up * 0.5))));
+    r.ticks.push((k, lift) => { ball.position.y = 1.82 + Math.abs(Math.sin(k * 4.2)) * (0.012 + lift * 0.09); });
+    r.weight = 0.9; r.mouth.set(0, 1.25, 1.1);
+  },
+
+  // A horse with two crowned heads, wooden swords, a saddle tower and round shields that look at you.
+  deneliks(r) {
+    const X = 0.2, P = s => [s * 0.1, 1.05, 0.32];
+    const skull = s => melt(0.12, egg([s * X, 1.5, 0.66], [0.152, 0.185, 0.19]), stick([s * X, 1.42, 0.74], 0.132, [s * X, 1.215, 0.85], 0.112));
+    const body = melt(0.2, egg([0, 0.86, 0.18], [0.27, 0.26, 0.31]), egg([0, 0.88, -0.16], [0.275, 0.25, 0.33]));
+    const neck = s => stick([s * 0.09, 1.0, 0.28], 0.2, [s * X, 1.46, 0.55], 0.135);
+    const whole = melt(0.08, melt(0.16, body, neck(-1), neck(1)), skull(-1), skull(1), ...[-1, 1].flatMap(s => horseLegs(s, [[0.15, 0.82, 0.28], 0.13, [0.175, 0.45, 0.36], 0.078, [0.175, 0.12, 0.41], 0.064], [[0.14, 0.84, -0.28], 0.165, [0.175, 0.47, -0.39], 0.082, [0.175, 0.12, -0.35], 0.064])));
+    const turn = (x, y, z) => ease(span((y - 1.1) * 0.85 + (z - 0.36) * 0.5, 0, 0.2));
+    const { b, heads, tail } = steed(r, 'deneliks', whole, 0.05, [P(-1), P(1)], (x, y, z) => { const t = turn(x, y, z), q = ease(span(x, -0.05, 0.05)); return [t * (1 - q), t * q]; }, [[0.165, 0.76, 0.3], [0.165, 0.76, -0.3]], [0, 1.03, -0.42], 0.8);
+    r.head = heads[1]; r.ticks.push((k, lift) => { const h = heads[0].rotation, g = heads[1].rotation; h.set(g.x + Math.sin(k * 1.5 + 2) * 0.06, Math.sin(k * 0.8 + 1.7) * 0.14 + 0.03, Math.sin(k * 1.2) * 0.03); g.y = g.y * 0.8 - 0.03; });
+    const wood = once('deneliks-blade', () => mergeGeometries([bladeUp(0.034, 0.3)])), sword = once('deneliks-sword', () => tint(mergeGeometries([new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8).toNonIndexed().translate(0, 0.27, 0), new THREE.SphereGeometry(0.024, 10, 8).toNonIndexed().translate(0, 0.335, 0), new THREE.CapsuleGeometry(0.015, 0.1, 4, 8).rotateZ(PI / 2).toNonIndexed().translate(0, 0.2, 0), new THREE.BoxGeometry(0.036, 0.24, 0.014).toNonIndexed().translate(0, 0.08, 0)]), (x, y) => y > 0.21 ? '#8a5a32' : '#c99a5c'));
+    const band = once('deneliks-crown', () => { const g = new THREE.CylinderGeometry(0.138, 0.108, 0.1, 40, 1, true), a = g.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) > 0) { const w = Math.atan2(a.getX(i), a.getZ(i)); a.setY(i, 0.05 + 0.05 * Math.abs(Math.cos(w * 2.5))); } g.computeVertexNormals(); return g; });
+    const heart = once('deneliks-heart', () => { const s = new THREE.Shape(); s.moveTo(0, 0.4).bezierCurveTo(0.25, 1.1, 1.15, 1, 1.1, 0.3).bezierCurveTo(1, -0.3, 0.4, -0.7, 0, -1.1).bezierCurveTo(-0.4, -0.7, -1, -0.3, -1.1, 0.3).bezierCurveTo(-1.15, 1, -0.25, 1.1, 0, 0.4); return new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2, curveSegments: 5 }).scale(0.034, 0.034, 0.034); });
+    const gold = { flatShading: false, roughness: 0.38, metalness: 0.25 }, soft = { flatShading: false, roughness: 0.55 };
+    const swords = [], none = [[], [], [1, 1, 1]];
+    [-1, 1].forEach((s, i) => {
+      const p = P(s), h = heads[i], at = (x, y, z) => [x - p[0], y - p[1], z - p[2]];
+      horseFace(r, h, whole, p, { eye: [0.146, 1.475, 0.775, 0.07], snout: [s * X, 1.21, 0.84], ear: [0.115, 1.6, 0.57, 0.04, 0.2, 0.6], x: s * X, name: 'deneliks' });
+      const crown = r.joint(h, ...at(s * X, 1.7, 0.62)); crown.rotation.x = -0.08;
+      r.add(crown, band, '#c0943a', ...none, 0.05, gold); r.add(crown, new THREE.TorusGeometry(0.11, 0.016, 10, 36).rotateX(PI / 2), '#a97d2c', [0, -0.048, 0], [], [1, 1, 1], 0.05, gold);
+      r.add(crown, new THREE.CylinderGeometry(0.12, 0.1, 0.04, 24), '#7a5a2a', [0, 0.0, 0], [], [1, 1, 1], 0, soft); r.add(crown, heart, '#c8262f', [0, 0, 0.118], [0.28, 0, 0], [1, 1, 1], 0.08, soft);
+      [[-0.075, 0, 0.34], [-0.025, -0.05, 0.1], [0.028, 0.045, -0.04], [0.08, -0.01, -0.36]].forEach(([x, z, lean], n) => { const j = r.joint(crown, x, 0, z); j.rotation.z = lean; r.add(j, wood, n % 2 ? '#c99a5c' : '#b98a4e', [], [0, n * 0.5, 0], [1, n === 1 || n === 2 ? 1.15 : 0.95, 1], 0, soft); swords.push([j, lean, n + i * 4]); });
+      const crest = [[s * X, 1.66, 0.52], [s * X, 1.56, 0.42], [s * 0.18, 1.38, 0.3], [s * 0.15, 1.2, 0.18], [s * 0.12, 1.1, 0.1]];
+      painted3(r, h, once('deneliks-mane' + i, () => mane(crest, 8, 0.17, 0.05, [[s * X - 0.05, 1.56, 0.83], [s * X, 1.53, 0.85], [s * X + 0.05, 1.57, 0.83]]).translate(-p[0], -p[1], -p[2])));
+    });
+    painted3(r, tail, once('deneliks-tail', () => horseTail([[0, 0, 0.04], [0, 0.07, -0.1], [0, -0.05, -0.21], [0, -0.36, -0.22], [0, -0.7, -0.27]], 0.058, 0.065)));
+
+    // Silver chain with a teal stone, lying on the necks and the chest
+    const steel = { flatShading: false, roughness: 0.3, metalness: 0.55 }, hang = a => skin(whole, [0, 1.0, 0.26], [Math.sin(a), 0.2 - 0.62 * Math.max(0, Math.cos(a)), Math.cos(a) * 0.95]), link = new THREE.TorusGeometry(0.03, 0.0105, 6, 12).scale(1.35, 1, 1);
+    for (let i = -10; i <= 10; i++) { if (!i) continue; const a = i * 0.17, p = V(...hang(a)), q = V(...hang(a + 0.05)).sub(V(...hang(a - 0.05))).normalize(), n = p.clone().sub(V(0, 1.0, 0.26)).normalize(), m = r.add(b, link, '#b4bac2', p.addScaledVector(n, 0.014).toArray(), [], [1, 1, 1], 0.06, steel); n.addScaledVector(q, -n.dot(q)).normalize(); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(q, n.clone().cross(q), n)); m.rotateX(i % 2 ? 0.75 : -0.75); }
+    const gem = r.joint(b, ...hang(0)); gem.position.z += 0.02; gem.rotation.x = 0.2; r.add(gem, new THREE.SphereGeometry(1, 24, 16), '#1f9a9c', [], [], [0.058, 0.08, 0.034], 0.12, { flatShading: false, roughness: 0.15 }); r.add(gem, new THREE.TorusGeometry(1, 0.16, 10, 36).scale(0.06, 0.082, 0.06), '#b4bac2', ...none, 0.06, steel);
+
+    // Saddle with a violet cover, a red and a green arch on every side, and the green tower on top
+    painted3(r, b, once('deneliks-saddle', () => sculpt(wedge([0, 1.21, -0.03], [0.275, 0.17], [0.3, 0.2], 0.155, 0.045), 0.05, (x, y, z, up) => mix('#553a93', '#7f62c4', 0.5 + up * 0.5))));
+    const plate = (w0, w1, h, d) => { const s = new THREE.Shape(); s.moveTo(-w0, 0).lineTo(-w1, h).lineTo(w1, h).lineTo(w0, 0).lineTo(-w0, 0); return new THREE.ExtrudeGeometry(s, { depth: d, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 3 }); };
+    const red = once('deneliks-red', () => plate(0.19, 0.12, 0.17, 0.006)), green = once('deneliks-green', () => plate(0.115, 0.075, 0.1, 0.018));
+    for (const [a, out] of [[0, 0.298], [PI / 2, 0.272], [PI, 0.298], [-PI / 2, 0.272]]) { const g = r.joint(b, 0, 1.075, -0.03); g.rotation.y = a; const f = r.joint(g, 0, 0, out); f.rotation.x = -0.33; r.add(f, red, '#b22c33', ...none, 0, soft); r.add(f, green, '#4c8a3e', ...none, 0, soft); }
+    for (const z of [0.27, -0.33]) r.add(b, tube(Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * 3.6; return skin(whole, [0, 0.86, z], [Math.sin(a), Math.cos(a), 0]).map((v, n) => v + (n ? n > 1 ? 0 : Math.cos(a) : Math.sin(a)) * 0.006); }), () => 0.02, 40, 8), '#e9dcc3', ...none, 0, soft);
+    const tower = r.joint(b, 0, 1.36, -0.03); painted3(r, tower, once('deneliks-tower', () => sculpt(wedge([0, 0.12, 0], [0.125, 0.135], [0.125, 0.135], 0.125, 0.02), 0.042, (x, y, z, up) => mix('#3a7032', '#5f9e4c', 0.45 + y * 1.6 + up * 0.2))));
+    r.add(tower, new THREE.BoxGeometry(0.31, 0.04, 0.31), '#a87843', [0, 0.25, 0], [], [1, 1, 1], 0, soft);
+    for (const s of [-1, 1]) r.add(tower, new THREE.SphereGeometry(1, 20, 14), '#b8262e', [s * 0.13, 0.12, 0], [], [0.022, 0.062, 0.042], 0, soft);
+    [[-0.09, 0.05, 0.3, 0], [-0.03, -0.07, 0.08, 0.7], [0.03, 0.05, -0.1, 0.2], [0.09, -0.04, -0.32, 0.5], [0, 0, 0.02, 1.3]].forEach(([x, z, lean, a], n) => { const j = r.joint(tower, x, 0.2, z); j.rotation.set(-lean * 0.4, a, lean); painted3(r, j, sword); swords.push([j, lean, n + 9]); });
+
+    // Shields with a blue eye that looks around and blinks
+    const looks = [-1, 1].map(s => {
+      const g = r.joint(b, s * 0.325, 0.87, -0.03); g.rotation.y = s * PI / 2;
+      r.add(g, new THREE.CylinderGeometry(0.215, 0.215, 0.05, 40).rotateX(PI / 2), '#b08a3a', ...none, 0, soft); r.add(g, new THREE.SphereGeometry(1, 32, 16), '#bd9743', [0, 0, 0.02], [], [0.2, 0.2, 0.035], 0, soft); r.add(g, new THREE.TorusGeometry(0.215, 0.032, 14, 48), '#7a3560', [0, 0, 0.012], [], [1, 1, 1], 0, soft);
+      const e = r.joint(g, 0, 0, 0.047); r.eyes.push(e); r.add(e, new THREE.SphereGeometry(1, 24, 14), '#e4d9bb', [], [], [0.108, 0.07, 0.014], 0, soft); r.add(e, new THREE.SphereGeometry(1, 24, 14), '#fdfaf2', [0, 0, 0.004], [], [0.092, 0.055, 0.017], 0.1, soft);
+      const i = r.joint(e, 0, 0, 0.018); r.add(i, new THREE.SphereGeometry(1, 20, 12), '#2f8fb8', [], [], [0.042, 0.044, 0.01], 0.1, soft); r.add(i, new THREE.SphereGeometry(1, 16, 10), '#0b1a24', [0, 0, 0.005], [], [0.021, 0.022, 0.009], 0, soft); r.add(i, new THREE.SphereGeometry(0.008, 8, 6), '#ffffff', [0.012, 0.014, 0.013], [], [1, 1, 0.5], 1, soft);
+      return [i, s];
+    });
+    r.ticks.push((k, lift) => {
+      looks.forEach(([i, s]) => { i.position.x = r.look.x * s * 0.05; i.position.y = r.look.y * 0.02; });
+      swords.forEach(([j, lean, n]) => { j.rotation.z = lean + Math.sin(k * 5 + n * 1.7) * (0.012 + lift * 0.09); });
+    });
+    r.weight = 1.15; r.mouth.set(0, 1.65, 0.6);
+  },
+
+  // A tower of grey bricks, light at the top and nearly black at the bottom. It leans, sways and rattles.
+  karan(r) {
+    const N = 17, H = 0.106, Y0 = 0.09, S = 0.21, T = 0.16, stone = { flatShading: false, vertexColors: true, roughness: 0.85, skin: { size: 1.7, scales: 0.04, relief: 0, crayon: 0.4, spots: 0 } };
+    const tone = y => mix('#36373a', '#adb0b2', (y / 1.95) ** 1.15), put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, stone), wide = i => S * (1 + 0.1 * (1 - i / 8) ** 2 * (i < 8 ? 1 : 0));
+    const mortar = { flatShading: false, roughness: 1 }, rows = [];
+    for (let i = 0; i < N; i++) {
+      const g = r.joint(r.body, 0, 0, 0), w = wide(i), y = i * H + Y0;
+      put(g, once('karan-row' + i, () => { // four bricks go round the corner; every second row runs the other way
+        const list = []; for (let k = 0; k < 4; k++) {
+          const flip = i % 2 ? 1 : -1, long = w * 2 - T, cut = (i + k) % 3 === 0 ? 0.5 : 0, parts = cut ? [[-long / 4, long / 2], [long / 4, long / 2]] : [[0, long]];
+          for (const [c, l] of parts) list.push(tint(brick(l - 0.014, H - 0.014, T, 0.02, i * 7 + k), () => mix(tone(y), k % 2 ? '#8d8f92' : '#606266', 0.08 * Math.sin(i * 5.3 + k * 2.9 + c * 20) + 0.05)).translate(flip * (T / 2 + c), H / 2, w - T / 2).rotateY(k * PI / 2));
+        } return mergeGeometries(list);
+      }));
+      r.add(g, new THREE.BoxGeometry(w * 2 - 0.05, H + 0.012, w * 2 - 0.05).translate(0, H / 2, 0), '#' + tone(y).multiplyScalar(0.42).getHexString(), [], [], [1, 1, 1], 0, mortar);
+      rows.push(g);
+    }
+    // Battlements: a wider row with raised stones
+    const top = r.joint(rows[N - 1], 0, H, 0);
+    put(top, once('karan-crown', () => { const list = [], W = 0.255, c = y => mix(tone(1.95), '#c2c5c7', y); for (let k = 0; k < 4; k++) { for (const x of [-0.13, 0.13]) list.push(tint(brick(0.25, 0.1, 0.13, 0.02, k + x), () => c(0.1)).translate(x, 0.05, W - 0.065).rotateY(k * PI / 2)); for (const x of [-0.205, -0.02, 0.125]) list.push(tint(brick(0.115, 0.1, 0.12, 0.022, k * 3 + x), () => c(0.35)).translate(x, 0.125, W - 0.062).rotateY(k * PI / 2)); } return mergeGeometries(list); }));
+    r.add(top, new THREE.BoxGeometry(0.44, 0.07, 0.44).translate(0, 0.035, 0), '#5a5c5f', [], [], [1, 1, 1], 0, mortar);
+    // Eyes and eyebrows sit on an upper row and move with it
+    const face = rows[14], ey = 1.72 * H, by = 2.78 * H;
+    for (const s of [-1, 1]) {
+      r.livelyEye(face, s * 0.102, ey, S - 0.012, 0.085, ['#3b3c40', '#141416'], '#85888b', s * 0.12, -s * 0.05);
+      const w = r.joint(face, s * 0.105, by, S + 0.028, r.brows); w.userData = { tilt: -0.1, y: by };
+      r.add(w, tube([[-0.055, -0.014, 0], [-0.03, 0.003, 0.006], [0, 0.009, 0.008], [0.03, 0.003, 0.006], [0.055, -0.014, 0]], u => 0.019 * blunt(u, 0.8) * blunt(1 - u, 0.8), 14, 10), '#7c7f82', [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.8 });
+    }
+    const armBrick = once('karan-arm', () => tint(brick(0.24, 0.11, 0.12, 0.022, 5), () => tone(1.15))), foot = once('karan-foot', () => tint(brick(0.24, 0.1, 0.15, 0.025, 9), () => mix('#26272a', '#3a3b3f', 0.5)));
+    for (const s of [-1, 1]) {
+      const a = r.joint(rows[10], s * S * 0.9, H / 2, 0, r.arms); a.userData = { rest: -0.12, swing: 0.1, beat: 2.1, shift: 1.4, raise: 0.75, punch: 0.5 }; put(a, armBrick, [s * 0.11, 0, 0]);
+      const l = r.joint(r.mount, s * 0.17, 0.16, 0.05, r.legs); put(l, foot, [s * 0.085, -0.11, 0.06], [0, -s * 0.55, 0]);
+    }
+    r.ticks.push((k, lift) => rows.forEach((g, i) => {
+      const q = i / N, hit = r.act?.name === 'hit' ? Math.sin(k * 40 + i * 2.1) * 0.03 : 0;
+      g.position.set(0.045 * Math.sin(q * 3.6 + 0.5) - 0.02 + Math.sin(k * 1.6 - q * 1.2) * 0.05 * q * q + hit, Y0 + i * H + lift * Math.max(0, Math.sin(k * 16 - i * 0.7)) * 0.03, 0.02 * Math.sin(q * 5) + Math.cos(k * 1.1 - q) * 0.03 * q * q);
+      g.rotation.y = Math.sin(k * 0.9 - q * 1.5) * 0.09 * q + lift * Math.sin(k * 14 + i) * 0.05;
+    }));
+    r.weight = 1.5; r.mouth.set(0, 1.7, 0.4);
+  },
+
+  // A soft lump of raw dough, dusted with flour. One day it will be a kotem.
+  komet(r) {
+    const shade = doughCoat('#e0bf87', '#f6e6c4', '#b98d52'), put = dough(r), CY = 1.0;
+    const lump = melt(0.35, egg([0, 0, 0], [0.8, 0.6, 0.47]), egg([-0.3, 0.2, 0], [0.45, 0.46, 0.4]), egg([0.36, 0.08, -0.02], [0.44, 0.45, 0.4]), egg([0.05, -0.16, 0.05], [0.7, 0.46, 0.43]));
+    const thumbs = [[-0.6, 0.2, 0.3, 0.05], [0.12, 0.5, 0.3, 0.05], [0.55, -0.22, 0.34, 0.05], [-0.2, -0.36, 0.42, 0.045], [0.4, 0.3, -0.42, 0.07], [-0.35, 0.05, -0.5, 0.07], [0.15, -0.3, -0.44, 0.06]]; // dents of the fingers that kneaded it
+    const kneaded = (x, y, z) => { let d = lump(x, y, z); for (const [a, b, c, h] of thumbs) d += h * Math.exp(-((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2) * 60); return d + 0.02 * Math.exp(-(((y - 0.42 + x * 0.45) * 11) ** 2)) * (x > -0.1 ? 1 : 0.3); }; kneaded.min = lump.min; kneaded.max = lump.max;
+    const flour = (x, y, z) => Math.max(0, Math.sin(x * 7 + 1) * Math.sin(z * 8) * Math.sin(y * 6 + 2)) * 0.5 + span(y, 0.25, 0.6) * 0.6;
+    const b = r.joint(r.body, 0, CY, 0); put(b, once('komet-body', () => sculpt(kneaded, 0.045, (x, y, z, up) => mix(shade(x, y, z, up), '#fffaf0', flour(x, y, z) * 0.75))));
+    for (const s of [-1, 1]) { const p = skin(kneaded, [s * 0.27, 0.12, 0], [0, 0, 1]); r.livelyEye(b, p[0], p[1], p[2] - 0.075, 0.135, ['#7b6a58', '#3d3128'], '#e6c995', s * 0.22, -s * 0.12).scale.y = 1.16; }
+    doughLimbs(r, put, shade, 'komet', { arm: [0.72, 0.93, 0.02], reach: 0.46, leg: [0.28, 0.46, 0], thick: 1.05 });
+    r.ticks.push((k, lift) => { // wobbles like a pudding
+      const j = r.act?.name === 'hit' ? Math.sin(r.act.t * 30) * 0.16 * (1 - r.act.t / r.act.dur) : 0, q = Math.sin(k * 3.4) * 0.022 + j + lift * Math.sin(k * 13) * 0.05;
+      b.scale.set(1 + q, 1 - q * 1.2, 1 + q); b.rotation.z = Math.sin(k * 1.7) * 0.025; b.position.y = CY - q * 0.5;
+    });
+    r.weight = 1.2; r.core = 0.95; r.mouth.set(0, 0.95, 0.6);
+  },
+
+  // A baked pieróg with seventeen crimped tips, which it can shoot.
+  kotem(r) {
+    const shade = doughCoat('#cf9446', '#ecc37c', '#9c6226'), put = dough(r), gloss = { flatShading: false, roughness: 0.4 };
+    const half = carve(0.14, melt(0.3, egg([0, 0.44, 0], [0.95, 1.04, 0.3]), egg([0, 0.8, 0], [0.7, 0.6, 0.41])), (x, y) => 0.4 + x * x * 0.05 - y);
+    const cheek = (x, y) => Math.max(0, ...[-1, 1].map(s => 1 - Math.hypot(x - s * 0.53, (y - 0.82) * 1.3) / 0.16));
+    const b = r.joint(r.body, 0, 0, 0); put(b, once('kotem-body', () => sculpt(half, 0.042, (x, y, z, up) => { const rim = Math.hypot(x / 0.95, (y - 0.44) / 1.04), c = mix(shade(x, y, z, up), '#a5682a', span(rim, 0.8, 0.95) * 0.55); return z > 0 ? mix('#' + c.getHexString(), '#dd7a4c', cheek(x, y) * 0.55) : c; })));
+    const tip = once('kotem-tip', () => sculpt(melt(0.05, egg([0, 0.05, 0], [0.105, 0.17, 0.115]), egg([0, 0.12, 0], [0.1, 0.1, 0.105])), 0.034, (x, y, z, up) => mix(shade(x, y, z, up), '#f3d193', span(y, -0.02, 0.2) * 0.6)));
+    const tips = Array.from({ length: 17 }, (_, i) => { const a = (i / 16 * 1.04 - 0.02) * PI, g = r.joint(b, Math.cos(a) * 0.92, 0.49 + Math.sin(a) * 0.99, 0); g.rotation.z = Math.atan2(Math.sin(a) / 1.03, Math.cos(a) / 0.945) - PI / 2; put(g, tip); return g; });
+    const on = (x, y, out = 0) => { const p = skin(half, [x, y, 0], [0, 0, 1]); return [x, y, p[2] + out]; };
+    for (const s of [-1, 1]) {
+      const p = on(s * 0.3, 1.09); r.livelyEye(b, p[0], p[1], p[2] - 0.075, 0.15, ['#7b6a58', '#33281f'], '#dba65c', s * 0.2, -s * 0.12).scale.y = 1.12;
+      const w = r.joint(b, ...on(s * 0.31, 1.31, 0.01), r.brows); w.userData = { tilt: -0.05, y: 1.31 }; r.add(w, tube([[-0.1, -0.03, 0], [-0.055, 0.002, 0.008], [0, 0.015, 0.012], [0.055, 0.002, 0.008], [0.1, -0.03, 0]], u => 0.026 * blunt(u, 0.75) * blunt(1 - u, 0.75), 16, 10), '#b87a35', [], [], [1, 1, 1], 0, gloss);
+    }
+    // Always a smile: red in the middle, yellow teeth on both sides
+    const smile = lips(r, b, (x, y) => on(x, 0.79 + y), 0.33, '#a5642a', { teeth: '#f7dc8e', gap: 0.2, tongue: '#d8232f', deep: 1.75 });
+    r.lips.push(f => smile({ ...f, open: Math.max(f.open, 0.62), corner: f.corner < 0 && r.act ? f.corner : 1.15, skew: 0, wide: 0.9 + f.open * 0.12 }));
+    doughLimbs(r, put, shade, 'kotem', { arm: [0.62, 0.5, 0.02], reach: 0.3, leg: [0.25, 0.46, 0], thick: 1 });
+    r.ticks.push((k, lift) => {
+      const a = r.act, p = a?.name === 'cast' ? a.t / a.dur : 0;
+      tips.forEach((g, i) => { // a wave runs along the edge; when shooting, the tips fly off and grow back
+        const away = p > 0.42 ? 1 - ease(span(p, 0.62 + i * 0.012, 0.8 + i * 0.012)) : 0, s = Math.max(0.02, (1 + Math.sin(k * 3.2 - i * 0.6) * 0.06 + (p && p < 0.42 ? p * 0.9 : lift * 0.12)) * (1 - away)); g.scale.set(Math.max(0.3, Math.min(1, s)), s, Math.max(0.3, Math.min(1, s)));
+      });
+      b.rotation.z = Math.sin(k * 2.1) * 0.03;
+    });
+    r.weight = 1.1; r.core = 0.9; r.mouth.set(0, 1.0, 0.6);
   },
 };
 

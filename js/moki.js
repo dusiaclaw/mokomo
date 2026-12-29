@@ -378,5 +378,131 @@ export const MOKI = {
         {"id":"sparknip","p":1,"a":0,"u":0}
       ]
     }
+  },
+  "kelan": {
+    "name": "Kelan",
+    "by": ["c2"],
+    "el": "brawl",
+    "el2": "plain",
+    "title": "The Fastest Hooves",
+    "height": "1.8 m",
+    "weight": "310 kg",
+    "look": "A brown horse with a plum mane, a very long tail and a colourful hill on its back: green, blue and violet.",
+    "text": "It runs so fast that its own shadow arrives later. The hill on its back has never lost its violet ball.",
+    "fact": "It won a race against the wind. The wind wants a rematch.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/kelan.webp",
+    "gift": {"spd":8},
+    "extra": "featherdart",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":24,"def":14,"spd":32,"luk":10},
+      "moves": [
+        {"id":"ultraspeed","p":1,"a":0,"u":0},
+        {"id":"haymaker","p":0,"a":0,"u":0},
+        {"id":"tailsweep","p":0,"a":0,"u":0},
+        {"id":"pawjab","p":1,"a":0,"u":0}
+      ]
+    }
+  },
+  "deneliks": {
+    "name": "Deneliks",
+    "by": ["c2"],
+    "el": "brawl",
+    "el2": "plain",
+    "title": "The Two-Headed Knight",
+    "height": "2.1 m",
+    "weight": "420 kg",
+    "look": "A horse with two crowned heads, wooden swords on both crowns and in the tower on its back. A blue eye on each shield sees everything.",
+    "text": "One head plans the battle, the other one tells jokes. Together they know the way to every castle.",
+    "fact": "Both heads want to eat first, so it always has two breakfasts.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/deneliks.webp",
+    "gift": {"atk":8},
+    "extra": "ironshell",
+    "glb": null,
+    "build": {
+      "skills": {"hp":26,"atk":28,"def":22,"spd":14,"luk":10},
+      "moves": [
+        {"id":"swordattack","p":0,"a":0,"u":0},
+        {"id":"hatwhack","p":0,"a":1,"u":0},
+        {"id":"bigpurr","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "karan": {
+    "name": "Karan",
+    "by": ["c2"],
+    "el": "rock",
+    "title": "The Living Tower",
+    "height": "6.5 m",
+    "weight": "2400 kg",
+    "look": "A tall, slightly crooked tower of grey bricks, light at the top and almost black at the bottom. It has big eyes and two very short arms.",
+    "text": "It once stood guard at a castle, until it got bored and went for a walk. Birds love to sit on its head.",
+    "fact": "It counts its bricks every evening. Sometimes there is one more than yesterday.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/karan.webp",
+    "gift": {"def":8},
+    "extra": "hammerswing",
+    "glb": null,
+    "build": {
+      "skills": {"hp":28,"atk":22,"def":36,"spd":4,"luk":10},
+      "moves": [
+        {"id":"stoneavalanche","p":0,"a":0,"u":0},
+        {"id":"boulderbash","p":0,"a":0,"u":0},
+        {"id":"pebbletoss","p":0,"a":0,"u":0},
+        {"id":"stonestance","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "komet": {
+    "name": "Komet",
+    "by": ["c2"],
+    "el": "plain",
+    "title": "The Rolling Dough",
+    "height": "0.8 m",
+    "weight": "24 kg",
+    "look": "A soft lump of raw dough with big eyes, dusted with flour. You can still see where it was kneaded.",
+    "text": "It rolls everywhere, because walking takes too long. One day it will be folded and baked, and become a Kotem.",
+    "fact": "When it sleeps in a warm place, it is twice as big in the morning.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/komet.webp",
+    "gift": {"hp":8},
+    "extra": "bellybump",
+    "glb": null,
+    "build": {
+      "skills": {"hp":34,"atk":20,"def":24,"spd":12,"luk":10},
+      "moves": [
+        {"id":"rolling","p":1,"a":0,"u":0},
+        {"id":"bellybump","p":1,"a":0,"u":0},
+        {"id":"secondwind","p":0,"a":0,"u":0},
+        {"id":"stonestance","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "kotem": {
+    "name": "Kotem",
+    "by": ["c2"],
+    "el": "plain",
+    "title": "The Crunchy Pieróg",
+    "height": "1.2 m",
+    "weight": "38 kg",
+    "look": "A golden pieróg with a big smile, yellow teeth and seventeen crunchy tips around its edge.",
+    "text": "It used to be a Komet, until somebody forgot it in the oven. It never tells anyone what its filling is.",
+    "fact": "Its tips grow back in three seconds. The middle one is always the crunchiest.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/kotem.webp",
+    "gift": {"luk":8},
+    "extra": "polskiesmaki",
+    "glb": null,
+    "build": {
+      "skills": {"hp":26,"atk":26,"def":20,"spd":14,"luk":14},
+      "moves": [
+        {"id":"tipbarrage","p":0,"a":0,"u":0},
+        {"id":"polskiesmaki","p":0,"a":0,"u":0},
+        {"id":"rolling","p":0,"a":0,"u":0},
+        {"id":"stonestance","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

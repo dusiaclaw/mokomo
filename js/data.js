@@ -57,6 +57,7 @@ export const MOVES = {
   bigpurr:     { name: 'Big Purr',      el: 'brawl', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', text: 'Restores a good quarter of its health.' },
   haymaker:    { name: 'Haymaker',      el: 'brawl', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'A huge swing from far behind the ear.' },
   giantpaw:    { name: 'Giant Paw',     el: 'brawl', kind: 'hit',  cost: 45, power: 62, acc: 62, uses: 2,  fx: 'sky',   text: 'An enormous paw drops from the sky.' },
+  swordattack: { name: 'Sword Attack',  el: 'brawl', kind: 'hit',  cost: 34, power: 40, acc: 78, uses: 4,  fx: 'spray', look: 'sword', text: 'A whole bundle of wooden swords flies at the target.' },
   // Flying
   featherdart: { name: 'Feather Dart',  el: 'sky',   kind: 'hit',  cost: 10, power: 17, acc: 98, uses: 12, fx: 'bolt',  text: 'One feather, straight as an arrow.' },
   wingpower:   { name: 'Wing Power',    el: 'sky',   kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'Both wings strike with full force.' },
@@ -73,6 +74,9 @@ export const MOVES = {
   heartkisses: { name: 'Heart Kisses',  el: 'plain', kind: 'hit',  cost: 22, power: 20, acc: 93, uses: 6,  fx: 'spray', look: 'heart', effect: 'weak', text: 'Hearts everywhere! The target hits 25% softer for 3 turns.' },
   hatwhack:    { name: 'Hat Whack',     el: 'plain', kind: 'hit',  cost: 30, power: 36, acc: 82, uses: 5,  fx: 'melee', text: 'One big swing with whatever is on its head.' },
   cloggedtoilet:{ name: 'Clogged Toilet', el: 'plain', kind: 'hit', cost: 35, power: 40, acc: 78, uses: 4,  fx: 'sky', look: 'toilet', effect: 'slow', text: 'A giant toilet drops in. The target is stuck: half speed for 3 turns.' },
+  ultraspeed:  { name: 'Ultraspeed',    el: 'plain', kind: 'hit',  cost: 24, power: 24, acc: 96, uses: 5,  fx: 'melee', look: 'speed', first: true, text: 'So fast that it goes before normal moves.' },
+  tipbarrage:  { name: 'Tip Barrage',   el: 'plain', kind: 'hit',  cost: 24, power: 29, acc: 88, uses: 7,  fx: 'spray', look: 'dough', text: 'Shoots its crunchy tips. They grow back at once.' },
+  rolling:     { name: 'Rolling',       el: 'plain', kind: 'hit',  cost: 27, power: 32, acc: 85, uses: 6,  fx: 'melee', look: 'roll', text: 'Rolls right over the target, and back again.' },
   // Electric
   staticpaw: { name: 'Static Paw', el: 'electric', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'A small shock, like from a woolly jumper.' },
   buzzstorm: { name: 'Buzz Storm', el: 'electric', kind: 'hit', cost: 20, power: 21, acc: 92, uses: 7, fx: 'spray', effect: 'slow', text: 'Halves the target’s speed for 3 turns.' },
@@ -108,6 +112,7 @@ export const MOVES = {
   gravelshower: { name: 'Gravel Shower', el: 'rock', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },
   boulderbash: { name: 'Boulder Bash', el: 'rock', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', text: 'Hits like a mountain in a hurry.' },
   fallingrock: { name: 'Falling Rock', el: 'rock', kind: 'hit', cost: 45, power: 62, acc: 62, uses: 2, fx: 'sky', text: 'The road sign did warn about it.' },
+  stoneavalanche: { name: 'Stone Avalanche', el: 'rock', kind: 'hit', cost: 40, power: 52, acc: 70, uses: 3, fx: 'sky', look: 'avalanche', text: 'One stone after another comes tumbling down.' },
   // Ghost
   coldtickle: { name: 'Cold Tickle', el: 'ghost', kind: 'hit', cost: 10, power: 17, acc: 98, uses: 12, fx: 'melee', text: 'Icy fingers out of nowhere.' },
   spookyhowl: { name: 'Spooky Howl', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', effect: 'weak', text: 'Target hits 25% softer for 3 turns.' },

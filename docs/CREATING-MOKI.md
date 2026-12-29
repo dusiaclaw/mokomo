@@ -24,7 +24,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 ## 3. Type
 There are 18: Normal `plain`, Fire `ember`, Water `tide`, Grass `bloom`, Electric `electric`, Ice `ice`, Fighting `brawl`, Poison `poison`, Ground `ground`, Flying `sky`, Psychic `psychic`, Bug `bug`, Rock `rock`, Ghost `ghost`, Dragon `drake`, Dark `dark`, Steel `steel`, Fairy `fairy`. Who is strong against whom is in the table `CHART` in `js/types.js`: an attack does double, normal, half or no damage. Players can change the table in Settings.
 
-A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. The newer types have four moves each, Dragon three. A move can show other particles than its type with `look` (`heart`, `food`, `alarm`, `toilet`, `waterfall` in `js/fx.js`).
+A Mok can have a second type in `el2`. It then learns the moves of both, and both count when it is hit. The first type gives the colour. The newer types have four moves each, Dragon three. A move can show other particles than its type with `look` (`heart`, `food`, `alarm`, `toilet`, `waterfall`, `speed`, `sword`, `roll`, `dough`, `avalanche` in `js/fx.js`).
 
 Wild is only for moves that every Mok can learn. It is never strong or weak.
 

@@ -193,7 +193,8 @@ export class Stage {
       this.setShot('side', true);
       if (ev.el !== 'wild' || big) { sfx.charge(ev.el); await this.fx.burst(V(0, 1, SPOT[me].z), ev.el, { n: 22, speed: 1.6, life: 0.4, grav: 1 }); }
       if (!this.scene) return;
-      a.play('lunge', { dist: 5.2 / this.sizeOf(me) }); sfx.whoosh();
+      a.play(ev.el === 'roll' ? 'roll' : 'lunge', { dist: 5.2 / this.sizeOf(me) }); sfx.whoosh();
+      if (ev.el === 'speed') { this.fx.spray(V(0, 1.1, SPOT[me].z), target, 'speed'); sfx.shoot('speed'); }
       return this.wait(0.44);
     }
     if (ev.fx === 'sky') {
