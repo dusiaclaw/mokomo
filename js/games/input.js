@@ -21,7 +21,7 @@ export class Input {
     this.onPress?.(i, name, time);
   }
   key(e, on) {
-    if (document.querySelector('dialog[open]')) return;
+    if (on && document.querySelector('dialog[open]')) return; // letting go always counts, or the key would stay down
     const k = find(e.code); if (!k) return;
     if (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space')) return; // a chosen button on the screen
     e.preventDefault(); if (e.repeat) return;

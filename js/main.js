@@ -150,7 +150,7 @@ function drawDex() {
       <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
       <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
       <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>
-    </div></article></div>`;
+    </div></article>${typeCount(all)}</div>`;
   wireBench(); showMok(); scrollTo(0, 0);
   const b = $('#drawing'); if (b) b.onclick = () => { sfx.tap(); showDrawing(c); };
   const row = $('.index'), on = $('[aria-pressed=true]', row); // the list scrolls (sideways on a phone): keep the chosen Mok in view
@@ -158,6 +158,13 @@ function drawDex() {
   const r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
   if (o.left < r.left || o.right > r.right) row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
   if (o.top < r.top || o.bottom > r.bottom) row.scrollTop += o.top - r.top - (r.height - o.height) / 2;
+}
+/** How many Moki there are of every type, so that everybody sees what is still to be drawn. */
+function typeCount(all) {
+  const of = TYPES.map(e => [e, all.filter(id => typesOf(MOKI[id]).includes(e))]), none = of.filter(([, l]) => !l.length).map(([e]) => elChip(e)).join(' '), one = of.filter(([, l]) => l.length === 1).map(([e]) => elChip(e)).join(' ');
+  return `<section class="count"><h3>${t('Moki by type')}</h3><p class="dim">${t('{0} Moki so far. A Mok with two types counts for both.', all.length)}</p>
+    ${none ? `<p class="todo"><b>${t('Nobody yet:')}</b> ${none}</p>` : ''}${one ? `<p class="todo"><b>${t('Only one:')}</b> ${one}</p>` : ''}
+    <ul>${of.map(([e, l]) => `<li class="${l.length ? '' : 'none'}">${elChip(e)}<b class="num">${l.length}</b><div>${l.map(id => `<button data-mok="${id}" title="${MOKI[id].name}" aria-label="${MOKI[id].name}"><img src="${thumbs[id] || ''}" alt=""></button>`).join('')}</div></li>`).join('')}</ul></section>`;
 }
 /** The drawing beside the 3D model. The canvas moves into the popup, because nothing outside can be drawn above it. */
 function showDrawing(c) {

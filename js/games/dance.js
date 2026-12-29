@@ -1,27 +1,14 @@
 // Moki Dance-Off: arrows fall in time with a song. Both players get the same arrows when they play the same level.
 import { World, V, clamp, COLORS, THREE } from './world.js';
 import { SONGS } from './songs.js';
+import { steps } from './steps.js';
 import { t } from '../i18n.js';
 import { playOnce, sfx } from '../audio.js';
 
 const LANES = ['left', 'down', 'up', 'right'], TINT = ['#ff6fae', '#4fb8ff', '#7be06a', '#ffc53d'], TURN = [0, -Math.PI / 2, Math.PI / 2, Math.PI]; // the arrow is drawn pointing left
-// how long an arrow is seen (seconds), and how exact a press must be
-const LEVEL = [{ see: 2.5, good: 0.21, perfect: 0.1 }, { see: 2, good: 0.17, perfect: 0.08 }, { see: 1.6, good: 0.13, perfect: 0.06 }];
-
-/** The arrows of a song: [{ at (seconds), lane }]. Made from how strong the song is at each half beat, always the same for a song and level. */
-export function steps(id, level) {
-  const s = SONGS[id], half = 30 / s.bpm, out = []; let seed = 7 + level * 131 + [...id].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 5) >>> 0, lane = 0, same = 0;
-  const luck = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const next = () => { let l; do l = Math.floor(luck() * 4); while (l === lane && (same >= 1 || luck() < 0.6)); same = l === lane ? same + 1 : 0; lane = l; return l; };
-  for (let i = 16; i < s.power.length - 4; i++) {
-    const p = Number(s.power[i]), beat = i % 2 === 0, bar = i % 8;
-    const on = level === 0 ? i % 4 === 0 || (beat && p >= 8 && luck() < 0.25) : level === 1 ? (beat && (bar !== 6 || luck() < 0.5)) || (!beat && p >= 6 && luck() < 0.22) : beat || (p >= 4 && luck() < 0.5);
-    if (!on) continue;
-    const a = next(); out.push({ at: i * half, lane: a });
-    if (level === 2 && bar === 0 && luck() < 0.55) out.push({ at: i * half, lane: (a + 1 + Math.floor(luck() * 3)) % 4 });
-  }
-  return out;
-}
+// how long an arrow is seen (seconds), and how exact a press must be. The higher the level, the faster the arrows
+const LEVEL = [{ see: 2.6, poor: 0.27, good: 0.2, perfect: 0.1 }, { see: 1.9, poor: 0.21, good: 0.155, perfect: 0.075 }, { see: 1.4, poor: 0.16, good: 0.12, perfect: 0.058 }, { see: 1.05, poor: 0.13, good: 0.1, perfect: 0.048 }];
+const GRACE = 0.22, WORTH = { perfect: 1, good: 0.65, poor: 0.25 }; // a finger may slip off a long arrow for so long; what a press is worth
 
 export default class Dance extends World {
   constructor(stage, o) {
@@ -31,8 +18,8 @@ export default class Dance extends World {
     this.scene.add(tiles); this.wide = W;
     this.beams = [-3.4, -1.2, 1.2, 3.4].map((x, i) => { const g = new THREE.ConeGeometry(1.1, 9, 20, 1, true).translate(0, -4.5, 0), b = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: TINT[i], transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.position.set(x, 8.6, -2.4); this.scene.add(b); return b; });
     this.c = document.createElement('canvas'); o.over.append(this.c); this.g = this.c.getContext('2d');
-    this.notes = o.cids.map((_, i) => steps(o.song, this.level(i)).map(n => ({ ...n, hit: 0 })));
-    this.st = o.cids.map(() => ({ score: 0, row: 0, best: 0, glow: [0, 0, 0, 0], word: '', wordT: 0, move: null, perfect: 0, good: 0, miss: 0 }));
+    this.notes = o.cids.map((_, i) => steps(o.song, this.level(i)).map(n => ({ ...n, hit: 0, held: 0 }))); this.full = this.notes.map(l => l.reduce((n, a) => n + (a.end ? 2 : 1), 0)); // a long arrow counts twice: for the press and for holding it
+    this.st = o.cids.map(() => ({ score: 0, row: 0, best: 0, glow: [0, 0, 0, 0], word: '', wordT: 0, move: null, perfect: 0, good: 0, poor: 0, miss: 0, long: 0 }));
     this.lvl = o.cids.map((_, i) => LEVEL[this.level(i)]); this.color = new THREE.Color();
   }
   level(i) { return this.o.cpu[i] && this.o.levels ? this.o.levels[0] : this.o.levels[i]; }
@@ -55,14 +42,28 @@ export default class Dance extends World {
   }
   tap(i, lane, now) {
     const s = this.st[i], l = this.lvl[i]; s.glow[lane] = Math.max(s.glow[lane], 0.45);
-    let best = null; for (const n of this.notes[i]) { if (n.at > now + l.good) break; if (!n.hit && n.lane === lane && Math.abs(n.at - now) <= l.good && (!best || Math.abs(n.at - now) < Math.abs(best.at - now))) best = n; }
+    let best = null; for (const n of this.notes[i]) { if (n.at > now + l.poor) break; if (!n.hit && n.lane === lane && Math.abs(n.at - now) <= l.poor && (!best || Math.abs(n.at - now) < Math.abs(best.at - now))) best = n; }
     this.pose(i, lane, best ? 1 : 0.4); if (!best) return;
-    const perfect = Math.abs(best.at - now) <= l.perfect; best.hit = perfect ? 2 : 1; s[perfect ? 'perfect' : 'good']++;
-    s.score += perfect ? 1 : 0.6; s.row++; s.best = Math.max(s.best, s.row); s.glow[lane] = perfect ? 1.4 : 1; s.word = perfect ? t('Perfect!') : t('Good'); s.wordT = 1; s.color = perfect ? '#ffd76a' : '#a9e58f';
+    const d = Math.abs(best.at - now), how = d <= l.perfect ? 'perfect' : d <= l.good ? 'good' : 'poor'; best.hit = 1; s[how]++; if (best.end) { best.on = true; best.last = now; }
+    s.score += WORTH[how]; s.glow[lane] = how === 'perfect' ? 1.4 : 1;
+    if (how === 'poor') { s.row = 0; return this.say(i, t('Poor'), '#ffb07a'); }
+    this.say(i, how === 'perfect' ? t('Perfect!') : t('Good'), how === 'perfect' ? '#ffd76a' : '#a9e58f'); this.combo(i);
+  }
+  say(i, word, color) { Object.assign(this.st[i], { word, color, wordT: 1 }); }
+  combo(i) {
+    const s = this.st[i]; s.row++; s.best = Math.max(s.best, s.row);
     if (s.row % 10 === 0) { const a = this.a[i]; s.spin = 1; this.fx.burst(a.pos.clone().add(V(0, 1.6, 0)), 'heart', { n: 16, speed: 3.4, size: 0.16 }); this.fx.ring(a.pos, COLORS[i], { r: 2.2 }); sfx.up(); }
   }
+  /** Whether a player keeps the key of a lane down. */
+  down(i, n) { return this.o.cpu[i] ? !n.slip || this.at < n.slip : [...this.o.input.held[i].values()].includes(LANES[n.lane]); }
+  /** A long arrow that is being held. */
+  hold(i, n, now) {
+    const s = this.st[i], until = Math.min(now, n.end); if (this.down(i, n)) { n.held += Math.max(0, until - n.last); n.last = Math.max(n.last, until); s.glow[n.lane] = Math.max(s.glow[n.lane], 0.9); }
+    if (now >= n.end && n.last >= n.end - GRACE) { n.on = false; s.long++; s.score += 1; this.say(i, t('Held!'), '#8fe3ff'); this.combo(i); this.fx.burst(this.a[i].pos.clone().add(V(0, 1.2, 0)), 'electric', { n: 8, speed: 2.4, size: 0.12 }); }
+    else if (now - n.last > GRACE) { n.on = false; n.lost = true; s.score += 0.5 * Math.min(1, n.held / (n.end - n.at)); s.row = 0; this.say(i, t('Let go!'), '#ff8f73'); }
+  }
   pose(i, lane, k) { this.st[i].move = { lane, k, t: 0 }; }
-  points(i) { return Math.round(1000 * this.st[i].score / this.notes[i].length); }
+  points(i) { return Math.round(1000 * this.st[i].score / this.full[i]); }
 
   step(dt) {
     this.tickClock?.(dt); if (!this.play || this.secs === undefined) return;
@@ -71,9 +72,10 @@ export default class Dance extends World {
     this.st.forEach((s, i) => {
       for (const n of this.notes[i]) {
         if (n.at > now + 0.02) break;
+        if (n.on) this.hold(i, n, now);
         if (n.hit) continue;
-        if (this.o.cpu[i] && !n.seen && now >= n.at) { n.seen = true; if (Math.random() < 0.84) { this.tap(i, n.lane, n.at + (Math.random() < 0.55 ? 0 : this.lvl[i].perfect * 1.3)); continue; } }
-        if (now > n.at + this.lvl[i].good) { n.hit = -1; s.miss++; if (s.row >= 5) sfx.down(); s.row = 0; s.word = t('Missed!'); s.wordT = 1; s.color = '#ff8f73'; }
+        if (this.o.cpu[i] && !n.seen && now >= n.at) { n.seen = true; if (Math.random() < 0.86) { const l = this.lvl[i], u = Math.random(); if (n.end && Math.random() < 0.15) n.slip = n.at + (n.end - n.at) * (0.3 + Math.random() * 0.5); this.tap(i, n.lane, n.at + (u < 0.5 ? 0 : u < 0.88 ? (l.perfect + l.good) / 2 : (l.good + l.poor) / 2)); continue; } }
+        if (now > n.at + this.lvl[i].poor) { n.hit = -1; s.miss++; if (s.row >= 5) sfx.down(); s.row = 0; this.say(i, t('Missed!'), '#ff8f73'); }
       }
       this.o.hud.points(i, this.points(i));
     });
@@ -114,10 +116,16 @@ export default class Dance extends World {
       const s = this.st[i], q = L.one; g.fillStyle = '#141f25b8'; g.beginPath(); g.roundRect(L.x, L.top, L.w, h - L.top + 20, 16); g.fill(); g.fillStyle = COLORS[i]; g.fillRect(L.x + 12, L.top, L.w - 24, 4);
       for (let k = 0; k < 4; k++) { const x = L.x + q * (k + 0.5), v = s.glow[k]; if (v > 0) { g.globalAlpha = Math.min(1, v) * 0.55; g.fillStyle = TINT[k]; g.fillRect(L.x + q * k + 2, L.y - q * 1.6, q - 4, q * 2.2); g.globalAlpha = 1; } arrow(x, L.y, q * (0.86 + Math.min(0.2, v * 0.16)), k, '#2b3b43', '#8fa3aa'); s.glow[k] = Math.max(0, v - dt * 4.5); }
       g.save(); g.beginPath(); g.rect(L.x, L.top + 4, L.w, h); g.clip();
-      for (const n of this.notes[i]) { const far = (n.at - this.at) / this.lvl[i].see; if (far > 1.1) break; if (n.hit > 0 || far < -0.25) continue; g.globalAlpha = n.hit < 0 ? 0.25 : 1; arrow(L.x + q * (n.lane + 0.5), L.y - far * (L.y - L.top), q * 0.86, n.lane, TINT[n.lane]); } g.restore(); g.globalAlpha = 1;
+      const see = this.lvl[i].see, yOf = at => L.y - (at - this.at) / see * (L.y - L.top), xOf = lane => L.x + q * (lane + 0.5), shown = []; for (const n of this.notes[i]) { if ((n.at - this.at) / see > 1.1) break; if ((n.end || n.at) - this.at < -0.25 * see || (n.hit > 0 && !n.on && !n.lost)) continue; shown.push(n); }
+      for (const n of shown) if (n.end) { // the tail of a long arrow
+        const from = n.on ? L.y : yOf(n.at), to = yOf(n.end), x = xOf(n.lane), wide = q * 0.4; if (from <= to) continue; g.globalAlpha = n.hit < 0 || n.lost ? 0.22 : n.on ? 1 : 0.8; const c = g.createLinearGradient(0, to, 0, from); c.addColorStop(0, TINT[n.lane]); c.addColorStop(1, n.on ? '#ffffff' : TINT[n.lane]);
+        g.fillStyle = c; g.strokeStyle = '#142026cc'; g.lineWidth = q * 0.07; g.beginPath(); g.roundRect(x - wide / 2, to, wide, from - to, [wide / 2, wide / 2, 0, 0]); g.stroke(); g.fill(); g.fillStyle = '#ffffff66'; g.fillRect(x - wide * 0.09, to + wide / 2, wide * 0.18, Math.max(0, from - to - wide / 2)); }
+      g.globalAlpha = 1; for (let k = 1; k < shown.length; k++) { const a = shown[k - 1], b = shown[k]; if (a.at === b.at && !a.hit && !b.hit) { const y = yOf(a.at); g.strokeStyle = '#ffffffb0'; g.lineWidth = q * 0.12; g.lineCap = 'round'; g.beginPath(); g.moveTo(xOf(a.lane), y); g.lineTo(xOf(b.lane), y); g.stroke(); } } // two at once belong together
+      for (const n of shown) { if (n.lost) continue; g.globalAlpha = n.hit < 0 ? 0.25 : 1; arrow(xOf(n.lane), n.on ? L.y : yOf(n.at), q * (n.on ? 0.98 : 0.86), n.lane, n.on ? '#ffffff' : TINT[n.lane], n.on ? TINT[n.lane] : undefined); } g.restore(); g.globalAlpha = 1;
       g.textAlign = 'center'; g.fillStyle = s.color || '#fff'; if (s.wordT > 0) { s.wordT = Math.max(0, s.wordT - dt * 1.6); g.globalAlpha = Math.min(1, s.wordT * 2); g.font = `800 ${q * 0.52}px Grandstander`; g.strokeStyle = '#141f25'; g.lineWidth = 6; g.lineJoin = 'round'; const y = L.y - q * 1.25 - (1 - s.wordT) * 14; g.strokeText(s.word, L.x + L.w / 2, y); g.fillText(s.word, L.x + L.w / 2, y); g.globalAlpha = 1; }
       if (s.row >= 5) { g.fillStyle = '#ffd76a'; g.font = `800 ${q * 0.42}px Grandstander`; const y = L.top + q * 0.6; g.strokeStyle = '#141f25'; g.lineWidth = 6; const x = t('{0} in a row', s.row); g.strokeText(x, L.x + L.w / 2, y); g.fillText(x, L.x + L.w / 2, y); }
     });
   }
-  summary() { return this.st.map((s, i) => `${this.o.names[i]}: ${this.points(i)} (${t('{0} perfect, {1} good, {2} missed', s.perfect, s.good, s.miss)})`).join('<br>'); }
+  /** For the results window (results.js). */
+  results() { return this.st.map((s, i) => ({ points: this.points(i), perfect: s.perfect, good: s.good, poor: s.poor, miss: s.miss, row: s.best, long: s.long, longs: this.notes[i].filter(n => n.end).length, level: this.level(i) })); }
 }

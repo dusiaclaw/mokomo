@@ -17,15 +17,15 @@ export async function outline(src) {
   const many = pts.length, smooth = pts.map((_, i) => { let a = 0, b = 0; for (let k = -4; k <= 4; k++) { const p = pts[(i + k + many) % many]; a += p[0]; b += p[1]; } return [a / 9 / W, b / 9 / H]; }), step = Math.max(1, many / 110); return Array.from({ length: Math.min(110, many) }, (_, i) => smooth[Math.floor(i * step) % many]);
 }
 
-/** Shows the page inside `box`. Resolves with 0 to 1 (how good the drawing is), or null when the player closes the book. */
-export async function draw(box, { name, src, seconds = 14 }) {
+/** Shows the page inside `box`; room(element) is called whenever its size changes, so that the arena can stay in view. Resolves with 0 to 1 (how good the drawing is), or null when the player closes the book. */
+export async function draw(box, { name, src, seconds = 14, room }) {
   const raw = await outline(src), px = raw.map(p => [p[0] * 220, p[1] * 180]), lo = [0, 1].map(k => Math.min(...px.map(p => p[k]))), hi = [0, 1].map(k => Math.max(...px.map(p => p[k]))), size = Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * 1.25, 30), line = px.map(p => [(p[0] - lo[0]) / size, (p[1] - lo[1]) / size]); // from here on the Mok is 1 wide or 0.8 high, so small and big ones are equally hard
-  const wide = Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * 1.55) * 1.2, high = (hi[1] - lo[1]) * 1.16, view = [(lo[0] + hi[0] - wide) / 2, (lo[1] + hi[1] - high) / 2, wide, high], path = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${(p[0] * size + lo[0]).toFixed(2)} ${(p[1] * size + lo[1]).toFixed(2)}`).join('');
+  const wide = Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * 1.15) * 1.16, high = (hi[1] - lo[1]) * 1.16, view = [(lo[0] + hi[0] - wide) / 2, (lo[1] + hi[1] - high) / 2, wide, high], path = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${(p[0] * size + lo[0]).toFixed(2)} ${(p[1] * size + lo[1]).toFixed(2)}`).join('');
   const d = document.createElement('dialog'); d.className = 'sketch'; d.setAttribute('aria-labelledby', 'sketchname');
-  d.innerHTML = `<div class="paper"><header><h2 id="sketchname">${t('Draw around {0}!', name)}</h2><div class="time"><i></i></div></header>
+  d.innerHTML = `<div class="paper"><header><h2 id="sketchname">${t('Draw around {0}!', name)}</h2><button class="shut" id="shut" aria-label="${t('Close the book')}" title="${t('Close the book')}">✕</button></header><div class="time"><i></i></div>
     <div class="leaf"><svg viewBox="${view.map(v => v.toFixed(1)).join(' ')}" style="--w:${(size / 180).toFixed(3)}" role="img" aria-label="${name}"><image href="${src}" width="220" height="180" class="ghost"/><path class="guide" d="${path(line)}Z"/><path class="mine" d=""/></svg><p class="hint">${t('Follow the dotted line with the mouse or a finger.')}</p></div>
-    <footer><button class="btn" id="shut">${t('Close the book')}</button><button class="btn" id="over">${t('Start again')}</button><button class="btn" id="quick">${t('Quick sketch')}</button><button class="btn main" id="ready" disabled>${t('Done!')}</button></footer></div>`;
-  box.append(d); d.showModal();
+    <footer><button class="btn" id="over">${t('Start again')}</button><button class="btn" id="quick">${t('Quick sketch')}</button><button class="btn main" id="ready" disabled>${t('Done!')}</button></footer></div>`;
+  box.append(d); d.showModal(); const ro = room && new ResizeObserver(() => d.open && room(d)); ro?.observe(d);
   return new Promise(done => {
     const svg = d.querySelector('svg'), mine = d.querySelector('.mine'), bar = d.querySelector('.time i'), ready = d.querySelector('#ready'), strokes = []; let on = null, left = seconds, begun = false, last = performance.now(), over = false;
     const pts = () => { const out = []; for (const s of strokes) for (let i = 0; i < s.length; i++) { out.push(s[i]); if (i) { const [a, b] = [s[i - 1], s[i]], n = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.02); for (let k = 1; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } } return out; };
@@ -36,7 +36,7 @@ export async function draw(box, { name, src, seconds = 14 }) {
     svg.onpointermove = e => { if (e.pointerId !== on) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = spot(q), s = strokes.at(-1), l = s.at(-1); if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.008) s.push(p); } show(); };
     svg.onpointerup = svg.onpointercancel = e => { if (e.pointerId === on) on = null; };
     ready.onclick = () => end(likeness(line, pts())); d.querySelector('#over').onclick = () => { strokes.length = 0; show(); sfx.tap(); }; d.querySelector('#shut').onclick = () => end(null); d.querySelector('#quick').onclick = () => end(0.35);
-    d.oncancel = e => { e.preventDefault(); end(null); }; d.onclose = () => { over = true; d.remove(); done(result); };
+    d.oncancel = e => { e.preventDefault(); end(null); }; d.onclose = () => { over = true; ro?.disconnect(); d.remove(); done(result); };
     const clock = now => { if (over || !d.isConnected) return; if (begun) left -= Math.min(0.1, (now - last) / 1000); last = now; bar.style.transform = `scaleX(${Math.max(0, left / seconds)})`; if (left <= 0) return end(likeness(line, pts())); requestAnimationFrame(clock); }; requestAnimationFrame(clock);
   });
 }

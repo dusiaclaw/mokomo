@@ -6,7 +6,7 @@ import { sfx } from '../audio.js';
 import { t } from '../i18n.js';
 import { MOKI } from '../data.js';
 import { makePerson } from './person.js';
-import { buildLand, ground, steep, regionAt, SPRINGS } from './land.js';
+import { buildLand, ground, steep, regionAt, inCrater, LADDER, SPRINGS } from './land.js';
 import { pickWild, wildLevel, trainersIn } from './rules.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -77,10 +77,13 @@ export class Safari {
   // ---------- every moment ----------
   step(dt) {
     const p = this.pos, inp = this.o.input.read(0), f = [Math.sin(this.yaw), Math.cos(this.yaw)]; let mx = f[0] * inp.y - f[1] * inp.x, mz = f[1] * inp.y + f[0] * inp.x; const go = Math.min(1, Math.hypot(inp.x, inp.y)); this.grace -= dt;
+    if (this.climb !== undefined) this.climbing(dt); else {
     if (go > 0.05) { this.face += turnTo(this.face, Math.atan2(mx, mz)) * (1 - Math.exp(-12 * dt)); this.yaw -= inp.x * dt * 1.35; }
     this.speed += (go - this.speed) * (1 - Math.exp(-10 * dt)); const y0 = ground(p.x, p.z), v = RUN * (y0 < 0.1 ? 0.6 : 1) * dt; mx *= v; mz *= v;
-    const ok = (x, z) => { const h = ground(x, z); return h > -0.4 && (h - y0 < 0.02 || steep(x, z) < 1.25); }; if (ok(p.x + mx, p.z + mz)) { p.x += mx; p.z += mz; } else if (ok(p.x + mx, p.z)) p.x += mx; else if (ok(p.x, p.z + mz)) p.z += mz;
+    const ok = (x, z) => { const h = ground(x, z); return inCrater(x, z) || h > -0.4 && (h - y0 < 0.02 || steep(x, z) < 1.25); }; if (ok(p.x + mx, p.z + mz)) { p.x += mx; p.z += mz; } else if (ok(p.x + mx, p.z)) p.x += mx; else if (ok(p.x, p.z + mz)) p.z += mz;
     this.land.push(p, 0.35); const y = ground(p.x, p.z), air = p.y > y + 0.03; if (inp.hit && !air) { this.vy = 5.6; sfx.whoosh(); } this.vy -= 15 * dt; p.y += this.vy * dt; if (p.y <= y || (!air && this.vy < 0)) { if (this.vy < -3 && air) sfx.tap(); p.y = y; this.vy = 0; }
+    const pit = inCrater(p.x, p.z), [lx, , lz] = LADDER.foot; if (pit && !this.pit) this.o.on.crater?.(); this.pit = pit; if (pit && go > 0.05 && Math.hypot(p.x - lx, p.z - lz) < 1.1 && mx * Math.sin(LADDER.turn) + mz * Math.cos(LADDER.turn) > v * go * 0.3) { this.climb = 0; sfx.tap(); }
+    }
     // The Mok keeps up: slowly when it is near, faster when it falls behind
     const a = this.pal, side = this.face + 1.9, tx = p.x + Math.sin(side) * 1.35, tz = p.z + Math.cos(side) * 1.35, dx = tx - a.pos.x, dz = tz - a.pos.z, d = Math.hypot(dx, dz); if (d > 15) this.beside(); else { const want = d > (this.chase ? 0.3 : 1.5) ? Math.min(RUN * 1.3, d * 5) : 0; this.chase = want > 0; a.moving = Math.min(1, want / 4); if (want) { a.pos.x += dx / d * want * dt; a.pos.z += dz / d * want * dt; a.face = Math.atan2(dx, dz); } else if (!go) a.face = Math.atan2(p.x - a.pos.x, p.z - a.pos.z); const q = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (q < 0.95 && q > 0.01) { a.pos.x = p.x + (a.pos.x - p.x) / q * 0.95; a.pos.z = p.z + (a.pos.z - p.z) / q * 0.95; } this.land.push(a.pos, 0.3); a.pos.y = ground(a.pos.x, a.pos.z); }
     this.crowd(dt); if (this.paused) return;
@@ -89,18 +92,25 @@ export class Safari {
     const r = regionAt(p.x, p.z); if (r !== this.region) { if ((this.other = (this.other || 0) + dt) > 0.6) { this.region = r; this.other = 0; this.o.on.region(r); } } else this.other = 0;
     const s = this.land.springs.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.9); if (s !== this.at) { this.at = s; if (s >= 0) this.o.on.spring(s); } this.o.on.step?.(dt, go);
   }
+  /** Up the ladder by itself: from the foot to the edge, then one step onto the rim. */
+  climbing(dt) {
+    const { foot, edge, off, turn } = LADDER, was = Math.floor(this.climb * 7), k = this.climb += dt / 1.9, a = k < 0.85 ? foot : edge, b = k < 0.85 ? edge : off, u = clamp(k < 0.85 ? k / 0.85 : (k - 0.85) / 0.15, 0, 1); this.face += turnTo(this.face, turn) * (1 - Math.exp(-12 * dt)); this.speed = 0; this.vy = 0; const out = 0.9 * (k < 0.85 ? 1 : 1 - u); this.pos.lerp(V(a[0] + (b[0] - a[0]) * u - Math.sin(turn) * out, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u - Math.cos(turn) * out), 1 - Math.exp(-14 * dt));
+    if (Math.floor(k * 7) !== was) sfx.tap(); if (k >= 1.12) { this.climb = undefined; this.pos.set(...off); }
+  }
   healed() { for (const q of [this.pal.pos, this.pos]) { this.fx.ring(q.clone().setY(q.y + 0.15), '#8df08a', { r: 2.2, life: 0.9 }); this.fx.burst(q.clone().setY(q.y + 0.4), 'heal', { n: 36, speed: 1.8, life: 1.2, size: 0.1, grav: 2.2, up: 1.6 }); } }
   breathe(k) { const [low, mid, top, sun, power] = AIR[this.region], c = new THREE.Color(); this.air.low.value.lerp(c.set(low), k); this.scene.fog.color.copy(this.air.low.value); this.air.mid.value.lerp(c.set(mid), k); this.air.top.value.lerp(c.set(top), k); this.sun.color.lerp(c.set(sun), k); this.sun.intensity += (power - this.sun.intensity) * k; }
   tick(raw) {
     const dt = Math.min(0.05, raw); this.t += dt; if (!this.paused && this.live) { let left = Math.min(0.2, raw); while (left > 0.0001 && this.live && !this.paused) { const q = Math.min(1 / 40, left); this.step(q); left -= q; } }
-    const p = this.pos, busy = this.paused || !this.live; this.kid.root.position.copy(p); this.kid.root.rotation.y = this.face; this.kid.update(this.t, dt, { speed: busy ? 0 : this.speed, up: p.y > ground(p.x, p.z) + 0.12 });
+    const p = this.pos, busy = this.paused || !this.live; this.kid.root.position.copy(p); this.kid.root.rotation.y = this.face; this.kid.update(this.t, dt, { speed: busy ? 0 : this.speed, up: this.climb === undefined && p.y > ground(p.x, p.z) + 0.12, climb: this.climb !== undefined });
     for (const q of this.people) { const on = Math.hypot(p.x - q.x, p.z - q.z) < 60; q.kid.root.visible = on; if (on) { q.kid.root.rotation.y = q.face; q.kid.update(this.t + q.x, dt, { wave: q.far > 2.2 && q.far < 9 }); } }
     if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; a.show(this.t, dt); }); this.land.update(this.t); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
     if (this.region === 'volcano' && Math.random() < dt * 5) this.fx.burst(V(p.x + rnd(-12, 12), p.y + rnd(0, 1), p.z + rnd(-12, 12)), 'ember', { n: 1, speed: 0.5, size: 0.08, life: 2, grav: 0.7 });
     this.sun.target.position.copy(p); this.sun.position.set(p.x - 16, p.y + 30, p.z + 14); this.o.on.shown?.();
   }
+  /** How far the camera can go back before a wall of rock comes between it and the player. */
+  hill(L, far) { const up = Math.tan(this.pitch); for (let d = 1.4; d < far; d += 0.35) if (ground(L.x - Math.sin(this.yaw) * d, L.z - Math.cos(this.yaw) * d) > L.y + 0.75 + up * d) return Math.max(1.6, d - 0.6); return far; }
   views(w, h) {
-    const c = this.cam, p = this.pos; this.look ??= p.clone(); this.look.lerp(p, 0.3); if (this.look.distanceTo(p) > 6) this.look.copy(p); const L = this.look, free = this.land.sight(L.x, L.z, -Math.sin(this.yaw), -Math.cos(this.yaw), this.far * (w < h ? 1.25 : 1) * Math.cos(this.pitch)) / Math.cos(this.pitch), far = this.back = this.back === undefined || free < this.back ? free : this.back + (free - this.back) * 0.06, x = L.x - Math.sin(this.yaw) * Math.cos(this.pitch) * far, z = L.z - Math.cos(this.yaw) * Math.cos(this.pitch) * far, y = Math.max(L.y + 1.3 + Math.sin(this.pitch) * far, ground(x, z) + 0.7, 0.8);
+    const c = this.cam, p = this.pos; this.look ??= p.clone(); this.look.lerp(p, 0.3); if (this.look.distanceTo(p) > 6) this.look.copy(p); const L = this.look, free = this.hill(L, this.land.sight(L.x, L.z, -Math.sin(this.yaw), -Math.cos(this.yaw), this.far * (w < h ? 1.25 : 1) * Math.cos(this.pitch))) / Math.cos(this.pitch), far = this.back = this.back === undefined || free < this.back ? free : this.back + (free - this.back) * 0.06, x = L.x - Math.sin(this.yaw) * Math.cos(this.pitch) * far, z = L.z - Math.cos(this.yaw) * Math.cos(this.pitch) * far, y = Math.max(L.y + 1.3 + Math.sin(this.pitch) * far, ground(x, z) + 0.7, 0.8);
     c.aspect = w / h; c.fov = w < h ? 62 : 50; c.position.set(x, y, z); c.lookAt(L.x, L.y + 1.45, L.z); this.sky.position.copy(c.position); c.updateMatrixWorld(); c.updateProjectionMatrix();
     const v = V(); for (const q of [...this.wild, ...this.people]) { v.copy(q.pos || q).setY((q.pos || q).y + 2.05); const d = v.distanceTo(c.position); v.project(c); const on = v.z < 1 && d < 34 && Math.abs(v.x) < 1.1; q.tag.hidden = !on; if (on) q.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) scale(${clamp(11 / d, 0.62, 1).toFixed(3)})`; }
     return [{ cam: c, x: 0, y: 0, w, h }];

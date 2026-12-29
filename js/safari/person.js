@@ -9,7 +9,10 @@ export const PAINTS = {
   skin: ['#f7d3b5', '#eab98f', '#c98f62', '#94603c', '#5f3d29'],
   shirt: ['#e4573d', '#f0a92e', '#4fa85a', '#2f8fd0', '#7a62c9', '#ee7fa6', '#f3ead6'],
   legsColor: ['#3d5a80', '#55606b', '#7a5a3a', '#2f7a5f', '#a53f4a', '#d9c49a'],
+  capColor: ['#e4573d', '#f0a92e', '#4fa85a', '#2f8fd0', '#7a62c9', '#ee7fa6', '#f3ead6'], // the same as the shirts
 };
+/** The colour itself: one of the paints, or a colour the player has mixed. */
+export const colorOf = (look, k) => { const v = look[k] ?? look.shirt; return typeof v === 'string' ? v : PAINTS[k][v]; };
 const made = new Map(); // shapes are worked out once
 const once = (k, f) => { if (!made.has(k)) made.set(k, f()); return made.get(k); };
 const white = () => '#ffffff', soft = (k, f, cell = 0.03) => once(k, () => sculpt(f(), cell, white));
@@ -32,7 +35,7 @@ const HAIR = [
 
 export function makePerson(look) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const col = k => PAINTS[k][look[k]], mats = {}, M = (c, r = 0.75) => (mats[c + r] ??= new THREE.MeshStandardMaterial({ color: c, roughness: r }));
+  const col = k => colorOf(look, k), mats = {}, M = (c, r = 0.75) => (mats[c + r] ??= new THREE.MeshStandardMaterial({ color: c, roughness: r }));
   const put = (home, geo, color, [x, y, z] = [0, 0, 0], r) => { const m = new THREE.Mesh(geo, M(color, r)); m.position.set(x, y, z); m.castShadow = true; home.add(m); return m; }, joint = (home, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); home.add(g); return g; };
   const skin = col('skin'), shirt = col('shirt'), pants = col('legsColor'), hair = col('hairColor'), skirt = look.legs === 1, ball = once('ball', () => new THREE.SphereGeometry(1, 22, 16));
   const dot = (home, color, p, s, r) => { const m = put(home, ball, color, p, r); m.scale.set(...s); return m; };
@@ -53,15 +56,16 @@ export function makePerson(look) {
   const eyes = [-1, 1].map(s => { const e = joint(head, s * 0.105, 0.0, 0.232); dot(e, '#ffffff', [0, 0, 0], [0.058, 0.072, 0.026], 0.3); const p = joint(e, 0, 0, 0.012); dot(p, '#4a2f1d', [0, 0, 0.008], [0.036, 0.046, 0.014], 0.25); dot(p, '#14100d', [0, 0, 0.014], [0.021, 0.028, 0.0105], 0.2); dot(p, '#ffffff', [0.012, 0.018, 0.023], [0.009, 0.011, 0.005], 0.2); e.rotation.y = s * 0.33; e.pupil = p; const b = put(head, once('brow', () => new THREE.CapsuleGeometry(0.013, 0.075, 4, 8).rotateZ(PI / 2)), hair, [s * 0.108, 0.108, 0.25]); b.rotation.set(-0.3, s * 0.36, -s * 0.12); return e; });
   const cheek = '#' + new THREE.Color(skin).lerp(new THREE.Color('#e8604c'), 0.38).getHexString(); for (const s of [-1, 1]) { const c = dot(head, cheek, [s * 0.165, -0.085, 0.196], [0.042, 0.03, 0.012]); c.rotation.y = s * 0.62; }
   put(head, once('smile', () => new THREE.TorusGeometry(0.07, 0.0115, 8, 20, PI * 0.72).rotateZ(PI * 1.14)), '#8a3527', [0, -0.09, 0.252]).rotation.x = 0.22;
-  if (look.cap === 1) { put(head, once('cap', () => new THREE.SphereGeometry(0.325, 28, 12, 0, PI * 2, 0, PI / 2).scale(1, 0.92, 1)), shirt, [0, 0.085, -0.02]).rotation.x = -0.1; const brim = put(head, once('brim', () => new THREE.CylinderGeometry(0.21, 0.23, 0.025, 28, 1, false, -PI / 2, PI).scale(1, 1, 1.15)), shirt, [0, 0.125, 0.2]); brim.rotation.x = 0.2; dot(head, '#fff3d6', [0, 0.385, -0.05], [0.035, 0.025, 0.035]); }
+  if (look.cap === 1) { put(head, once('cap', () => new THREE.SphereGeometry(0.325, 28, 12, 0, PI * 2, 0, PI / 2).scale(1, 0.92, 1)), col('capColor'), [0, 0.085, -0.02]).rotation.x = -0.1; const brim = put(head, once('brim', () => new THREE.CylinderGeometry(0.21, 0.23, 0.025, 28, 1, false, -PI / 2, PI).scale(1, 1, 1.15)), col('capColor'), [0, 0.125, 0.2]); brim.rotation.x = 0.2; dot(head, '#fff3d6', [0, 0.385, -0.05], [0.035, 0.025, 0.035]); }
   let pace = 0, step = 0, blink = 2, air = 0;
   return { root, head,
-    /** speed: 0 to 1; up: in the air; wave: greets with one hand; point: 0 to 1, shows the way forward. */
-    update(t, dt, { speed = 0, up = false, wave = false, point = 0 } = {}) {
+    /** speed: 0 to 1; up: in the air; wave: greets with one hand; point: 0 to 1, shows the way forward; climb: on a ladder. */
+    update(t, dt, { speed = 0, up = false, wave = false, point = 0, climb = false } = {}) {
       pace += (speed - pace) * (1 - Math.exp(-10 * dt)); air += ((up ? 1 : 0) - air) * (1 - Math.exp(-14 * dt)); step += dt * (6 + 7 * pace) * (pace > 0.03 ? 1 : 0); const q = Math.sin(step), idle = 1 - pace;
       legs.forEach((l, i) => { l.rotation.x = (i ? q : -q) * 0.85 * pace * (1 - air) + (i ? -0.7 : 0.45) * air; }); arms.forEach((a, i) => { a.rotation.x = (i ? -q : q) * 0.8 * pace * (1 - air) + Math.sin(t * 1.7 + i) * 0.04 * idle; a.rotation.z = (i ? 1 : -1) * (0.2 + 1.5 * air + 0.05 * Math.sin(t * 2)); });
       if (wave) { arms[1].rotation.x = 0; arms[1].rotation.z = 2.45 + Math.sin(t * 9) * 0.35; }
       if (point > 0) { arms[1].rotation.x += (-1.62 - arms[1].rotation.x) * point; arms[1].rotation.z += (0.02 - arms[1].rotation.z) * point; }
+      if (climb) for (const i of [0, 1]) { const k = Math.sin(t * 9 + i * PI); arms[i].rotation.set(-2.45 + k * 0.4, 0, (i ? 1 : -1) * 0.12); legs[i].rotation.x = -0.55 - k * 0.5; }
       body.position.y = Math.abs(Math.cos(step)) * 0.05 * pace + Math.sin(t * 2) * 0.004 * idle; body.rotation.x = pace * 0.1; body.rotation.z = q * 0.025 * pace; head.rotation.set(-pace * 0.07, Math.sin(t * 0.7) * 0.18 * idle, Math.sin(t * 0.9) * 0.03); pack.rotation.x = Math.cos(step * 2) * 0.05 * pace;
       if ((blink -= dt) < -0.12) blink = 1.5 + Math.random() * 3; eyes.forEach(e => { e.scale.y = blink < 0 ? 0.12 : 1; e.pupil.position.x = Math.sin(t * 0.7) * 0.01 * idle; });
     },

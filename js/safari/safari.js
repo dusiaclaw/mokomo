@@ -6,7 +6,7 @@ import { MOKI, MOVES, typesOf } from '../data.js';
 import { Input } from '../games/input.js';
 import { sign } from '../games/keys.js';
 import { sfx, startMusic, stopMusic, menuMusic } from '../audio.js';
-import { HAIRS, PAINTS, makePerson } from './person.js';
+import { HAIRS, PAINTS, colorOf, makePerson } from './person.js';
 import { Safari, Wardrobe } from './world.js';
 import { drawMap } from './land.js';
 import { draw as sketch } from './sketch.js';
@@ -29,7 +29,7 @@ export function drawSafari() {
     <div class="acts"><button class="btn ${all.length ? '' : 'main'}" id="new" ${all.length >= S.SLOTS ? 'disabled' : ''}>${t('New adventure')}</button><button class="btn" id="load" ${all.length >= S.SLOTS ? 'disabled' : ''}>${t('Load a file')}</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p class="dim">${t('Every adventure is saved by itself in this browser. A file takes it to another computer.')}</p></div>`;
   $('#park').onclick = () => { sfx.tap(); ui.go('games'); };
-  $('#new').onclick = () => { sfx.tap(); making = { name: '', look: { hair: 2, hairColor: 1, skin: 0, shirt: 0, legs: 1, legsColor: 0, cap: 0 }, step: 0, starter: null }; drawSafari(); scrollTo(0, 0); };
+  $('#new').onclick = () => { sfx.tap(); making = { name: '', look: { hair: 2, hairColor: 1, skin: 0, shirt: 0, legs: 1, legsColor: 0, cap: 0, capColor: 1 }, step: 0, starter: null }; drawSafari(); scrollTo(0, 0); };
   $('#load').onclick = () => $('#file').click();
   $('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return; const s = f.size < 2e5 ? S.fromFile(await f.text()) : null; if (!s) { sfx.no(); return ui.toast(t('This file is not a Safari adventure.')); } s.id = S.newId(); keep(s); sfx.up(); drawSafari(); ui.toast(t('The adventure of {0} has been loaded.', s.name)); };
   page.querySelectorAll('[data-trip]').forEach(a => { const s = all.find(x => x.id === a.dataset.trip);
@@ -42,20 +42,23 @@ function download(s) { const a = document.createElement('a'); a.href = URL.creat
 let room = null;
 function drawMaking() {
   const m = making, back = m.step ? t('Back') : t('Safari');
-  const swatch = (k, word) => `<div class="pickrow"><b>${word}</b><div class="dots" role="group" aria-label="${word}">${PAINTS[k].map((c, i) => `<button data-look="${k},${i}" style="--c:${c}" aria-pressed="${m.look[k] === i}" aria-label="${word} ${i + 1}"></button>`).join('')}</div></div>`;
+  const dots = (k, word) => { const own = typeof m.look[k] === 'string'; return `<div class="dots" role="group" aria-label="${word}">${PAINTS[k].map((c, i) => `<button data-look="${k},${i}" style="--c:${c}" aria-pressed="${m.look[k] === i}" aria-label="${word} ${i + 1}"></button>`).join('')}<label class="own ${own ? 'on' : ''}" style="--c:${colorOf(m.look, k)}" title="${t('Any colour')}"><input type="color" data-own="${k}" value="${colorOf(m.look, k)}" aria-label="${word}: ${t('Any colour')}"></label></div>`; };
+  const swatch = (k, word) => `<div class="pickrow"><b>${word}</b>${dots(k, word)}</div>`;
   const seg = (k, word, names) => `<div class="pickrow"><b>${word}</b><div class="seg" role="group" aria-label="${word}">${names.map((n, i) => `<button data-look="${k},${i}" aria-pressed="${m.look[k] === i}">${n}</button>`).join('')}</div></div>`;
   page.innerHTML = `<div class="safari"><header><button class="btn" id="back">← ${back}</button><h2>${m.step ? t('Choose your first Mok') : t('Who goes on Safari?')}</h2></header><div class="making"><div class="hole" id="room"></div><section class="panel">${m.step ? `
       <p>${t('It comes along everywhere and helps you to catch the others.')}</p><div class="starters">${S.STARTERS.map(id => `<button data-first="${id}" aria-pressed="${m.starter === id}"><img src="${thumb(id)}" alt=""><b>${MOKI[id].name}</b><span>${typesOf(MOKI[id]).map(ui.elChip).join(' ')}</span><small>${t(MOKI[id].title)}</small></button>`).join('')}</div>`
-    : `<label class="f">${t('Your name')}<input id="who" maxlength="14" autocomplete="off" value="${ui.esc(m.name)}"></label>
-      <div class="pickrow"><b>${t('Start with')}</b><div class="seg" role="group"><button data-kid="girl">${t('Girl')}</button><button data-kid="boy">${t('Boy')}</button></div></div>
-      ${seg('hair', t('Hair'), HAIRS.map(h => t(h)))}${swatch('hairColor', t('Hair colour'))}${swatch('skin', t('Skin'))}${swatch('shirt', t('Shirt'))}${seg('legs', t('Clothes'), [t('Trousers'), t('Skirt')])}${swatch('legsColor', t('Colour of the clothes'))}${seg('cap', t('Cap'), [t('No cap'), t('With a cap')])}`}
+    : `<div class="pickrow named"><label for="who"><b>${t('Your name')}</b></label><input id="who" maxlength="14" autocomplete="off" value="${ui.esc(m.name)}"><div class="seg" role="group" aria-label="${t('Start with')}"><button data-kid="girl">${t('Girl')}</button><button data-kid="boy">${t('Boy')}</button></div></div>
+      ${seg('hair', t('Hair'), HAIRS.map(h => t(h)))}${swatch('hairColor', t('Hair colour'))}${swatch('skin', t('Skin'))}${swatch('shirt', t('Shirt'))}${seg('legs', t('Clothes'), [t('Trousers'), t('Skirt')])}${swatch('legsColor', t('Colour of the clothes'))}${seg('cap', t('Cap'), [t('No cap'), t('With a cap')])}${swatch('capColor', t('Colour of the cap'))}`}
     <button class="btn main" id="next" ${(m.step ? m.starter : m.name.trim()) ? '' : 'disabled'}>${m.step ? t('Start the adventure!') : t('Go on')}</button></section></div></div>`;
   const again = q => { const y = scrollY; drawMaking(); scrollTo(0, y); if (q) $(q)?.focus({ preventScroll: true }); };
   if (room && ui.stage.world === room) room.box = $('#room'); else { room = new Wardrobe(m.look, $('#room')); ui.stage.startGame(room); if (m.starter) room.friend(m.starter); }
   $('#back').onclick = () => { sfx.tap(); if (m.step) { m.step = 0; room.friend(null); again(); } else { making = null; drawSafari(); } };
   $('#next').onclick = () => { if (!m.step) { sfx.up(); m.step = 1; if (m.starter) room.friend(m.starter); again(); scrollTo(0, 0); return; } const s = S.newAdventure(m.name, m.look, m.starter); s.id = S.newId(); keep(s); making = null; sfx.count(true); start(s); };
   const who = $('#who'); if (who) { who.oninput = () => { m.name = who.value; $('#next').disabled = !m.name.trim(); }; who.onkeydown = e => { if (e.key === 'Enter' && m.name.trim()) $('#next').click(); }; if (!m.name && matchMedia('(hover: hover)').matches) who.focus({ preventScroll: true }); }
-  page.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { const [k, i] = b.dataset.look.split(','); m.look[k] = Number(i); sfx.tap(); room.dress(m.look); again(`[data-look="${b.dataset.look}"]`); }; });
+  page.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { const [k, i] = b.dataset.look.split(','); m.look[k] = Number(i); if (k === 'capColor') m.look.cap = 1; sfx.tap(); room.dress(m.look); again(`[data-look="${b.dataset.look}"]`); }; });
+  let soon = 0; page.querySelectorAll('[data-own]').forEach(e => { // the palette of the browser: the player changes while the colour is being chosen
+    const k = e.dataset.own; e.onclick = () => sfx.tap(); e.oninput = () => { m.look[k] = e.value; if (k === 'capColor') m.look.cap = 1; e.parentNode.style.setProperty('--c', e.value); cancelAnimationFrame(soon); soon = requestAnimationFrame(() => making === m && room.dress(m.look)); }; e.onchange = () => { e.oninput(); again(`[data-own=${k}]`); };
+  });
   page.querySelectorAll('[data-kid]').forEach(b => { b.onclick = () => { Object.assign(m.look, b.dataset.kid === 'girl' ? { hair: 2, legs: 1, shirt: 0, legsColor: 0 } : { hair: 0, legs: 0, shirt: 3, legsColor: 2 }); sfx.tap(); room.dress(m.look); again(`[data-kid=${b.dataset.kid}]`); }; });
   page.querySelectorAll('[data-first]').forEach(b => { b.onclick = () => { m.starter = b.dataset.first; sfx.cry(m.starter); room.friend(m.starter); again(`[data-first=${m.starter}]`); }; });
 }
@@ -66,7 +69,7 @@ async function start(s) { ui.full(); screen.innerHTML = `<div class="game trip">
 class Trip {
   constructor(save) {
     this.save = save; this.open = true; this.since = 0; this.build();
-    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { meet: w => this.meet(w), region: r => this.enter(r), spring: i => this.spring(i), trainer: q => this.talk(q), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
+    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { meet: w => this.meet(w), region: r => this.enter(r), spring: i => this.spring(i), trainer: q => this.talk(q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
     ui.stage.startGame(this.world); this.enter(this.world.region); this.team();
     this.away = () => { if (document.hidden) this.store(); }; document.addEventListener('visibilitychange', this.away);
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
@@ -151,7 +154,7 @@ const wild = Fight => class extends Fight {
   }
   get save() { return this.trip.save; }
   opening() { return this.w.tr ? t('{0} wants to fight!', this.w.tr.name) : t('A wild {0}!', MOKI[this.w.cid].name); }
-  async start() { const going = super.start(); ui.stage.bring(0, makePerson(this.save.look)); if (this.w.tr) ui.stage.bring(1, makePerson(this.w.tr.look)); $('.tools #quit', screen).textContent = t('Run away'); const row = document.createElement('div'); row.className = 'extra'; row.innerHTML = `<button class="btn" id="draw">✏️ <span>${t('Sketchbook')}</span><i title="${t('Chance to catch it')}"><u></u></i></button><button class="btn" id="swap">⇄ <span>${t('Change the Mok')}</span></button>`; $('.dock .say', screen).after(row); this.row = row; if (this.w.tr) { $('#draw', row).hidden = true; $('.tools #quit', screen).textContent = t('Give up'); this.pips(); } $('#draw', row).onclick = () => this.sketch(); $('#swap', row).onclick = () => { sfx.tap(); this.swapping(false); }; this.extras(false); return going; }
+  async start() { const going = super.start(); ui.stage.bring(0, makePerson(this.save.look)); if (this.w.tr) ui.stage.bring(1, makePerson(this.w.tr.look)); $('.tools #quit', screen).textContent = t('Run away'); const row = document.createElement('div'); row.className = 'extra'; row.innerHTML = `<button class="btn" id="draw">✏️ <span>${t('Sketchbook')}</span><i title="${t('Chance to catch it')}"><u></u></i></button><button class="btn" id="swap">⇄ <span>${t('Change the Mok')}</span></button>`; const line = $('.dock .say', screen); line.before(row); row.prepend(line); this.row = row; if (this.w.tr) { $('#draw', row).hidden = true; $('.tools #quit', screen).textContent = t('Give up'); this.pips(); } $('#draw', row).onclick = () => this.sketch(); $('#swap', row).onclick = () => { sfx.tap(); this.swapping(false); }; this.extras(false); return going; }
   others() { return this.save.team.filter(c => c !== this.me.cid && this.save.caught[c].hp >= 0.03); }
   extras(on) { if (!this.row) return; const luck = S.catchChance(this.foe, this.me.lv, 0.75), d = $('#draw', this.row); d.disabled = !on; $('#swap', this.row).disabled = !on || !this.others().length; $('u', d).style.width = luck * 100 + '%'; d.classList.toggle('good', on && luck > 0.6); }
   drawMoves(active, chosen) { super.drawMoves(active, chosen); this.extras(active); }
@@ -180,7 +183,8 @@ const wild = Fight => class extends Fight {
 
   async sketch() {
     if (this.busy || !this.ready) return; sfx.tap(); this.busy = true; this.drawMoves(false); const { foe } = this, name = MOKI[foe.cid].name, stage = ui.stage; stage.setShot('foe');
-    const drawn = await sketch(screen, { name, src: stage.portraits([foe.cid], 660, 540)[foe.cid] }); if (!this.open) return; if (drawn === null) { this.busy = false; return this.choose(); }
+    const dock = $('.dock', screen), mine = this.plates[0], room = d => { const r = d.getBoundingClientRect(), under = r.width > innerWidth * 0.7; stage.bottom = under ? innerHeight - r.top : 0; stage.side = under ? 0 : innerWidth - r.left; }; dock.hidden = mine.hidden = true; // only the small page and the arena
+    const drawn = await sketch(screen, { name, src: stage.portraits([foe.cid], 660, 540)[foe.cid], room }); stage.side = 0; if (this.open) { dock.hidden = mine.hidden = false; this.fit(); } if (!this.open) return; if (drawn === null) { this.busy = false; return this.choose(); }
     this.say(t('{0} looks at your drawing…', name)); const yes = Math.random() < S.catchChance(foe, this.me.lv, drawn);
     for (let k = 0; k < 3; k++) { await pause(650); if (!this.open) return; sfx.count(false); stage.wonder(1); if (!yes && k === 1 && Math.random() < 0.5) break; } await pause(700); if (!this.open) return;
     if (!yes) { stage.dodge(1); this.pop(1, t('No!'), 'miss'); this.say(t('{0} does not want to be in the book yet.', name)); await pause(1500); if (this.open) this.pass(); return; }

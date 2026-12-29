@@ -28,7 +28,7 @@ export class Stage {
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
-    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0;
+    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0; this.side = 0;
     this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0; this.room = 1;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.buildShowcase();
@@ -302,7 +302,7 @@ export class Stage {
       cam.fov = this.fov; cam.aspect = this.w / this.h; cam.position.copy(this.pos);
       if (this.shake > 0.002) { cam.position.add(V((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); this.shake *= Math.exp(-6 * bit * steps); }
       cam.lookAt(this.look);
-      cam.setViewOffset(this.w, this.h, 0, this.bottom / 2, this.w, this.h); // keep the action above the buttons
+      cam.setViewOffset(this.w, this.h, this.side / 2, this.bottom / 2, this.w, this.h); // keep the action above the buttons and beside the sketchbook
       r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.setClearColor('#1c3046', 1); r.clear();
       r.render(this.scene, cam);
       return;

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { rough, makeFlame } from './models.js';
 import { Pile } from './arenas.js';
 import { box, cyl, cone, rock, ball, ringOf, pickFrom, place, floor, land, decal, ringLine, drift, shining, water, house, inward, tree, pine, cypress, all } from './stadiums.js';
+import { AIR } from './air.js';
 
 const { PI, sin, cos } = Math;
 /** Keeps the side of the close-attack camera free. */
@@ -20,7 +21,7 @@ const petal = (g, n, r, len, w, color) => { g.fillStyle = color; for (let i = 0;
 
 // ---------- Liguria: a harbour village with painted houses ----------
 function liguria(scene) {
-  place(scene, { fog: '#bfe0ee', near: 28, far: 100, view: 'liguria.webp', sky: [[-0.2, '#e8f3f4'], [0.05, '#cfe8f2'], [0.35, '#6fb7e2'], [1, '#2c76bd']], light: '#fff6e6', ground: '#b8a68c', sun: '#ffeec4' });
+  place(scene, AIR.liguria);
   const p = new Pile(), w = new Pile();
   floor(p, ['#d8cdb8', '#cabda5', '#e2d8c6'], { edge: '#b5a78f', step: '#9b8f7b' });
   p.add(cyl(17, 17.4, 1.2, 40), '#b9ab94', [0, -1.55, 0]);
@@ -39,7 +40,7 @@ function liguria(scene) {
 
 // ---------- Sardinia: turquoise bay, white sand, a stone tower ----------
 function sardinia(scene) {
-  place(scene, { fog: '#c9eef0', near: 30, far: 105, view: 'sardinia.webp', sky: [[-0.2, '#eaf8f4'], [0.04, '#c4ecf0'], [0.35, '#58b7e6'], [1, '#1f6cc0']], light: '#ffffff', ground: '#d8c9a4', sun: '#fff3d0', power: 2.8 });
+  place(scene, AIR.sardinia);
   const p = new Pile(), granite = pickFrom(['#e6cfb8', '#d9bda4', '#f0dcc8']), dark = pickFrom(['#8d7d70', '#7d6e63', '#9c8c7e']);
   p.add(rough(cyl(18, 22, 1.1, 40), 0.02), '#f4e6c4', [0, -1.5, 0]); floor(p, ['#f0dfbe', '#e7d3ae', '#f6e9cf'], { edge: '#dcc7a2', step: '#cdb58d' });
   ringOf(40, 14.5, 22, (x, z, i) => { if (blocked(x, z)) return; const s = 0.6 + (i % 5) * 0.35; p.add(rock(s, 1, 0.25, i), granite(i), [x, -0.9 + s * 0.2, z], [i, i, 0], [1.3, 0.9, 1]); if (i % 4 === 0) p.add(rock(s * 0.6, 1, 0.25, i + 2), granite(i + 1), [x + 0.3, -0.7 + s * 1.05, z]); });
@@ -56,7 +57,7 @@ function sardinia(scene) {
 
 // ---------- Kraków: the market square, with the dragon ----------
 function krakow(scene) {
-  place(scene, { fog: '#e8c9a8', near: 30, far: 105, view: 'krakow.webp', sky: [[-0.2, '#f6dcb4'], [0.05, '#f4c796'], [0.35, '#a99ac0'], [1, '#4a5f9e']], light: '#fff0de', ground: '#a08c80', sun: '#ffdcaa' });
+  place(scene, AIR.krakow);
   const p = new Pile(), w = new Pile(), brick = pickFrom(['#b4553c', '#a84c36', '#c06046']);
   land(p, '#b5a797'); floor(p, ['#c4b6a6', '#b3a595', '#d0c3b4'], { edge: '#9f9080', step: '#8d7f71' });
   ringOf(150, 11, 17, (x, z, i) => p.add(cyl(0.45, 0.45, 0.06, 6), pickFrom(['#a89a8b', '#c2b5a5'])(i), [x, -0.92, z]));
@@ -89,7 +90,7 @@ function krakow(scene) {
 
 // ---------- Jasło: Carpathian hills, vineyards, the wooden fort, oil lamps ----------
 function jaslo(scene) {
-  place(scene, { fog: '#d5e2c4', near: 28, far: 100, view: 'jaslo.webp', sky: [[-0.2, '#f3ecc8'], [0.05, '#e6ebcf'], [0.35, '#94c4dc'], [1, '#4583bd']], light: '#fff8e4', ground: '#8f9a66', sun: '#ffe9b4' });
+  place(scene, AIR.jaslo);
   const p = new Pile(), w = new Pile(), wood = pickFrom(['#9a7048', '#8a623e', '#ab7f54']);
   land(p, '#86aa52'); floor(p, ['#b08a5e', '#a27d53', '#bd976a'], { edge: '#8a623e', step: '#77543a' });
   for (const [x, z, r, h] of [[-50, -30, 30, 11], [-58, 22, 34, 13], [20, -62, 36, 12], [44, 46, 34, 11], [-10, 66, 34, 12], [66, -14, 30, 9]]) p.add(rough(ball(1, 18, 10), 0.03, h), pickFrom(['#7ba04c', '#6d9446', '#8ab257'])(h), [x, -3, z], [0, 0, 0], [r, h, r]);
@@ -112,7 +113,7 @@ function jaslo(scene) {
 
 // ---------- Swiss Alps ----------
 function alps(scene) {
-  place(scene, { fog: '#cfe4f2', near: 34, far: 120, view: 'alps.webp', sky: [[-0.2, '#eef6fa'], [0.05, '#d3e9f6'], [0.35, '#66aee4'], [1, '#2463b4']], light: '#f7fbff', ground: '#8fae70', sun: '#fff3d2' });
+  place(scene, AIR.alps);
   const p = new Pile(), w = new Pile(); land(p, '#79b14c'); floor(p, ['#c8ccd0', '#b9bec4', '#d6d9dc'], { edge: '#a3a9b0', step: '#8d949c' });
   // The great crooked peak
   p.add(rough(cone(13, 19, 4), 0.05), '#8a93a3', [-12, 7.8, -72], [0.02, 0.5, -0.12]); p.add(rough(cone(6.1, 9, 4), 0.05), '#fbfdff', [-11.35, 13.1, -71.8], [0.02, 0.5, -0.12]);
@@ -131,7 +132,7 @@ function alps(scene) {
 
 // ---------- Paris ----------
 function paris(scene) {
-  place(scene, { fog: '#e6c6d0', near: 30, far: 110, view: 'paris.webp', sky: [[-0.2, '#f9ddc8'], [0.05, '#f6c3b4'], [0.35, '#b89ac8'], [1, '#53609f']], light: '#fff0ec', ground: '#a39a90', sun: '#ffdcb8' });
+  place(scene, AIR.paris);
   const p = new Pile(), w = new Pile(), iron = '#7d6253'; land(p, '#8fae6c'); floor(p, ['#ddd3c4', '#d0c5b4', '#e8dfd2'], { edge: '#bdb09d', step: '#a89b88' });
   p.add(new THREE.RingGeometry(10.8, 17, 48), '#d9c8a8', [0, -0.88, 0], [-PI / 2, 0, 0]);
   // The tower: four curved legs, three floors
@@ -152,7 +153,7 @@ function paris(scene) {
 
 // ---------- Egypt ----------
 function egypt(scene) {
-  place(scene, { fog: '#f2d9a4', near: 34, far: 115, view: 'egypt.webp', sky: [[-0.2, '#f8e2ac'], [0.05, '#f7dca6'], [0.35, '#8fc6dc'], [1, '#2f7fb8']], light: '#fff4da', ground: '#c9a468', sun: '#ffe9b0', power: 2.9 });
+  place(scene, AIR.egypt);
   const p = new Pile(), w = new Pile(), stone = pickFrom(['#e2c184', '#d6b373', '#ecd097']); land(p, '#e6c583'); floor(p, ['#e0c48e', '#d3b57d', '#ead2a2'], { edge: '#c4a468', step: '#b0915a' });
   for (const [x, z, s] of [[-24, -52, 22], [12, -58, 18], [-56, -16, 17], [20, 56, 21], [-24, 54, 15]]) { const n = 13; for (let k = 0; k < n; k++) { const q = s * (1 - k / n); p.add(box(q, s * 0.64 / n + 0.02, q), k > n - 4 && s === 18 ? '#f8ecd0' : stone(k), [x, -1 + (k + 0.5) * s * 0.64 / n, z], [0, 0.35, 0]); } }
   { const X = -22, Z = 7, at = (u, y, k) => [X + u, y, Z + k], from = [p.parts.length, w.parts.length]; p.add(box(9, 3, 3.6), stone(0), at(-1, 0.6, 0)); for (const k of [-1.3, 1.3]) p.add(box(5, 1.2, 1), stone(1), at(5, -0.3, k)); p.add(box(2.6, 3.4, 2.6), stone(2), at(2.6, 3, 0)); p.add(box(1.9, 2.4, 2), stone(0), at(3.3, 5.3, 0)); for (const s of [-1, 1]) { p.add(box(1.2, 3.2, 0.7), '#3f7fae', at(2.7, 4.6, s * 1.3), [s * 0.12, 0, 0]); for (let i = 0; i < 4; i++) p.add(box(1.24, 0.25, 0.74), '#f0c04a', at(2.7, 3.4 + i * 0.75, s * 1.3), [s * 0.12, 0, 0]); w.add(box(0.08, 0.28, 0.42), '#2c2a30', at(4.28, 5.6, s * 0.48)); } p.add(box(2.1, 0.7, 2.6), '#3f7fae', at(3, 6.6, 0)); p.add(box(0.4, 0.9, 0.4), '#f0c04a', at(4.4, 3.9, 0)); resize(p, from[0], [X, Z], 0.8, [X, Z]); resize(w, from[1], [X, Z], 0.8, [X, Z]); }
@@ -167,7 +168,7 @@ function egypt(scene) {
 
 // ---------- Kyoto ----------
 function kyoto(scene) {
-  place(scene, { fog: '#f0d3dc', near: 26, far: 95, view: 'kyoto.webp', sky: [[-0.2, '#fbe6df'], [0.05, '#f8d3d2'], [0.35, '#a9b8de'], [1, '#5672b4']], light: '#fff4f4', ground: '#93a57c', sun: '#ffe6cc' });
+  place(scene, AIR.kyoto);
   const p = new Pile(), w = new Pile(), red = '#d9442f', dark = '#4a3a3a'; land(p, '#8fb268'); floor(p, ['#cfc9c2', '#c0bab3', '#dcd6cf'], { edge: '#a8a19a', step: '#928b85' });
   const gate = (x, z, a, s) => { const at = (u, y) => [x + cos(a) * u * s, -0.9 + y * s, z - sin(a) * u * s]; for (const u of [-2.2, 2.2]) { p.add(cyl(0.26 * s, 0.3 * s, 5 * s, 10), red, at(u, 2.5)); p.add(cyl(0.36 * s, 0.36 * s, 0.5 * s, 10), dark, at(u, 0.25)); } p.add(box(5.6 * s, 0.36 * s, 0.36 * s), red, at(0, 3.9), [0, a, 0]); p.add(box(6.8 * s, 0.42 * s, 0.6 * s), red, at(0, 5), [0, a, 0]); p.add(box(7.4 * s, 0.26 * s, 0.8 * s), dark, at(0, 5.33), [0, a, 0]); };
   for (let k = 0; k < 6; k++) { gate(2 + k * 0.5, -19 - k * 3.2, -0.15, 1.35); gate(-2 - k * 0.5, 19 + k * 3.2, -0.15, 1.35); } gate(-19, 0, PI / 2, 1.6);
@@ -183,7 +184,7 @@ function kyoto(scene) {
 
 // ---------- New York ----------
 function newyork(scene) {
-  place(scene, { fog: '#e8a98c', near: 34, far: 110, view: 'newyork.webp', sky: [[-0.2, '#ffc98a'], [0.05, '#ffad78'], [0.32, '#c77a98'], [1, '#3a3f80']], light: '#ffe8dc', ground: '#8a7f8c', sun: '#ffcf98' });
+  place(scene, AIR.newyork);
   const p = new Pile(), w = new Pile(), wall = pickFrom(['#7d6f86', '#93808c', '#6b6480', '#a58a8a', '#5f6a8a', '#b0765f']); land(p, '#6f6a78'); floor(p, ['#b9b2b8', '#aaa3ab', '#c7c0c6'], { edge: '#8f8894', step: '#7b7482' });
   p.add(new THREE.RingGeometry(12, 17.4, 48), '#4f4c5a', [0, -0.88, 0], [-PI / 2, 0, 0]); for (let i = 0; i < 30; i += 1) { const a = i / 30 * PI * 2; p.add(box(0.18, 0.03, 1.3), '#ffd34d', [cos(a) * 14.7, -0.86, sin(a) * 14.7], [0, -a, 0]); }
   const tower = (x, z, s, h, i) => { const a = inward(x, z), at = (u, y, k) => [x + cos(a) * u + sin(a) * k, y, z - sin(a) * u + cos(a) * k]; p.add(box(s, h, s), wall(i), at(0, h / 2 - 0.9, 0), [0, a, 0]); if (i % 3 === 0) { p.add(box(s * 0.7, h * 0.18, s * 0.7), wall(i + 1), at(0, h * 1.09 - 0.9, 0), [0, a, 0]); p.add(cyl(0.06, 0.2, 4, 5), '#d8d2dc', at(0, h * 1.18 + 1, 0)); } else if (i % 3 === 1) { p.add(cyl(0.9, 0.9, 1.5, 9), '#8a6044', at(s * 0.2, h + 0.4, 0)); p.add(cone(1.05, 0.7, 9), '#6b4a36', at(s * 0.2, h + 1.5, 0)); } for (let v = 0; v < h / 2.1 - 1; v++) for (let u = 0; u < 4; u++) if ((u * 7 + v * 5 + i * 3) % 5 > 1) w.add(box(s * 0.13, 0.95, 0.08), (u + v + i) % 4 ? '#ffe0a0' : '#bfe4f5', at((u - 1.5) * s * 0.23, 0.9 + v * 2.1, s / 2 + 0.02), [0, a, 0]); };
@@ -201,7 +202,7 @@ function newyork(scene) {
 
 // ---------- Savanna in Kenya ----------
 function savanna(scene) {
-  place(scene, { fog: '#f2c48c', near: 32, far: 110, view: 'savanna.webp', sky: [[-0.2, '#ffd98c'], [0.05, '#ffc274'], [0.33, '#f08e62'], [1, '#6a5a90']], light: '#fff0d8', ground: '#a8854e', sun: '#ffd594', power: 2.9 });
+  place(scene, AIR.savanna);
   const p = new Pile(), rocks = pickFrom(['#b5653f', '#a65a38', '#c5754b']); land(p, '#cfa452'); floor(p, ['#c98b5a', '#bb7d4e', '#d69a68'], { edge: '#a5653c', step: '#8f5632' });
   // Snow-topped mountain
   p.add(rough(cyl(9, 40, 12, 14), 0.04), '#8d7f98', [-20, 4, -76]); p.add(rough(cyl(9.2, 18.5, 3.7, 14), 0.05), '#fbf6f2', [-20, 8.5, -76]);

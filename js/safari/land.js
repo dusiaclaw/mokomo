@@ -17,7 +17,7 @@ function shape(x, z) {
   const a = Math.atan2(z, x), edge = 92 + noise(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2) * 13, r = Math.hypot(x, z) / edge, land = 1 - ease(0.8, 1.08, r);
   let h = 2.3 + wavy(x * 0.045, z * 0.045) * 2.1; h = mix(h, 2.2, 1 - ease(13, 24, Math.hypot(x, z))); // a flat place for the village
   h = mix(h, 0.95 + wavy(x * 0.06, z * 0.06) * 0.35, ease(38, 54, z)); h = mix(-3.4, h, land);
-  const v = toPeak(x, z); h += Math.pow(Math.max(0, 1 - v / 37), 1.35) * 21; if (v < CRATER + 2) h = Math.min(h, mix(13.2, 17.5, ease(CRATER - 1.6, CRATER + 1.8, v)));
+  const v = toPeak(x, z); h += Math.pow(Math.max(0, 1 - v / 37), 1.35) * 21; if (v < CRATER + 3) h = Math.min(h, mix(14.15, 18, ease(CRATER + 1, CRATER + 2.6, v))); // a ledge around the lava, then the wall
   for (const [sx, sz] of SPRINGS) { const d = Math.hypot(x - sx, z - sz); if (d < 7) h = mix(sz === 57 ? 1.1 : sz < 0 ? 3 : 2.2, h, ease(3, 7, d)); } return h;
 }
 // The heights are kept on a grid, so that feet stand exactly on the ground that is drawn
@@ -28,6 +28,10 @@ export function ground(x, z) {
   if (fx + fz < 1) { const a = G(i, j); return a + (d - a) * fx + (b - a) * fz; } const c = G(i + 1, j + 1); return c + (b - c) * (1 - fx) + (d - c) * (1 - fz);
 }
 export const steep = (x, z) => Math.hypot(ground(x + 0.7, z) - ground(x - 0.7, z), ground(x, z + 0.7) - ground(x, z - 0.7)) / 1.4;
+/** Down in the crater, on the ledge around the lava: walking is always possible here, but the wall is too steep. */
+export const inCrater = (x, z) => toPeak(x, z) < CRATER + 1.15;
+/** The way out of the crater: foot, top edge and the place where the player steps off, each [x, y, z]; turn: the direction out. */
+export const LADDER = (() => { const turn = -0.55, on = r => [PEAK[0] + Math.sin(turn) * r, PEAK[1] + Math.cos(turn) * r], y = r => ground(...on(r)), at = (r, up = 0) => { const [x, z] = on(r); return [x, y(r) + up, z]; }; let edge = CRATER + 1.5; for (let r = edge; r < CRATER + 4; r += 0.1) if (y(r) > y(edge) + 0.02) edge = r; return { turn, foot: at(CRATER + 0.75), edge: at(edge, 0.1), off: at(edge + 0.9) }; })();
 export function regionAt(x, z) { if (toPeak(x, z) < 40 + noise(x * 0.1, z * 0.1) * 3) return 'volcano'; return z > 43 + noise(x * 0.08, 3) * 4 || ground(x, z) < 0.75 ? 'beach' : 'meadow'; }
 
 const TONES = { meadow: ['#86bf55', '#74ae48', '#98cb62'], beach: ['#f0dba6', '#e8cf95', '#f5e4b8'], volcano: ['#5b4a47', '#4b3d3d', '#6b5650'] };
@@ -73,6 +77,10 @@ export function buildLand(scene) {
     }
   }
   for (const [x, z, a, tone] of [[-32, 72, 0.6, '#e4573d'], [44, 66, -0.8, '#2f8fd0']]) { const p = at(x, z), y = Math.max(0.1, ground(x, z)); p.add(new THREE.CylinderGeometry(1, 0.5, 4, 8, 1, false, 0, PI), tone, [x, y + 0.35, z], [PI / 2, 0, a], [1, 1, 0.8]); p.add(box(1.6, 0.12, 3.8), '#e9dcc0', [x, y + 0.55, z], [0, -a, 0]); block(x, z, 1.7); }
+  // The ladder out of the crater, taller than the wall so that it can be seen from everywhere inside
+  { const { turn, foot, edge } = LADDER, p = at(foot[0], foot[2]), A = new THREE.Vector3(...foot), B = new THREE.Vector3(...edge), way = B.clone().sub(A), long = way.length() + 1.1, dir = way.normalize(), lift = new THREE.Vector3(-Math.sin(turn) * 0.6, 0.1, -Math.cos(turn) * 0.6), side = [Math.cos(turn), -Math.sin(turn)], q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)), on = (d, s) => [A.x + dir.x * d + lift.x + side[0] * s, A.y + dir.y * d + lift.y, A.z + dir.z * d + lift.z + side[1] * s];
+    for (const s of [-0.42, 0.42]) p.add(cyl(0.07, 0.08, long + 0.3, 7), '#e2b877', on(long / 2 - 0.15, s), [q.x, q.y, q.z]); for (let d = 0.3; d < long; d += 0.42) p.add(cyl(0.05, 0.05, 0.86, 6).rotateZ(PI / 2), '#fff3d6', on(d, 0), [0, turn, 0]);
+    for (const s of [-0.42, 0.42]) p.add(rock(0.13, 0, 0, 1), '#e4573d', on(long + 0.02, s)); }
   for (const p of piles.values()) scene.add(p.mesh(null));
   // Springs: a stone ring with shining water
   const springs = SPRINGS.map(([x, z]) => { const y = ground(x, z), p = new Pile(); for (let q = 0; q < 11; q++) p.add(rock(0.42, 0, 0.25, q), q % 2 ? '#b9b2a4' : '#cfc8b8', [x + Math.cos(q / 11 * PI * 2) * 1.45, y + 0.14, z + Math.sin(q / 11 * PI * 2) * 1.45]); p.add(rock(0.5, 0, 0.2, 3), '#cfc8b8', [x, y + 0.35, z]); p.add(cyl(0.3, 0.4, 0.5, 9), '#b9b2a4', [x, y + 0.75, z]); scene.add(p.mesh(null)); const w = new THREE.Mesh(new THREE.CircleGeometry(1.35, 26).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#58e0ff', emissive: '#21a8e0', emissiveIntensity: 0.6, roughness: 0.15 })); w.position.set(x, y + 0.22, z); scene.add(w); block(x, z, 1.75); return { x, y, z, w }; });

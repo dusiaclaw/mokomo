@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { rough, makeFlame } from './models.js';
 import { Pile, picture, runeTexture } from './arenas.js';
+import { AIR } from './air.js';
 
 const { PI, sin, cos } = Math;
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
@@ -112,7 +113,7 @@ const all = (...f) => t => f.forEach(g => g(t));
 
 // ---------- Night Stadium ----------
 function stadium(scene) {
-  place(scene, { fog: '#1b2350', near: 26, far: 95, view: 'stadium.webp', sky: [[-0.2, '#1a2148'], [0.05, '#35397a'], [0.3, '#1f2558'], [1, '#0b1030']], light: '#aebcff', ground: '#3a3f66', amount: 1.7, sun: '#f2f5ff', sunAt: [-8, 13, 6], power: 2.6, fill: '#ff9ad0', fillPower: 0.8 });
+  place(scene, AIR.stadium);
   const p = new Pile(), glow = new Pile(), seats = [];
   land(p, '#2f7a4a'); floor(p, ['#8f8aa8', '#9c97b4', '#837e9e'], { edge: '#e9edf7', step: '#c9d2ea' });
   for (let i = 0; i < 16; i++) p.add(new THREE.RingGeometry(10.8, 16.6, 6, 1, i / 16 * PI * 2, PI / 16), '#3b9159', [0, -0.88, 0], [-PI / 2, 0, 0]);
@@ -145,7 +146,7 @@ function stadium(scene) {
 
 // ---------- Floating Island ----------
 function island(scene) {
-  place(scene, { fog: '#bfe3f2', near: 30, far: 110, view: 'island.webp', sky: [[-0.3, '#e9f6fb'], [0, '#cfeaf5'], [0.3, '#7cc3e6'], [1, '#2f7fc4']], light: '#eaf7ff', ground: '#8fae8a', amount: 2.1, sun: '#fff2cf', power: 2.8 });
+  place(scene, AIR.island);
   const p = new Pile(), grass = pickFrom(['#7dbb52', '#8cc75c', '#6fae4b']), stone = pickFrom(['#a08d78', '#8d7b68', '#b3a08a']);
   const islet = (x, y, z, r, i) => { p.add(rough(cyl(r, r * 0.92, r * 0.16, 12), 0.05, i), grass(i), [x, y, z]); p.add(rough(cone(r * 0.95, r * 1.35, 9), 0.18, i), stone(i), [x, y - r * 0.74, z], [PI, i, 0]); };
   p.add(rough(cyl(15, 14.2, 1.3, 26), 0.03), '#76b54e', [0, -1.55, 0]); p.add(rough(cone(14.3, 17, 14), 0.14), '#97836e', [0, -10.6, 0], [PI, 0, 0]);
@@ -166,7 +167,7 @@ function island(scene) {
 
 // ---------- Volcano ----------
 function volcano(scene) {
-  place(scene, { fog: '#5a1f1c', near: 16, far: 75, view: 'volcano.webp', sky: [[-0.2, '#ff7a30'], [0.05, '#c2391f'], [0.3, '#5e1c22'], [1, '#1d0f1a']], light: '#ffe6d6', ground: '#b0654c', amount: 2.2, sun: '#ffd2a8', sunAt: [-7, 10, -9], power: 2.7, fill: '#ffc0a0', fillPower: 1.5 });
+  place(scene, AIR.volcano);
   const p = new Pile(), hot = new Pile(), black = pickFrom(['#4a3d40', '#3d3236', '#574649']), lava = pickFrom(['#ff8a24', '#ffb23a', '#ff6417']);
   floor(p, ['#5b4b4e', '#4c3e42', '#66555a'], { edge: '#3d3236', step: '#33282c' });
   ringOf(46, 11.3, 15, (x, z, i) => p.add(rock(0.3 + (i % 5) * 0.16, 0, 0.4, i), black(i), [x, -0.95, z]));
@@ -183,7 +184,7 @@ function volcano(scene) {
 
 // ---------- Frozen Lake ----------
 function lake(scene) {
-  place(scene, { fog: '#8fb4d6', near: 22, far: 85, view: 'lake.webp', sky: [[-0.2, '#dbeaf5'], [0.04, '#a9c6e4'], [0.3, '#4c6fae'], [1, '#141d4a']], light: '#dcebff', ground: '#8ea6c8', amount: 1.9, sun: '#fff0dc', power: 2.3, fill: '#8ad8ff', fillPower: 1.4 });
+  place(scene, AIR.lake);
   const p = new Pile(), ice = new Pile(), snow = pickFrom(['#eef5fc', '#dfeaf6', '#f8fbff']), blue = pickFrom(['#8fd0ee', '#b4e4f7', '#6fbbe2']);
   p.add(rough(new THREE.RingGeometry(15, 80, 48, 3), 0.02), '#e6eff8', [0, -0.55, 0], [-PI / 2, 0, 0]);
   p.add(new THREE.CircleGeometry(17, 48), '#8cbcdc', [0, -0.72, 0], [-PI / 2, 0, 0]);
@@ -206,7 +207,7 @@ function lake(scene) {
 
 // ---------- Mushroom Forest ----------
 function mushroom(scene) {
-  place(scene, { fog: '#3a4a78', near: 16, far: 66, view: 'mushroom.webp', sky: [[-0.2, '#5a6a9a'], [0.05, '#6d6fae'], [0.35, '#3a3d7c'], [1, '#15183f']], light: '#c9d4ff', ground: '#4e6f62', amount: 1.9, sun: '#ffdcf0', sunAt: [-8, 12, -5], power: 2.1, fill: '#66e0d0', fillPower: 1.5 });
+  place(scene, AIR.mushroom);
   const p = new Pile(), glow = new Pile(), caps = pickFrom(['#d9486a', '#7a5fd0', '#e8863a', '#3f9fb8']), stem = '#efe3cf';
   land(p, '#45705a'); p.add(rough(cyl(9.2, 9.9, 0.95, 40), 0.015), '#7a5237', [0, -0.5, 0]);
   const shroom = (x, z, h, r, i, y = -0.95) => {

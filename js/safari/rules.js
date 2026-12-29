@@ -102,9 +102,11 @@ export function wildLevel(region, best, cid, rnd = Math.random) {
 }
 
 // ---------- saved adventures ----------
-export const LOOKS = { hair: 6, hairColor: 7, skin: 5, shirt: 7, legs: 2, legsColor: 6, cap: 2 }; // how many choices there are (js/safari/person.js)
+export const LOOKS = { hair: 6, hairColor: 7, skin: 5, shirt: 7, legs: 2, legsColor: 6, cap: 2, capColor: 7 }; // how many choices there are (js/safari/person.js)
 export const today = () => new Date().toLocaleDateString('sv');
 export const newMok = (lv = 1) => ({ lv, xp: 0, hp: 1, day: today() });
+/** The looks of a player, checked. A colour is the number of a paint or any colour of its own, like '#12ab9f'. */
+export const cleanLook = look => { const out = Object.fromEntries(Object.entries(LOOKS).map(([k, n]) => [k, /Color$|^skin$|^shirt$/.test(k) && /^#[0-9a-f]{6}$/i.test(look?.[k]) ? look[k].toLowerCase() : whole(look?.[k], 0, n - 1, 0)])); if (look?.capColor === undefined) out.capColor = out.shirt; return out; }; // caps used to have the colour of the shirt
 export function newAdventure(name, look, starter) {
   return clean({ name, look, caught: { [starter]: newMok(3) }, team: [starter], starter, begun: today() });
 }
@@ -115,7 +117,7 @@ export function clean(s) {
   const caught = {}; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); caught[id] = { lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day) }; }
   if (!Object.keys(caught).length) caught[STARTERS[0]] = newMok(3);
   let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c)).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).slice(0, 1);
-  return { name: s.name.trim().slice(0, 14), look: Object.fromEntries(Object.entries(LOOKS).map(([k, n]) => [k, whole(s.look?.[k], 0, n - 1, 0)])), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
+  return { name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
     at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), told: s.told === true, done: s.done === true };
 }
 const KEY = 'mokomo-safari-1';
