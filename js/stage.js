@@ -6,7 +6,9 @@ import { partAt } from './paint.js';
 import { RUINS, runeTexture } from './arenas.js';
 import { STADIUMS } from './stadiums.js';
 import { PLACES } from './places.js';
+import { makeHome } from './homes.js';
 import { FX } from './fx.js';
+import { ANIMATIONS } from './looks.js';
 import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 
@@ -54,9 +56,10 @@ export class Stage {
     this.disc.rotation.x = -Math.PI / 2; this.disc.position.y = 0.012; s.add(this.disc);
   }
 
-  /** Shows one Mok inside the page element `box` (its place is followed while scrolling). */
-  showcase(cid, box) {
+  /** Shows one Mok inside the page element `box` (its place is followed while scrolling). at: the type whose world is behind it (js/homes.js). */
+  showcase(cid, box, at = null) {
     this.box = box;
+    if ((this.home?.el ?? null) !== at) { this.home?.dispose(); this.home = at && makeHome(at); this.show.fog = at ? this.home.fog : null; if (at) this.show.add(this.home.group); }
     if (this.mode === 'show' && this.model?.cid === cid) return;
     this.endBattle(); this.mode = 'show';
     this.turn = null; // sways by itself until somebody turns it
@@ -78,7 +81,7 @@ export class Stage {
   /** Small pictures of the Moki for the bench. */
   portraits(ids) {
     const W = 220, H = 180, { r, cam } = this, out = {}, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); this.disc.visible = false; this.show.children[3].visible = false;
+    const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); if (this.home) { this.home.dispose(); this.home = this.show.fog = null; } this.disc.visible = false; this.show.children[3].visible = false;
     cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 28; cam.position.set(2.4, 2.2, 5.6); cam.lookAt(0, 1.15, 0); cam.updateProjectionMatrix();
     for (const id of ids) {
       const m = makeMok(id); m.root.scale.setScalar(1); this.show.add(m.root); m.update(1, 0); r.setClearColor(0, 0); r.clear(); r.render(this.show, cam);
@@ -187,6 +190,7 @@ export class Stage {
     if (ev.fx === 'aura') {
       this.setShot(me ? 'foe' : 'mine', true);
       sfx.aura(ev.el); this.fx.aura(SPOT[me], ev.el); a.play('aura');
+      if (ev.el in ANIMATIONS.aura) this.fx.around(SPOT[me], ev.el, Math.max(1, this.sizeOf(me)));
       return this.wait(0.7);
     }
     if (ev.fx === 'melee') {
@@ -194,6 +198,8 @@ export class Stage {
       if (ev.el !== 'wild' || big) { sfx.charge(ev.el); await this.fx.burst(V(0, 1, SPOT[me].z), ev.el, { n: 22, speed: 1.6, life: 0.4, grav: 1 }); }
       if (!this.scene) return;
       a.play(ev.el === 'roll' ? 'roll' : 'lunge', { dist: 5.2 / this.sizeOf(me) }); sfx.whoosh();
+      if (['charge', 'tornado', 'punches'].includes(ev.el)) { this.fx.rush(SPOT[me], SPOT[you], ev.el); sfx.shoot(ev.el); }
+      if (ev.el === 'kick') setTimeout(() => { if (this.scene) this.fx.feet(SPOT[you], SPOT[me]); }, 170);
       if (ev.el === 'speed') { this.fx.spray(V(0, 1.1, SPOT[me].z), target, 'speed'); sfx.shoot('speed'); }
       return this.wait(0.44);
     }
@@ -209,6 +215,8 @@ export class Stage {
     const from = a.mouthWorld(); from.z += dir * 0.2;
     this.setShot('side'); sfx.shoot(ev.el);
     if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); if (ev.el === 'mud') setTimeout(() => { if (this.scene) this.fx.puddle(SPOT[you]); }, 330); return this.wait(0.5); }
+    if (['glove', 'plunger', 'boomerang', 'rainbow', 'unseen'].includes(ev.el)) return this.fx.fly(from, target, ev.el);
+    if (ev.el === 'petard') { const flown = this.fx.petard(from, target); flown.then(() => { if (this.scene) sfx.thud(0.8); }); return flown; }
     return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
   }
 
@@ -220,6 +228,15 @@ export class Stage {
     if (ev.guard) this.fx.shield(SPOT[ev.side]);
     this.fx.burst(at, ev.el || 'wild', { n: 18 + Math.round(force * 40), speed: 3 + force * 5, size: 0.1 + force * 0.09 });
     this.kick(0.12 + force * 0.4 + (ev.crit ? 0.2 : 0)); sfx.hit(force, ev.crit);
+  }
+  /** Shows one attack from js/data.js, without a battle (Moki-Builder). Ends early when the stage is closed. */
+  async demo(move, mine, foe, arena = 'ruins') {
+    this.startBattle(mine, foe, arena); const s = this.scene, el = move.look || move.el, ev = { side: 0, fx: move.fx, el, power: move.power || 0 }, gone = async t => { await this.wait(t); return this.scene !== s; };
+    this.m.forEach(m => { m.root.visible = true; }); this.setShot(move.kind === 'hit' ? 'side' : 'mine', true);
+    if (await gone(0.7)) return; this.act(ev); if (await gone(this.actTime(ev) / 1000)) return;
+    if (move.kind === 'hit') { this.hit({ side: 1, amount: Math.min(55, ev.power), el }); if (move.effect === 'drain') this.heal(0); else if (move.effect && move.effect !== 'recoil') this.status(1, move.effect); }
+    else if (move.heal) this.heal(0); else this.status(0, move.effect);
+    await gone(2);
   }
   dodge(side) { this.m[side].play('dodge'); sfx.whoosh(); }
   heal(side) { this.m[side].hurtFlash('#8df08a'); this.fx.aura(SPOT[side], 'heal'); sfx.heal(); }
@@ -274,14 +291,14 @@ export class Stage {
     if (this.mode !== 'show' || !this.model) return;
     const b = this.box?.isConnected && this.box.getBoundingClientRect();
     if (!b || b.width < 10 || b.bottom < 0 || b.top > this.h) return;
-    this.model.update(this.t, dt);
+    this.model.update(this.t, dt); this.home?.update(this.reduced.matches ? 1 : this.t);
     const u = this.turn;
     if (u && !u.held) { u.yaw += u.speed * dt; u.speed *= Math.exp(-3.5 * dt); }
     this.model.root.rotation.y = this.base.rotation.y = u ? u.yaw : this.reduced.matches ? 0.5 : Math.sin(this.t * 0.45) * 0.95 + 0.2;
     this.disc.rotation.z = this.t * 0.12;
     cam.clearViewOffset(); cam.aspect = b.width / b.height; cam.fov = 30;
     const z = Math.max(this.room, this.model.root.scale.x), d = 7.4 * Math.max(1, 1.02 / cam.aspect) * z, mid = 1.12 * z; // a bigger Mok: step back
-    const lift = Math.atan2(0.98 * z, d) + (u ? u.tilt : 0), far = Math.hypot(0.98 * z, d);
+    const up = (this.home ? 0.6 : 0.98) * z, lift = Math.atan2(up, d) + (u ? u.tilt : 0), far = Math.hypot(up, d); // in front of a landscape: lower, so that the sky can be seen
     cam.position.set(0, mid + Math.sin(lift) * far, Math.cos(lift) * far); cam.lookAt(0, mid, 0); cam.updateProjectionMatrix();
     r.setViewport(b.left, this.h - b.bottom, b.width, b.height); r.setScissor(b.left, this.h - b.bottom, b.width, b.height); r.setScissorTest(true);
     r.render(this.show, cam);

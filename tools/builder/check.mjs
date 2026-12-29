@@ -3,6 +3,7 @@ import { TYPES, MOVES, MOKI, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX
 import { OWN_MOVES } from '../../js/ownmoves.js'; import { PL } from '../../js/i18n.js';
 import { moveCost, canUpgrade } from '../../js/rules.js';
 import { PARTS } from '../../js/parts.js';
+import { ANIMATIONS } from '../../js/looks.js';
 
 export { TYPES };
 export const SIZE = { min: 0.6, max: 1.4, step: 0.05 }; // how big a Mok may be, 1 = as its 3D model was built
@@ -15,7 +16,7 @@ const plain = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i]);
 export function problems(id, edit, all, say = plain) {
   const out = [], { name, el, el2 = null, extra, moves, paint = {}, size = 1, height, weight, skills } = edit || {};
   if (!Object.hasOwn(all, id)) return [say('This Mok does not exist.')];
-  if (typeof name !== 'string' || !/^\p{Lu}\p{Ll}{2,11}$/u.test(name)) out.push(say('The name needs 3 to 12 letters, starting with a capital: no spaces, digits or signs.'));
+  if (typeof name !== 'string' || !/^(?=.{3,12}$)(\p{Lu}\p{Ll}*\.? )?\p{Lu}\p{Ll}+$/u.test(name)) out.push(say('The name needs 3 to 12 letters, starting with a capital. Two words are fine, like Mr. Mok. No digits or other signs.'));
   else if (Object.entries(all).some(([k, m]) => k !== id && m.name.toLowerCase() === name.toLowerCase())) out.push(say('Another Mok is already called {0}.', name));
   if (!paint || typeof paint !== 'object' || Object.entries(paint).some(([k, v]) => !Object.hasOwn(PARTS[id] || {}, k) || typeof v !== 'string' || !/^#[0-9a-f]{6}$/.test(v))) out.push(say('One of the colours does not fit this Mok.'));
   if (typeof size !== 'number' || !(size >= SIZE.min && size <= SIZE.max) || Math.round(size * 100) / 100 !== size) out.push(say('The size must be between {0}% and {1}%.', Math.round(SIZE.min * 100), Math.round(SIZE.max * 100)));
@@ -54,20 +55,22 @@ export function priceOf({ does, power, acc, uses, heal, effect, first }) {
   const worth = power * acc / 100, usual = Math.max(2, Math.min(12, 12 - (worth - 16.7) * 0.5));
   return Math.max(8, Math.round(10 + (worth - 16.7) * 1.6 + (uses - usual) * 0.5 + ({ slow: 6, weak: 13, burn: 17, drain: 12, recoil: -9 }[effect] || 0) + (first ? 7 : 0)));
 }
+/** The animations that fit what the attack does: [key, name]. An empty choice is the usual one of its type. */
+export const looksFor = f => ANIMATIONS[f.does === 'hit' ? f.fx : 'aura'] || {};
 /** What the form holds for an attack, or for a new one. */
-export const formOf = m => m ? { name: m.name, namePl: m.pl.name, text: m.text, textPl: m.pl.text, el: m.el, does: m.kind === 'hit' ? 'hit' : m.heal ? 'heal' : m.effect, effect: m.kind === 'hit' ? m.effect || '' : '', first: !!m.first, power: m.power || 25, acc: m.acc, uses: m.uses, heal: m.heal || 22, fx: m.kind === 'hit' ? m.fx : 'bolt', idea: m.idea, status: m.status }
-  : { name: '', namePl: '', text: '', textPl: '', el: 'plain', does: 'hit', effect: '', first: false, power: 25, acc: 90, uses: 7, heal: 22, fx: 'bolt', idea: '', status: 'draft' };
+export const formOf = m => m ? { name: m.name, namePl: m.pl.name, text: m.text, textPl: m.pl.text, el: m.el, does: m.kind === 'hit' ? 'hit' : m.heal ? 'heal' : m.effect, effect: m.kind === 'hit' ? m.effect || '' : '', first: !!m.first, power: m.power || 25, acc: m.acc, uses: m.uses, heal: m.heal || 22, fx: m.kind === 'hit' ? m.fx : 'bolt', look: m.look || '', idea: m.idea, status: m.status }
+  : { name: '', namePl: '', text: '', textPl: '', el: 'plain', does: 'hit', effect: '', first: false, power: 25, acc: 90, uses: 7, heal: 22, fx: 'bolt', look: '', idea: '', status: 'draft' };
 /** The form as an attack for the game. A language that was left empty gets the text of the other one. old: the attack before the change. */
 export function moveOf(f, old, today) {
   const hit = f.does === 'hit', tidy = v => String(v ?? '').trim().replace(/\s+/g, ' '), en = tidy(f.name), pl = tidy(f.namePl), a = tidy(f.text), b = tidy(f.textPl), first = hit ? !!f.first : f.does === 'guard' || f.does === 'hide', effect = hit ? f.effect : f.does === 'heal' ? '' : f.does;
-  return { name: en || pl, el: f.el, kind: hit ? 'hit' : 'self', cost: priceOf(f), ...(hit && { power: f.power }), ...(f.does === 'heal' && { heal: f.heal }), acc: hit ? f.acc : 100, uses: f.uses, fx: hit ? f.fx : 'aura', ...(old?.look && { look: old.look }), ...(effect && { effect }), ...(first && { first }), text: a || b, pl: { name: pl || en, text: b || a }, idea: tidy(f.idea), status: f.status, made: old?.made || today };
+  return { name: en || pl, el: f.el, kind: hit ? 'hit' : 'self', cost: priceOf(f), ...(hit && { power: f.power }), ...(f.does === 'heal' && { heal: f.heal }), acc: hit ? f.acc : 100, uses: f.uses, fx: hit ? f.fx : 'aura', ...(f.look && { look: f.look }), ...(effect && { effect }), ...(first && { first }), text: a || b, pl: { name: pl || en, text: b || a }, idea: tidy(f.idea), status: f.status, made: old?.made || today };
 }
 const users = id => Object.keys(MOKI).filter(k => MOKI[k].extra === id || MOKI[k].build.moves.some(m => m.id === id));
 /** f = the form, id = the attack it changes, or null for a new one. Returns a list of problems; empty means fine. */
 export function moveProblems(id, f, say = plain) {
   const out = [], fits = (v, [lo, hi]) => Number.isInteger(v) && v >= lo && v <= hi;
   if (id !== null && !Object.hasOwn(OWN_MOVES, id)) return [say('Only attacks made in the builder can be changed here.')];
-  if (!f || typeof f !== 'object' || !DOES.includes(f.does) || !EXTRAS.includes(f.effect) || !LOOKS.includes(f.fx) || !['draft', 'final'].includes(f.status) || ![...TYPES, 'wild'].includes(f.el)) return [say('One of the choices is not allowed.')];
+  if (!f || typeof f !== 'object' || !DOES.includes(f.does) || !EXTRAS.includes(f.effect) || !LOOKS.includes(f.fx) || (f.look && !Object.hasOwn(looksFor(f), f.look)) || !['draft', 'final'].includes(f.status) || ![...TYPES, 'wild'].includes(f.el)) return [say('One of the choices is not allowed.')];
   for (const [k, range] of Object.entries(LIMITS)) if (!fits(f[k], range)) return [say('One of the numbers is not allowed.')];
   const m = moveOf(f), old = id && OWN_MOVES[id];
   if (!m.name) return [say('Give the attack a name.')];

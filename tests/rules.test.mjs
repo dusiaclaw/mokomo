@@ -10,13 +10,16 @@ import * as R from '../js/rules.js';
 const ids = Object.keys(MOKI);
 const std = id => ({ cid: id, name: id, build: MOKI[id].build });
 const copy = o => structuredClone(o);
+// Practice Moki for the rule checks only, so that nothing the family changes can break them.
+const dummy = (el, gift, extra) => ({ name: el, el, gift, extra, build: { skills: { hp: 20, atk: 20, def: 20, spd: 20, luk: 20 }, moves: [{ id: 'firstclaw', p: 0, a: 0, u: 0 }] } });
+Object.assign(MOKI, { testram: dummy('ember', { atk: 8 }, 'barkbreaker'), testox: dummy('tide', { hp: 8 }, 'saproot'), testeel: dummy('tide', { spd: 8 }, 'cinderspit'), testgiant: dummy('bloom', { hp: 8 }, 'mistmend'), testcat: dummy('bloom', { luk: 8 }, 'coalrush') });
 
 if (isMainThread) {
 // Fixed builds for the rule checks, so that editing a Mok never breaks them.
 const same = { hp: 20, atk: 20, def: 20, spd: 20, luk: 20 }, mk = (...m) => m.map(id => ({ id, p: 0, a: 0, u: 0 }));
 const fix = (id, skills, ...m) => ({ cid: id, name: id, build: { skills: { ...same, ...skills }, moves: mk(...m) } });
-const ram = fix('cindram', {}, 'coalrush', 'kilnblast', 'cinderspit', 'warcry'), ox = fix('tarnox', { hp: 50, spd: 8 }, 'undertow', 'geyserjaw', 'mistmend', 'dripdart');
-const giant = fix('mossgnarl', { spd: 8 }, 'pollenhaze', 'stonestance'), cat = fix('petalynx', { spd: 27 }, 'creeperlash', 'barkbreaker'), eel = fix('quillfin', { spd: 28 }, 'brineburst', 'geyserjaw');
+const ram = fix('testram', {}, 'coalrush', 'kilnblast', 'cinderspit', 'warcry'), ox = fix('testox', { hp: 50, spd: 8 }, 'undertow', 'geyserjaw', 'mistmend', 'dripdart');
+const giant = fix('testgiant', { spd: 8 }, 'pollenhaze', 'stonestance'), cat = fix('testcat', { spd: 27 }, 'creeperlash', 'barkbreaker'), eel = fix('testeel', { spd: 28 }, 'brineburst', 'geyserjaw');
 
 // Suggested builds are legal and spend all 100 skill points.
 for (const id of ids) {
@@ -53,20 +56,20 @@ for (let i = 1; i < hits.length; i++) if (hits[i].power > hits[i - 1].power) {
 for (const el of TYPES) assert.ok(Object.values(MOVES).filter(m => m.el === el).length >= 3, el);
 
 // Illegal builds are refused.
-const bad = f => { const b = { skills: { ...same }, moves: mk('firstclaw', 'shouldercrash', 'stonestance', 'secondwind') }; assert.ok(R.cleanBuild('cindram', b)); f(b); assert.equal(R.cleanBuild('cindram', b), null, f.toString()); };
+const bad = f => { const b = { skills: { ...same }, moves: mk('firstclaw', 'shouldercrash', 'stonestance', 'secondwind') }; assert.ok(R.cleanBuild('testram', b)); f(b); assert.equal(R.cleanBuild('testram', b), null, f.toString()); };
 bad(b => { b.skills.hp += 1; });
 bad(b => { b.skills.hp = -5; });
 bad(b => { b.skills.atk = 51; b.skills.hp = 0; });
 bad(b => { b.skills.hp = 1.5; });
 bad(b => { b.moves = []; });
 bad(b => { b.moves[1] = b.moves[0]; });
-bad(b => { b.moves[0].id = Object.keys(MOVES).find(id => !learnable('cindram').includes(id)); });
+bad(b => { b.moves[0].id = Object.keys(MOVES).find(id => !learnable('testram').includes(id)); });
 bad(b => { b.moves[0].p = 4; });
 bad(b => { b.moves[2].a = 1; });
 bad(b => { b.moves[0] = { id: 'recklessdive', p: 3, a: 3, u: 3 }; });
-assert.equal(R.cleanBuild('__proto__', MOKI.cindram.build), null);
-assert.equal(R.cleanBuild('nobody', MOKI.cindram.build), null);
-assert.equal(R.cleanBuild('cindram', null), null);
+assert.equal(R.cleanBuild('__proto__', MOKI.testram.build), null);
+assert.equal(R.cleanBuild('nobody', MOKI.testram.build), null);
+assert.equal(R.cleanBuild('testram', null), null);
 
 // Same seed and picks give the same turn; the old state is not touched; uses go down.
 const s0 = R.newBattle([ram, ox], 42), before = JSON.stringify(s0);

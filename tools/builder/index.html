@@ -51,6 +51,7 @@
 .fight{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;min-height:0}
 .state{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:800;font-size:14px;margin-right:5px}.state.draft{background:#4b5a61;color:#ffd98f}.state.final{background:#2f5b3a;color:#c9f5b8}
 /* New attacks */
+#stop{display:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:5;min-width:150px}.playing #stop{display:block}.playing #top,.playing #page,.playing #foot{visibility:hidden}
 .forge{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.forge>.panel{display:flex;flex-direction:column;gap:7px;min-height:0;min-width:0}.forge .headline{margin:0!important}
 .yours .btn{min-height:40px;padding:5px 12px}.yours [aria-pressed=true]{outline:2px solid var(--torch);outline-offset:-2px}#page .yours .pick{grid-template-columns:1fr auto;min-height:40px;border-left:7px solid var(--el)}#page .yours .state{margin:0}
 #page textarea{font:inherit;font-size:16px;line-height:1.3;color:var(--sand);background:#172126;border:2px solid var(--line);border-radius:9px;padding:5px 9px;width:100%;resize:none}
@@ -81,6 +82,7 @@
   <nav aria-label="Tabs"><button data-tab="moki">Moki</button><button data-tab="attacks">New attacks</button></nav>
   <div class="lang" role="group" aria-label="Language / Język"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div></header>
 <main id="page"></main>
+<button class="btn main" id="stop"></button>
 <footer id="foot"><div><p id="msg" role="status" aria-live="polite"></p><button class="btn" id="undo"></button><button class="btn main" id="build">Build</button></div></footer>
 </body>
 </html>

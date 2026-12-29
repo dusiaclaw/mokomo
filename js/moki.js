@@ -6,150 +6,6 @@
 // size: how big it is in battles and in the Mokopedia, 1 (or nothing) = as its 3D model was built. In the games for two all Moki are equally big.
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
 export const MOKI = {
-  "cindram": {
-    "name": "Cindram",
-    "by": ["claude"],
-    "el": "ember",
-    "title": "The Coalfleece Ram",
-    "height": "1.4 m",
-    "weight": "96 kg",
-    "look": "A sturdy ram with curled horns and a coat of glowing coals. Its legs are black with soot, but it keeps its hooves white.",
-    "text": "Its fleece never stops smouldering. Shepherds of the old ruins kept one at each gate, both as a guard and to warm their hands.",
-    "fact": "On frosty mornings birds queue up to sit on its back.",
-    "drawn": "2026-12-28",
-    "gift": {"atk":8},
-    "extra": "barkbreaker",
-    "glb": null,
-    "build": {
-      "skills": {"hp":22,"atk":30,"def":18,"spd":20,"luk":10},
-      "moves": [
-        {"id":"coalrush","p":1,"a":0,"u":0},
-        {"id":"kilnblast","p":0,"a":1,"u":0},
-        {"id":"cinderspit","p":0,"a":0,"u":0},
-        {"id":"warcry","p":0,"a":0,"u":1}
-      ]
-    }
-  },
-  "brazork": {
-    "name": "Brazork",
-    "by": ["claude"],
-    "el": "ember",
-    "title": "The Walking Brazier",
-    "height": "1.7 m",
-    "weight": "210 kg",
-    "look": "A round stone bowl on two short legs, with heavy arms, orange teeth and a campfire on its head.",
-    "text": "A temple fire bowl that got tired of waiting for visitors. If its flame turns blue, it is thinking.",
-    "fact": "It is afraid of only one thing: a sneeze. One good sneeze and it has to look for matches.",
-    "drawn": "2026-12-28",
-    "gift": {"def":8},
-    "extra": "undertow",
-    "glb": null,
-    "build": {
-      "skills": {"hp":25,"atk":25,"def":30,"spd":10,"luk":10},
-      "moves": [
-        {"id":"kilnblast","p":1,"a":1,"u":0},
-        {"id":"coalrush","p":1,"a":0,"u":0},
-        {"id":"sparknip","p":0,"a":0,"u":0},
-        {"id":"cinderspit","p":0,"a":0,"u":0}
-      ]
-    }
-  },
-  "tarnox": {
-    "name": "Tarnox",
-    "by": ["claude"],
-    "el": "tide",
-    "title": "The Pond Bearer",
-    "height": "1.8 m",
-    "weight": "340 kg",
-    "look": "A huge blue-green beast with a wide snout, two small tusks and legs like tree trunks. Stones and reeds grow on its back.",
-    "text": "Carries a whole pond on its back, reeds included. It walks slowly so that the frogs can sleep.",
-    "fact": "Its pond has eleven frogs. Tarnox knows all of them by name.",
-    "drawn": "2026-12-28",
-    "gift": {"hp":8},
-    "extra": "saproot",
-    "glb": null,
-    "build": {
-      "skills": {"hp":35,"atk":20,"def":22,"spd":8,"luk":15},
-      "moves": [
-        {"id":"undertow","p":0,"a":0,"u":0},
-        {"id":"geyserjaw","p":0,"a":0,"u":0},
-        {"id":"mistmend","p":0,"a":0,"u":0},
-        {"id":"dripdart","p":1,"a":0,"u":0}
-      ]
-    }
-  },
-  "quillfin": {
-    "name": "Quillfin",
-    "by": ["claude"],
-    "el": "tide",
-    "title": "The Air Swimmer",
-    "height": "2.1 m",
-    "weight": "31 kg",
-    "look": "A slim blue swimmer with a beak and big salmon-pink fins that open like fans. It has no legs and has never missed them.",
-    "text": "It forgot long ago that the sea has a surface, and simply kept swimming upwards.",
-    "fact": "It sleeps in the clouds. If it rains on a sunny day, Quillfin has just turned over in bed.",
-    "drawn": "2026-12-28",
-    "gift": {"spd":8},
-    "extra": "cinderspit",
-    "glb": null,
-    "build": {
-      "skills": {"hp":20,"atk":25,"def":12,"spd":28,"luk":15},
-      "moves": [
-        {"id":"geyserjaw","p":0,"a":1,"u":0},
-        {"id":"brineburst","p":0,"a":0,"u":0},
-        {"id":"undertow","p":0,"a":1,"u":0},
-        {"id":"firstclaw","p":1,"a":0,"u":0}
-      ]
-    }
-  },
-  "mossgnarl": {
-    "name": "Mossgnarl",
-    "by": ["claude"],
-    "el": "bloom",
-    "title": "The Stump Giant",
-    "height": "2.0 m",
-    "weight": "280 kg",
-    "look": "A broad walking tree stump with wooden fists, mossy shoulders and one green sprout on top of its head.",
-    "text": "Counts its age in rings and loses count every winter. The mushrooms on its shoulders do the talking.",
-    "fact": "It waters the sprout on its head every morning and hopes to have a hairstyle by spring.",
-    "drawn": "2026-12-28",
-    "gift": {"hp":8},
-    "extra": "mistmend",
-    "glb": null,
-    "build": {
-      "skills": {"hp":30,"atk":28,"def":24,"spd":8,"luk":10},
-      "moves": [
-        {"id":"barkbreaker","p":0,"a":1,"u":0},
-        {"id":"saproot","p":0,"a":0,"u":0},
-        {"id":"creeperlash","p":1,"a":0,"u":0},
-        {"id":"stonestance","p":0,"a":0,"u":0}
-      ]
-    }
-  },
-  "petalynx": {
-    "name": "Petalynx",
-    "by": ["claude"],
-    "el": "bloom",
-    "title": "The Thistle Prowler",
-    "height": "1.1 m",
-    "weight": "38 kg",
-    "look": "A light-footed green cat with leafy ears, a collar of pink petals and a long tail that ends in a bud.",
-    "text": "You will smell flowers first. By the time you wonder why, it is already behind you.",
-    "fact": "Bees follow it everywhere. That makes hide-and-seek very difficult.",
-    "drawn": "2026-12-28",
-    "gift": {"luk":8},
-    "extra": "coalrush",
-    "glb": null,
-    "build": {
-      "skills": {"hp":20,"atk":27,"def":11,"spd":27,"luk":15},
-      "moves": [
-        {"id":"creeperlash","p":1,"a":0,"u":0},
-        {"id":"barkbreaker","p":0,"a":0,"u":0},
-        {"id":"thornflick","p":1,"a":0,"u":0},
-        {"id":"pollenhaze","p":0,"a":0,"u":1}
-      ]
-    }
-  },
   "brawlorian": {
     "name": "Florian",
     "by": ["c3"],
@@ -428,7 +284,7 @@ export const MOKI = {
       "moves": [
         {"id":"swordattack","p":0,"a":0,"u":0},
         {"id":"ownniewidzialnycios","p":0,"a":0,"u":0},
-        {"id":"ownobrona","p":2,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":2},
         {"id":"ownssacycios","p":0,"a":0,"u":0}
       ]
     }
@@ -556,6 +412,157 @@ export const MOKI = {
         {"id":"glitterflick","p":0,"a":0,"u":0},
         {"id":"magicdust","p":0,"a":0,"u":0},
         {"id":"wandwhack","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "frogopig": {
+    "name": "Frogopig",
+    "by": ["c4"],
+    "el": "bloom",
+    "title": "The Croaking Piglet",
+    "height": "0.8 m",
+    "weight": "34 kg",
+    "look": "A round teal ball with red patches, a purple pig snout and a big smile. Its eyes sit on two green stalks with purple lashes.",
+    "text": "Nobody knows if it is a frog or a pig. It says oink in the morning and croak in the evening, and at noon it says both at once.",
+    "fact": "It sniffs out acorns with its snout and keeps an eye on you at the same time.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/frogopig.webp",
+    "gift": {"hp":8},
+    "extra": "bellybump",
+    "glb": null,
+    "build": {
+      "skills": {"hp":30,"atk":22,"def":20,"spd":14,"luk":14},
+      "moves": [
+        {"id":"oinkcroak","p":0,"a":0,"u":0},
+        {"id":"saproot","p":0,"a":0,"u":0},
+        {"id":"bellybump","p":0,"a":0,"u":0},
+        {"id":"creeperlash","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "mrmok": {
+    "name": "Mr. Mok",
+    "by": ["c1"],
+    "el": "psychic",
+    "title": "The Boss With Stars in His Eyes",
+    "height": "1.8 m",
+    "weight": "72 kg",
+    "look": "A tall gentleman with a pleated red cap, glasses and star-shaped eyes. He wears a gold dollar chain, a gold belt and Japanese sandals, and has three tails.",
+    "text": "He never hurries and never worries. One look through his glasses, and you forget what you wanted to say.",
+    "fact": "He needs three tails: one for yes, one for no and one for maybe.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/mrmok.webp",
+    "gift": {"luk":8},
+    "extra": "haymaker",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":26,"def":14,"spd":18,"luk":20},
+      "moves": [
+        {"id":"bigmoney","p":0,"a":0,"u":0},
+        {"id":"dizzywaves","p":0,"a":0,"u":0},
+        {"id":"haymaker","p":0,"a":0,"u":0},
+        {"id":"spoonbend","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "petarda": {
+    "name": "Petarda",
+    "by": ["c1"],
+    "el": "ember",
+    "title": "The Short Fuse",
+    "height": "1.2 m",
+    "weight": "40 kg",
+    "look": "A grey firecracker with a tall flame on its head, angry eyes and very strong copper-brown arms.",
+    "text": "It gets angry fast and calms down just as fast. Its friends count to three and then cover their ears.",
+    "fact": "On New Year’s Eve it goes to bed early. Too much competition.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/petarda.webp",
+    "gift": {"atk":8},
+    "extra": "haymaker",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
+      "moves": [
+        {"id":"bigbang","p":0,"a":0,"u":0},
+        {"id":"cinderspit","p":0,"a":0,"u":0},
+        {"id":"haymaker","p":0,"a":0,"u":0},
+        {"id":"sparknip","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "wilga": {
+    "name": "Wilga",
+    "by": ["c3"],
+    "el": "bloom",
+    "title": "The Flower That Is Never Alone",
+    "height": "1.6 m",
+    "weight": "18 kg",
+    "look": "A big blue flower with eyes on its petals and two green leaves for hands. The little red flower Mimo grows from the same root.",
+    "text": "Wilga looks deep into your eyes until you feel sleepy. Meanwhile, Mimo waves at you and ties your shoelaces together.",
+    "fact": "Mimo is allowed to choose the bedtime story every evening.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/wilga.webp",
+    "gift": {"def":8},
+    "extra": "hypnosis",
+    "glb": null,
+    "build": {
+      "skills": {"hp":26,"atk":20,"def":22,"spd":14,"luk":18},
+      "moves": [
+        {"id":"hypnosis","p":0,"a":0,"u":0},
+        {"id":"saproot","p":0,"a":0,"u":0},
+        {"id":"barkbreaker","p":0,"a":0,"u":0},
+        {"id":"pollenhaze","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "set": {
+    "name": "Set",
+    "by": ["c3"],
+    "el": "fairy",
+    "title": "The Cat With Too Many Feet",
+    "height": "0.7 m",
+    "weight": "51 kg",
+    "look": "A long raspberry red caterpillar with a cat’s face, blue-edged ears and three hearts on each side. It has a row of little legs and two tails.",
+    "text": "It kicks with all its feet, one after another. That takes a while, but nobody has ever stayed standing until the last one.",
+    "fact": "It has a favourite foot, but it does not tell the others.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/set.webp",
+    "gift": {"spd":8},
+    "extra": "tailsweep",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":28,"def":16,"spd":20,"luk":12},
+      "moves": [
+        {"id":"kick","p":0,"a":0,"u":0},
+        {"id":"glitterflick","p":0,"a":0,"u":0},
+        {"id":"magicdust","p":0,"a":0,"u":0},
+        {"id":"tailsweep","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "donatniko": {
+    "name": "Donat Niko",
+    "by": ["c3"],
+    "el": "bloom",
+    "el2": "ground",
+    "title": "The Doughnut That Listens",
+    "height": "0.9 m",
+    "weight": "31 kg",
+    "look": "A big golden brown doughnut with colourful sugar sprinkles. It has two blue and pink ears, each with a little blue tulip inside, and a hole you can see right through.",
+    "text": "It grows in the garden between the strawberries. It has no eyes and no mouth, but it hears everything, above all the word dessert.",
+    "fact": "Nobody has ever found out where its hole goes when it sleeps.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/donatniko.webp",
+    "gift": {"hp":8},
+    "extra": "rolling",
+    "glb": null,
+    "build": {
+      "skills": {"hp":26,"atk":24,"def":22,"spd":14,"luk":14},
+      "moves": [
+        {"id":"sweetblaster","p":0,"a":0,"u":0},
+        {"id":"rolling","p":1,"a":0,"u":0},
+        {"id":"dustdevil","p":0,"a":0,"u":0},
+        {"id":"thornflick","p":0,"a":0,"u":0}
       ]
     }
   }

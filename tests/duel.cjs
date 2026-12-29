@@ -13,7 +13,7 @@ const TABLE = '2'.repeat(17) + 'h' + '1'.repeat(306); // the host's own table of
     p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push(name + ': ' + m.text() + ' ' + (m.location().url || '')));
     await p.goto((process.env.BASE || 'http://127.0.0.1:8771/') + '?peer=localhost:9000'); await p.click('#play'); await p.click('nav [data-go=lobby]'); return p;
   };
-  const [A, B] = await Promise.all([open(b1, 'host', { width: 1100, height: 720 }, { name: 'Host <b>', active: 'petalynx', lang: 'en', chart: TABLE }), open(b2, 'guest', { width: 390, height: 844 }, { name: 'Guest', active: 'quillfin', lang: 'pl' })]);
+  const [A, B] = await Promise.all([open(b1, 'host', { width: 1100, height: 720 }, { name: 'Host <b>', active: 'goran', lang: 'en', chart: TABLE }), open(b2, 'guest', { width: 390, height: 844 }, { name: 'Guest', active: 'pucik', lang: 'pl' })]);
   // A wrong code gives a clear message
   await B.fill('#code', 'zzzz'); await B.click('#jf .btn'); await B.waitForSelector('.err'); console.log('wrong code ->', await B.textContent('.err'));
   await A.click('#host'); const code = (await A.waitForSelector('#roomcode').then(e => e.textContent())).trim();

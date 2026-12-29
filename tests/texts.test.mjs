@@ -1,12 +1,12 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems, moveProblems, moveOf, formOf } from '../tools/builder/check.mjs'; import { OWN_MOVES } from '../js/ownmoves.js';
+import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems, moveProblems, moveOf, formOf } from '../tools/builder/check.mjs'; import { OWN_MOVES } from '../js/ownmoves.js'; import { ANIMATIONS } from '../js/looks.js';
 const src = ['main', 'app', ...readdirSync(new URL('../js/games', import.meta.url)).map(f => 'games/' + f.slice(0, -3))].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
 for (const m of src.matchAll(/(?:fail\(|error: |why: )'([^']+)'/g)) need.add(m[1]);
 for (const m of src.matchAll(/'(\{0\} [^']+)'/g)) need.add(m[1]);
-for (const g of GAMES) { for (const x of [g.name, g.text, g.how, g.act, ...(g.levels || [])]) if (x) need.add(x); assert.ok(existsSync(new URL(`../img/games/${g.id}.webp`, import.meta.url)), g.id + ' needs a cover picture'); }
+for (const g of GAMES) { for (const x of [g.name, g.text, g.how, g.act, ...(g.levels || []), ...(g.move || [['', 'Move']]).map(m => m[1])]) if (x) need.add(x); const cut = x => x.split(/(?<=[.!?])\s+/).length; assert.ok(cut(g.how) === cut(PL[g.how]) && cut(g.how) === g.icons.length, g.id + ': one icon for each sentence, in both languages'); assert.ok(existsSync(new URL(`../img/games/${g.id}.webp`, import.meta.url)), g.id + ' needs a cover picture'); }
 for (const l of LANDS) need.add(l.name); assert.deepEqual(LANDS.flatMap(l => l.games).sort(), GAMES.map(g => g.id).sort(), 'every game stands in one land of the park');
 need.add('Several games in a row, drawn by lot. Every game you win is a point. Whoever has the most points at the end gets the cup.');
 need.add('Where is {0}? Nobody sees it!');
@@ -17,7 +17,7 @@ for (const s of ['Strong against:', 'Weak against:', 'Hardly hurt by:', 'Never h
 const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8'); for (const [id, e] of Object.entries(D.ELEMENTS)) assert.ok(css.includes(`[data-el=${id}]{--el:${e.color}}`), id + ' needs the same colour in css/style.css');
 for (const s of D.SKILLS) need.add(s.name).add(s.hint);
 for (const m of [...Object.values(D.MOVES), D.SCUFFLE]) need.add(m.name).add(m.text);
-for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); assert.ok(c.drawing ? existsSync(new URL('../' + c.drawing, import.meta.url)) : c.by.includes('claude'), c.name + ' needs its drawing in img/drawings'); }
+for (const c of Object.values(D.MOKI)) { need.add(c.title).add(c.look).add(c.text).add(c.fact); assert.match(c.drawn, /^\d{4}-\d\d-\d\d$/, c.name + ' needs a drawing date'); assert.ok(c.drawing && existsSync(new URL('../' + c.drawing, import.meta.url)), c.name + ' needs its drawing in img/drawings'); }
 for (const a of Object.values(D.ARENAS)) need.add(a.name).add(a.text);
 for (const id of Object.keys(D.MOKI)) assert.ok(partsOf(id).length, id + ' needs its colour parts in js/parts.js');
 for (const [v, day, en, pl] of CHANGES) assert.ok(/^\d+\.\d+$/.test(v) && /^\d{4}-\d\d-\d\d$/.test(day) && en.length && en.length === pl?.length, `changelog ${v} needs a number, a day and the same lines in English and Polish`);
@@ -41,6 +41,9 @@ setLang('pl'); assert.equal(t('Less {0}', 'X'), 'Mniej: X'); setLang('xx'); asse
     for (const m of form.matchAll(/(?:field|slide)\('\w+', '([^']+)'/g)) want.add(m[1]); for (const l of ['English', 'Polish']) want.add(`Name in ${l}`).add(`What it does, in ${l}`); }
   for (const m of file('builder.js').matchAll(/idle = forge \? '([^']+)' : '([^']+)'/g)) want.add(m[1]).add(m[2]);
   for (const id of Object.keys(D.MOKI)) for (const p of partsOf(id)) want.add(p.name);
+  for (const set of Object.values(ANIMATIONS)) for (const n of Object.values(set)) want.add(n);
+  { const fx = readFileSync(new URL('../js/fx.js', import.meta.url), 'utf8'), [colours, pieces] = ['const PALETTE = {', 'const GEO = {'].map(k => fx.slice(fx.indexOf(k), fx.indexOf('\n};', fx.indexOf(k)))); // every animation has colours and small pieces
+    for (const k of [...Object.values(ANIMATIONS).flatMap(Object.keys), ...Object.values(D.MOVES).map(m => m.look).filter(Boolean)]) for (const list of [colours, pieces]) assert.match(list, new RegExp(`\\b${k}\\b`), k + ' is missing in js/fx.js'); }
   // Attacks made in the builder follow its rules and cost what their numbers say
   for (const [id, m] of Object.entries(OWN_MOVES)) { assert.deepEqual(moveProblems(id, formOf(m)), [], id); assert.deepEqual(moveOf(formOf(m), m), m, id); }
   for (const w of ['draft', 'moki', '0.1 m', '99 m', '0.1 kg', '9999 kg']) want.delete(w); // not texts

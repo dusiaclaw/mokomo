@@ -1,6 +1,8 @@
 // The Games page: choose a game, choose two Moki, play the rounds, see who won. The games themselves are in js/games/.
 import { GAMES, LANDS } from './list.js';
 import { Input } from './input.js';
+import { showRules } from './rules.js';
+import { inWords } from './keys.js';
 import { COLORS } from './world.js';
 import { SONGS } from './songs.js';
 import { t } from '../i18n.js';
@@ -70,21 +72,22 @@ function cupResult(winner) { if (winner >= 0) cup.wins[winner]++; cup.log.push(w
 function choices() {
   const s = ui.save.party ??= {}, all = ui.visible();
   s.cids = [0, 1].map(i => (all.includes(s.cids?.[i]) ? s.cids[i] : i ? all.find(id => id !== s.cids?.[0] && id !== ui.save.active) ?? all[0] : ui.save.active));
-  s.alone = !!s.alone; s.solo = !!s.solo; s.steps = [0, 1].map(i => ([0, 1, 2, 3, 4, 5].includes(s.steps?.[i]) ? s.steps[i] : 2)); if (![3, 5, 7].includes(s.long)) s.long = 5; s.levels = [0, 1].map(i => ([0, 1, 2].includes(s.levels?.[i]) ? s.levels[i] : 0)); if (!Object.hasOwn(SONGS, s.song)) s.song = Object.keys(SONGS)[0];
+  s.alone = !!s.alone; s.solo = !!s.solo; s.steps = [0, 1].map(i => ([0, 1, 2, 3, 4, 5, 6].includes(s.steps?.[i]) ? s.steps[i] : 2)); if (![3, 5, 7].includes(s.long)) s.long = 5; s.levels = [0, 1].map(i => ([0, 1, 2].includes(s.levels?.[i]) ? s.levels[i] : 0)); if (!Object.hasOwn(SONGS, s.song)) s.song = Object.keys(SONGS)[0];
   if (!GAMES.find(g => g.tracks)?.tracks.includes(s.track)) s.track = 'jaslo';
   return s;
 }
 const levelOf = (g, s) => s[g.keep || 'levels'] ?? s.levels; // the math levels are kept apart from the dance levels
-const levelBar = (g, s, i) => `<div class="seg" role="group" aria-label="${t('Difficulty')}">${g.levels.map((l, k) => `<button data-level="${i},${k}" aria-pressed="${levelOf(g, s)[i] === k}">${t(l)}</button>`).join('')}</div>`;
+const levelNow = (g, s, i, solo) => (levelOf(g, s)[i] === g.alonely && !solo ? 3 : levelOf(g, s)[i]);
+const levelBar = (g, s, i, solo = false) => `<div class="seg" role="group" aria-label="${t('Difficulty')}">${g.levels.map((l, k) => (k === g.alonely && !solo ? '' : `<button data-level="${i},${k}" aria-pressed="${levelNow(g, s, i, solo) === k}">${t(l)}</button>`)).join('')}</div>`;
 export const leaveSetup = () => { game = null; };
 function drawSetup() {
   const g = game, s = choices(), all = ui.visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl')), touch = matchMedia('(hover: none)').matches;
   const solo = !!g.solo && s.solo, one = s.alone || solo;
-  const keys = i => (touch ? '' : one ? t('WASD or arrow keys') : i ? t('Arrow keys') : 'WASD') + (touch || g.pad === 'arrows' ? '' : ' + ' + (one ? t('Space or Enter') : i ? 'Enter' : t('Space')));
+  const keys = i => { const act = g.pad !== 'arrows'; return touch ? '' : one ? `${inWords(0, act)} ${t('or')} ${inWords(1, act)}` : inWords(i, act); };
   const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
     <div class="mine"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b></div>
     <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${all.map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
-    ${g.levels && !(i && s.alone) ? levelBar(g, s, i) : ''}</section>`;
+    ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
   page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Moki Park')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
     <div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>
     ${g.cup ? `<div class="seg" role="group" aria-label="${t('How many games')}">${[3, 5, 7].map(n => `<button data-long="${n}" aria-pressed="${s.long === n}">${t('{0} games', n)}</button>`).join('')}</div>` : ''}
@@ -109,13 +112,13 @@ export async function play(g, s, extra = {}) {
 
 class Match {
   constructor(g, s, cpu, Game, extra) {
-    Object.assign(this, { g, s, cpu, wins: [0, 0], open: true, inCup: cupOpen && !!cup });
+    Object.assign(this, { g, s, cpu, extra, wins: [0, 0], open: true, inCup: cupOpen && !!cup });
     const names = this.names = cpu.map((c, i) => (c && i ? t('Computer') : s.alone || extra.solo ? t('You') : t('Player {0}', i + 1)));
     const plate = i => `<div class="who p${i}" style="--c:${COLORS[i]}"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><div><b>${MOKI[s.cids[i]].name}</b><span>${names[i]}</span></div><strong class="pts num"></strong><i class="pips">${g.best > 1 ? '<u></u>'.repeat(Math.ceil(g.best / 2)) : ''}</i></div>`;
-    screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${extra.solo ? '' : plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
+    screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${extra.solo ? '' : plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${ui.soundWord()}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
     this.box = $('.game', screen); this.pts = [...screen.querySelectorAll('.pts')]; this.clock = $('.clock', screen);
     this.input = new Input(this.box, { alone: s.alone || extra.solo, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
-    this.world = new Game(ui.stage, { arena: g.tracks ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: levelOf(g, s), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), ...extra });
+    this.world = new Game(ui.stage, { arena: g.tracks ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: [0, 1].map(i => levelNow(g, s, i, extra.solo)), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), ...extra });
     ui.stage.startGame(this.world);
     $('#snd', screen).onclick = () => { this.hold(); ui.askSound(screen, () => this.go()); }; $('#quit', screen).onclick = () => this.askLeave();
     this.esc = e => { if (e.key === 'Escape' && !$('dialog[open]')) this.askLeave(); }; addEventListener('keydown', this.esc);
@@ -135,7 +138,8 @@ class Match {
   async wait(ms) { const n = this.world.o.rate || 1; let left = ms / n; while (left > 0 && this.open) { await pause(Math.min(50, left)); if (!this.world.paused) left -= 50; } return this.open; }
 
   async run() {
-    const { g, world, wins } = this, need = Math.ceil(g.best / 2);
+    const { g, s, world, wins, cpu, names, extra } = this, need = Math.ceil(g.best / 2);
+    if (!extra.again && !cpu.every(Boolean)) { world.setup(1); await showRules(screen, g, { cids: s.cids, cpu, names, thumbs: ui.thumbs(), alone: s.alone, solo: extra.solo, typing: !!world.typing }); if (!this.open) return; }
     for (let round = 1, draws = 0; ; round++) {
       world.setup(round); this.input.on = false;
       if (!await this.wait(300)) return;
@@ -162,7 +166,7 @@ class Match {
     const text = this.world.summary?.(winner) ?? (g.coop ? '' : winner < 0 ? t('Nobody was better today.') : t('{0} is the champion.', MOKI[s.cids[winner]].name));
     if (this.inCup) { cupResult(winner); this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="on">${t('Go on')}</button></div>`, true); $('#on', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#on', this.box).focus({ preventScroll: true }); return; }
     this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="again">${t('Play again')}</button><button class="btn" id="other">${t('Change')}</button><button class="btn" id="games">${t('Moki Park')}</button></div>`, true);
-    $('#again', this.box).onclick = () => { sfx.count(true); play(g, s); };
+    $('#again', this.box).onclick = () => { sfx.count(true); play(g, s, { again: true }); };
     $('#other', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#games', this.box).onclick = () => { sfx.tap(); game = null; this.leave(); };
     $('#again', this.box).focus({ preventScroll: true });
   }

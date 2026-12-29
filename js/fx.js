@@ -35,6 +35,16 @@ const PALETTE = {
   avalanche: ['#c4c7c9', '#85888b', '#55575a'],
   pampuch: ['#fffaf0', '#f3e3c4', '#fb8db0'],
   mud:   ['#8a5a36', '#6b4226', '#b98a5e'],
+  acorn: ['#ffffff', '#fff0d8', '#f4dcc0'],
+  coin:  ['#ffe27a', '#f4b92c', '#d99518'],
+  petard: ['#fff3b0', '#ff8a2b', '#8d9298'],
+  hypno: ['#ffd0f0', '#b06cf0', '#5fd0d8'],
+  kick:  ['#ff9fdc', '#ffe27a', '#8fd36a'],
+  sprinkle: ['#b03a74', '#86b95c', '#f4e08a'], pebble: ['#d6cdb8', '#9a8f7c', '#6f675a'], candy: ['#ff6fa8', '#62d2e8', '#ffe05a'], banana: ['#ffffff', '#fff3c0', '#ffe9a0'], bubble: ['#dff8ff', '#ffd6f2', '#d8ffe4'], snow: ['#ffffff', '#eaf6ff', '#cfe6f7'],
+  glove: ['#ffd0c4', '#e23b3b', '#ffffff'], plunger: ['#ffb3a3', '#d8452f', '#c98f52'], boomerang: ['#f6c27a', '#c9803a', '#7a4a22'], rainbow: ['#ff5a5a', '#ffe04a', '#4ab8ff'], unseen: ['#ffffff', '#dfe8f0', '#c3d0dc'],
+  charge: ['#f3e2c0', '#d8b98a', '#b8946a'], tornado: ['#f4fbff', '#bcd3e0', '#8aa7b8'], punches: ['#ffffff', '#ff6a5a', '#ffd24a'],
+  piano: ['#ffffff', '#8a8794', '#26242c'], cake: ['#fff3e0', '#ff9fc0', '#b06a3c'], weight: ['#c9ced6', '#8d939b', '#4a4f57'],
+  care: ['#8fe88a', '#ff7fa6', '#ffffff'], shields: ['#ffd98a', '#7fb4e8', '#ffffff'], smoke: ['#ffffff', '#dfe3ea', '#b9c0cc'], tunes: ['#ffd24a', '#ff7ab0', '#7ad0ff'],
   wild:  ['#fff3d6', '#d9bf92', '#a48a66'],
   heal:  ['#f3ffd0', '#a9f08a', '#5fd3a0'],
 };
@@ -89,10 +99,38 @@ BIG.pampuch = (() => {
   for (const s of [1, -1]) out.push([disc, '#ffffff', [0, 0.02, s * 1.5], [1.05, 1.05, 0.12]], [hoop, '#fb6b98', [0, 0.02, s * 1.55], 1.07], ...Array.from({ length: 12 }, (_, i) => [ball, '#5b3b8c', [Math.sin(i / 6 * Math.PI) * 0.86, 0.02 + Math.cos(i / 6 * Math.PI) * 0.86, s * 1.57], i % 3 ? 0.045 : 0.085]), [hand, '#3b2a5e', [0, 0.02, s * 1.62], [1, 0.95, 0.6], [0, 0, 0], 1, -s * 1.6], [hand, '#3b2a5e', [0, 0.02, s * 1.62], [1.3, 0.62, 0.6], [0, 0, 2], 1, -s * 0.3], [ball, '#fb6b98', [0, 0.02, s * 1.66], 0.1]);
   return out;
 })();
+/** Big Money: a coin as large as a cartwheel, with a dollar on both sides. */
+const dollar = mergeGeometries([[[0.45, 0.5], [0.05, 0.72], [-0.42, 0.5], [-0.26, 0.12], [0.26, -0.12], [0.42, -0.5], [-0.05, -0.72], [-0.45, -0.5]], [[0, 1.02], [0, 0], [0, -1.02]]].map((p, i) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(([x, y]) => V(x, y, 0))), i ? 6 : 40, i ? 0.1 : 0.13, 10)));
+BIG.coin = [[new THREE.CylinderGeometry(1, 1, 1, 48).rotateX(Math.PI / 2), '#f4b92c', [0, 0, 0], [1.75, 1.75, 0.3]], [new THREE.TorusGeometry(1, 0.1, 12, 56), '#ffd24a', [0, 0, 0], [1.72, 1.72, 2.1]], ...[1, -1].map(s => [dollar, '#b06f10', [0, 0, s * 0.17], [s, 1, 1]])];
+/** A flat spiral for Hypnosis. */
+const spiral = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 60 }, (_, i) => { const a = i / 59 * Math.PI * 6, q = 0.05 + i / 59 * 0.95; return V(Math.cos(a) * q, Math.sin(a) * q, 0); })), 130, 0.055, 6);
+/** An acorn with its cap. */
+const acorn = spun([[0, -1, 0, 0], [0, -0.93, 0.1, 0.1], [0, -0.75, 0.4, 0.4], [0, -0.3, 0.62, 0.62], [0, 0.12, 0.62, 0.62], [0, 0.18, 0.76, 0.76], [0, 0.42, 0.7, 0.7], [0, 0.66, 0.4, 0.4], [0, 0.76, 0.1, 0.1], [0, 0.98, 0.09, 0.09], [0, 1, 0, 0]], 30, 14, (x, y) => (y > 0.15 ? '#6f4a24' : '#c98a3a'));
+/** One of the many feet of Kick. */
+const shoe = mergeGeometries([new THREE.CapsuleGeometry(0.3, 1.1, 5, 12).translate(0, 0.75, 0), new THREE.SphereGeometry(1, 16, 10).scale(0.36, 0.28, 0.5).translate(0, 0, 0.15)]);
+// ---- Shapes for the animations in looks.js ----
+const paintedPart = (geo, color) => { const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, c = new THREE.Color(color), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+const candy = mergeGeometries([new THREE.SphereGeometry(0.62, 18, 12), ...[-1, 1].map(s => new THREE.ConeGeometry(0.42, 0.6, 10).rotateZ(s * Math.PI / 2).translate(s * 0.85, 0, 0))]);
+const banana = sculpt(melt(0.1, ...[-0.75, -0.25, 0.25].map((a, i) => stick([Math.sin(a) * 1.2, Math.cos(a) * 1.2 - 1, 0], i ? 0.27 : 0.17, [Math.sin(a + 0.5) * 1.2, Math.cos(a + 0.5) * 1.2 - 1, 0], i === 2 ? 0.17 : 0.27))), 0.1, x => (Math.abs(x) > 0.86 ? '#6b4a22' : '#ffd93a'));
+const boomerang = sculpt(melt(0.12, stick([0, 0, 0], 0.2, [0.95, 0, -0.75], 0.14), stick([0, 0, 0], 0.2, [-0.95, 0, -0.75], 0.14)), 0.09, (x, y, z) => (Math.abs(Math.abs(x) - 0.62) < 0.13 ? '#f2e2bd' : '#b5682e'));
+const cross = mergeGeometries([new THREE.BoxGeometry(0.55, 1.6, 0.45), new THREE.BoxGeometry(1.6, 0.55, 0.45)]);
+const plate = (() => { const s = new THREE.Shape().moveTo(-0.8, 0.8).lineTo(0.8, 0.8).lineTo(0.8, 0).quadraticCurveTo(0.75, -0.75, 0, -1.1).quadraticCurveTo(-0.75, -0.75, -0.8, 0).lineTo(-0.8, 0.8); return new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 }).translate(0, 0, -0.06); })();
+/** A boxing glove that points to +z. */
+const mitt = sculpt(melt(0.09, egg([0, 0.02, 0.12], [0.4, 0.36, 0.44]), egg([0.3, 0.16, 0.02], [0.15, 0.16, 0.27]), stick([0, 0, -0.32], 0.21, [0, 0, -0.55], 0.25)), 0.055, (x, y, z) => (z < -0.34 ? '#fff6ea' : '#dd3434'));
+/** A plunger, cup first. */
+const pump = mergeGeometries([paintedPart(new THREE.SphereGeometry(0.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 1, 0.85), '#d8452f'), paintedPart(new THREE.TorusGeometry(0.4, 0.05, 10, 32), '#a8301f'), paintedPart(new THREE.CylinderGeometry(0.055, 0.055, 1.15, 12).rotateX(Math.PI / 2).translate(0, 0, -0.85), '#d9a566')]);
+const [cubeB, ballB, tubeB, hoopB] = [new THREE.BoxGeometry(1, 1, 1), new THREE.SphereGeometry(1, 24, 16), new THREE.CylinderGeometry(1, 1, 1, 36), new THREE.TorusGeometry(1, 0.1, 10, 40)];
+Object.assign(BIG, {
+  piano: [[cubeB, '#26242c', [0, 0.5, -0.25], [3, 2.3, 0.85]], [cubeB, '#33303b', [0, 1.7, -0.2], [3.15, 0.14, 1.05]], [cubeB, '#26242c', [0, -0.05, 0.5], [3, 0.24, 0.85]], [cubeB, '#fffdf4', [0, 0.11, 0.56], [2.7, 0.1, 0.62]], ...Array.from({ length: 13 }, (_, i) => [cubeB, '#8d8a83', [-1.26 + i * 0.21, 0.165, 0.56], [0.018, 0.02, 0.62]]), ...[0, 1, 3, 4, 5, 7, 8, 10, 11, 12].map(i => [cubeB, '#17161c', [-1.26 + i * 0.21, 0.2, 0.42], [0.12, 0.12, 0.36]]), ...[-1.35, 1.35].map(x => [tubeB, '#26242c', [x, -0.6, 0.72], [0.1, 1.1, 0.1]]), [cubeB, '#d9b45a', [0, 0.95, 0.2], [1.3, 0.06, 0.06]]],
+  cake: [[tubeB, '#b06a3c', [0, -0.55, 0], [1.6, 0.9, 1.6]], [tubeB, '#fff3e0', [0, -0.02, 0], [1.66, 0.2, 1.66]], [tubeB, '#ff9fc0', [0, 0.45, 0], [1.1, 0.8, 1.1]], [tubeB, '#fffaf0', [0, 0.9, 0], [1.15, 0.16, 1.15]], ...Array.from({ length: 12 }, (_, i) => [ballB, i % 2 ? '#e23b4e' : '#ffffff', [Math.cos(i / 6 * Math.PI) * 1.42, 0.12, Math.sin(i / 6 * Math.PI) * 1.42], 0.16]), ...Array.from({ length: 5 }, (_, i) => [tubeB, ['#62c8e8', '#ffd94a', '#9ad06a', '#ff7ab0', '#b08af0'][i], [Math.cos(i * 1.2566) * 0.65, 1.3, Math.sin(i * 1.2566) * 0.65], [0.07, 0.7, 0.07]]), ...Array.from({ length: 5 }, (_, i) => [ballB, '#ffb52e', [Math.cos(i * 1.2566) * 0.65, 1.78, Math.sin(i * 1.2566) * 0.65], [0.09, 0.17, 0.09]])],
+  weight: [[new THREE.CylinderGeometry(0.95, 1.65, 1.9, 4, 1).rotateY(Math.PI / 4), '#4a4f57', [0, -0.1, 0], 1.12], [hoopB, '#7d848e', [0, 1.35, 0], [0.55, 0.55, 1]], ...[0, 1, 2, 3].map(i => [ballB, '#ffd94a', [Math.sin(i * Math.PI / 2) * 1.15, -0.15, Math.cos(i * Math.PI / 2) * 1.15], [0.42, 0.42, 0.42]])],
+});
 const GLOWS = ['electric', 'psychic', 'fairy'];
 /** Things with a shape are lit so that they look round; all other particles glow evenly. */
 const LIT = { heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
   sword: { roughness: 0.6, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, dough: { roughness: 0.6, emissive: '#6b4417', emissiveIntensity: 0.45 },
+  sprinkle: { roughness: 0.3, emissive: '#4a2a2a', emissiveIntensity: 0.45 }, pebble: { roughness: 0.9, flatShading: true, emissive: '#2a261f', emissiveIntensity: 0.5 }, candy: { roughness: 0.2, emissive: '#5a1a3a', emissiveIntensity: 0.4 }, banana: { roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.5, vertexColors: true }, bubble: { roughness: 0.05, emissive: '#6f9fb0', emissiveIntensity: 0.35, transparent: true, opacity: 0.5 }, snow: { roughness: 0.8, emissive: '#8fb4cc', emissiveIntensity: 0.45 }, care: { roughness: 0.3, emissive: '#2a5a2a', emissiveIntensity: 0.4 }, tunes: { roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.4 },
+  acorn: { roughness: 0.45, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, coin: { roughness: 0.25, metalness: 0.3, emissive: '#8a5a00', emissiveIntensity: 0.6 },
   pampuch: { roughness: 0.6, emissive: '#8a6a4a', emissiveIntensity: 0.4 }, mud: { roughness: 0.22, emissive: '#2a170b', emissiveIntensity: 0.5 } };
 const particle = el => LIT[el] ? new THREE.MeshStandardMaterial({ fog: false, ...LIT[el] }) : new THREE.MeshBasicMaterial({ fog: false });
 /** n particles; types with several shapes take turns. */
@@ -106,6 +144,11 @@ const cloud = (el, n) => {
 /** A wooden toy sword. */
 const sword = sculpt(melt(0.04, egg([0, 0.5, 0], [0.24, 1.05, 0.1]), stick([-0.45, -0.35, 0], 0.1, [0.45, -0.35, 0], 0.1), stick([0, -0.4, 0], 0.11, [0, -0.95, 0], 0.13)), 0.09, (x, y) => (y < -0.2 ? '#8a5a32' : '#d3a567'));
 const GEO = {
+  sprinkle: new THREE.CapsuleGeometry(0.3, 1.15, 4, 10), pebble: rough(new THREE.DodecahedronGeometry(0.95, 1), 0.2), candy, banana, bubble: new THREE.SphereGeometry(1, 20, 14), snow: rough(new THREE.IcosahedronGeometry(1, 2), 0.08),
+  glove: star, plunger: new THREE.IcosahedronGeometry(0.8, 1), boomerang: new THREE.TetrahedronGeometry(0.9), rainbow: new THREE.IcosahedronGeometry(0.8, 1), unseen: new THREE.TorusGeometry(0.8, 0.12, 6, 18),
+  charge: new THREE.IcosahedronGeometry(0.9, 1), tornado: new THREE.TetrahedronGeometry(1), punches: star, piano: note, cake: new THREE.IcosahedronGeometry(0.85, 1), weight: new THREE.DodecahedronGeometry(0.9),
+  care: [heart, cross], shields: plate, smoke: new THREE.IcosahedronGeometry(0.9, 2), tunes: note,
+  acorn, coin: new THREE.CylinderGeometry(0.9, 0.9, 0.2, 18).rotateX(Math.PI / 2), petard: new THREE.TetrahedronGeometry(1), hypno: spiral, kick: star,
   pampuch: new THREE.SphereGeometry(1, 16, 12).scale(1.1, 0.8, 1), mud: rough(new THREE.IcosahedronGeometry(0.95, 2), 0.12),
   speed: new THREE.SphereGeometry(1, 8, 6).scale(0.14, 0.14, 3.2), sword, roll: new THREE.IcosahedronGeometry(0.8, 2), dough: new THREE.IcosahedronGeometry(1, 2).scale(0.62, 1, 0.66), avalanche: new THREE.DodecahedronGeometry(0.95),
   heart, food, alarm: note, toilet: new THREE.IcosahedronGeometry(0.8, 1), plain: new THREE.IcosahedronGeometry(0.8, 1),
@@ -115,10 +158,11 @@ const GEO = {
   rock: new THREE.DodecahedronGeometry(0.95), ghost: new THREE.IcosahedronGeometry(0.8, 2).scale(0.8, 1.2, 0.8), dark: new THREE.TetrahedronGeometry(1.1), steel: new THREE.CylinderGeometry(0.8, 0.8, 0.45, 6), fairy: star,
 };
 
-const KEEP = new Set([...Object.values(GEO).flat(), ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
+const KEEP = new Set([...Object.values(GEO).flat(), shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
 
 export class FX {
-  constructor(scene) { this.scene = scene; this.live = new Set(); this.dummy = new THREE.Object3D(); }
+  static has(el) { return el in PALETTE && el in GEO; }
+  constructor(scene) { this.scene = scene; this.live = new Set(); this.alive = true; this.dummy = new THREE.Object3D(); }
 
   /** tick(age 0..1, dt, seconds) runs every frame for dur seconds; resolves at the end. */
   run(obj, dur, tick) {
@@ -138,7 +182,7 @@ export class FX {
     obj.removeFromParent();
     obj.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !KEEP.has(o.geometry)) o.geometry.dispose(); o.material?.dispose(); });
   }
-  clear() { for (const e of this.live) { this.drop(e.obj); e.done(); } this.live.clear(); }
+  clear() { this.alive = false; for (const e of this.live) { this.drop(e.obj); e.done(); } this.live.clear(); }
 
   burst(at, el, { n = 26, speed = 4, life = 0.8, size = 0.12, grav = -5, up = 1.5, dir = null, spread = 1 } = {}) {
     const m = cloud(el, n);
@@ -176,8 +220,8 @@ export class FX {
   }
 
   spray(from, to, el) {
-    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'alarm' || el === 'sword' ? 26 : shaped ? 44 : 70; dir.normalize();
-    if (el === 'alarm') this.waves(from, to);
+    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' ? 26 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
+    if (el === 'alarm' || el === 'hypno') this.waves(from, to, el);
     const m = cloud(el, n);
     const ps = Array.from({ length: n }, () => { return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
     const side = V(dir.z, 0, -dir.x);
@@ -204,14 +248,127 @@ export class FX {
     return this.run(g, 2.6, (p, dt, s) => { const k = 0.05 + 0.95 * (1 - (1 - Math.min(1, s / 0.45)) ** 3); g.scale.set(k, 1, k); g.children.forEach(m => { m.material.opacity = Math.min(1, (1 - p) * 3); }); }).then(() => geo.dispose());
   }
 
+  /** Big Bang: a lit firecracker flies over in a high bow, turning over and over. Resolves when it blows up. */
+  petard(from, to) {
+    const g = new THREE.Group(), part = (geo, color, y, glow) => { const m = new THREE.Mesh(geo, glow ? new THREE.MeshBasicMaterial({ color, fog: false }) : new THREE.MeshStandardMaterial({ color, roughness: 0.5, emissive: color, emissiveIntensity: 0.25 })); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+    part(new THREE.CylinderGeometry(0.2, 0.2, 0.8, 20), '#d8392c', 0); for (const y of [-0.38, 0.38]) part(new THREE.TorusGeometry(0.2, 0.045, 8, 24).rotateX(Math.PI / 2), '#8d9298', y); part(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), '#e8dcc0', 0.52); const spark = part(new THREE.OctahedronGeometry(0.13), '#fff3b0', 0.68, true);
+    let trail = 0; const tip = V();
+    return this.run(g, 0.5, (p, dt, s) => {
+      g.position.lerpVectors(from, to, p); g.position.y += Math.sin(p * Math.PI) * 1.5; g.rotation.set(s * 13, 0, 0.5); spark.scale.setScalar(0.8 + Math.sin(s * 70) * 0.4);
+      if ((trail += dt) > 0.03) { trail = 0; g.updateWorldMatrix(true, true); this.burst(spark.getWorldPosition(tip), 'ember', { n: 5, speed: 1.1, life: 0.35, size: 0.06, up: 0.4, grav: 0 }); }
+    }).then(() => { if (this.scene) this.blast(to); });
+  }
+  blast(at) {
+    const g = new THREE.Group(), balls = [['#ffffff', 1.1, 0.95], ['#ffd76a', 1.7, 0.7], ['#ff7a2b', 2.3, 0.45]].map(([color, size, o]) => { const m = new THREE.Mesh(rough(new THREE.IcosahedronGeometry(1, 2), 0.16, size * 9), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); g.add(m); return { m, size, o }; });
+    g.position.copy(at); this.ring(at, '#ffd76a', { r: 5, life: 0.6 }); this.ring(at, '#ff8a2b', { r: 3.4, life: 0.75, y: 1.2 }); this.burst(at, 'ember', { n: 50, speed: 8, life: 0.9, size: 0.17, up: 2.5 });
+    return this.run(g, 0.5, p => balls.forEach(({ m, size, o }, i) => { m.scale.setScalar(size * (0.15 + 0.85 * (1 - (1 - Math.min(1, p * 1.6)) ** 3))); m.rotation.y = p * (1 + i); m.material.opacity = o * (1 - p) ** 0.7; }));
+  }
+
+  /** Kick: a whole row of little feet, one after another. from is the side they come from. */
+  feet(at, from) {
+    const g = new THREE.Group(), dir = Math.sign(at.z - from.z) || 1, N = 9, list = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(shoe, new THREE.MeshStandardMaterial({ color: i < 4 ? '#b2344a' : i < 7 ? '#de7a2c' : '#cddc39', roughness: 0.45, emissive: i < 4 ? '#6d1a2b' : i < 7 ? '#7a3a0a' : '#6d7a12', emissiveIntensity: 0.5 })); m.castShadow = true; g.add(m); return { m, x: (i / (N - 1) - 0.5) * 2.3, y: 0.7 + (i * 0.37 % 1) * 1.1, hit: false }; });
+    return this.run(g, 0.85, (p, dt, s) => list.forEach((q, i) => {
+      const u = (s - i * 0.055) / 0.32, on = u > 0 && u < 1; q.m.visible = on; if (!on) return;
+      const out = Math.sin(u * Math.PI); q.m.position.set(at.x + q.x * (1 - out * 0.45), q.y, at.z - dir * (2 - out * 1.55)); q.m.rotation.set(-dir * Math.PI / 2 * (0.35 + out * 0.65), 0, 0); q.m.scale.setScalar(0.42 + out * 0.12);
+      if (u > 0.5 && !q.hit) { q.hit = true; this.burst(V(at.x + q.x * 0.55, q.y, at.z - dir * 0.4), 'kick', { n: 6, speed: 2.6, life: 0.45, size: 0.1, grav: -3 }); }
+    }));
+  }
+
+  /** Things that fly over by themselves (looks.js, "bolt"): glove, plunger, boomerang, rainbow, unseen. Resolves at the impact; what comes after it goes on alone. */
+  fly(from, to, el) {
+    const g = new THREE.Group(), dir = to.clone().sub(from), far = dir.length(), turn = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().normalize());
+    const solid = (geo, more = {}) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: !!geo.attributes.color, roughness: 0.42, emissive: '#5a2418', emissiveIntensity: 0.25, side: THREE.DoubleSide, ...more })); m.castShadow = !more.transparent; g.add(m); return m; };
+    if (el === 'rainbow') {
+      const top = from.clone().lerp(to, 0.5).setY(from.y + 3.2), stripes = ['#ff5a5a', '#ff9d3c', '#ffe04a', '#6fd66a', '#4ab8ff', '#a978f0'].map((color, i) => {
+        const d = V(0, -i * 0.13, 0), geo = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from.clone().addScaledVector(d, 0.4), top.clone().addScaledVector(d, 1.9), to.clone().addScaledVector(d, 0.4)), 60, 0.085, 8), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, fog: false })); m.userData.n = geo.index.count; g.add(m); return m;
+      });
+      let landed; const hit = new Promise(ok => { landed = ok; });
+      this.run(g, 1.25, (p, dt, s) => { const u = Math.min(1, s / 0.5); stripes.forEach(m => { m.geometry.setDrawRange(0, Math.floor(u * m.userData.n / 48) * 48); m.material.opacity = Math.min(1, (1 - p) * 2.6); }); if (u >= 1) landed(); }).then(() => landed());
+      return hit;
+    }
+    if (el === 'glove') {
+      const fist = solid(mitt), coil = solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => V(Math.cos(i * 0.7) * 0.17, Math.sin(i * 0.7) * 0.17, i / 89))), 260, 0.03, 6), { color: '#c3c9d2', metalness: 0.4, emissive: '#5a616b' });
+      g.position.copy(from); g.quaternion.copy(turn); fist.scale.setScalar(1.25); let landed; const hit = new Promise(ok => { landed = ok; });
+      this.run(g, 1.05, (p, dt, s) => { const out = s < 0.5 ? (s / 0.5) ** 2.2 : Math.max(0, 1 - ((s - 0.5) / 0.55) ** 0.8), z = Math.max(0.05, out * (far - 0.35)); fist.position.z = z; coil.scale.set(1, 1, Math.max(0.05, z - 0.5)); fist.rotation.z = Math.sin(s * 40) * 0.08 * (s > 0.5 ? 1 : 0); if (s >= 0.5) landed(); }).then(() => landed());
+      return hit;
+    }
+    const arrow = el === 'unseen' ? solid(mitt, { vertexColors: false, color: '#ffffff', transparent: true, opacity: 0.13, depthWrite: false, emissive: '#ffffff', emissiveIntensity: 0.4 }) : solid(el === 'plunger' ? pump : boomerang);
+    arrow.scale.setScalar(el === 'boomerang' ? 0.62 : 1.15); if (el !== 'boomerang') arrow.quaternion.copy(turn);
+    const side = V(dir.z, 0, -dir.x).normalize(); let trail = 0;
+    return this.run(g, 0.5, (p, dt, s) => {
+      g.position.lerpVectors(from, to, p); g.position.y += Math.sin(p * Math.PI) * (el === 'plunger' ? 0.55 : 0.2);
+      if (el === 'boomerang') { g.position.addScaledVector(side, Math.sin(p * Math.PI) * 1.9); arrow.rotation.set(0.25, s * 26, 0.2); } else if (el === 'plunger') { arrow.quaternion.copy(turn); arrow.rotateX((p - 0.5) * 0.5); arrow.rotateZ(s * 8); }
+      if ((trail += dt) > (el === 'unseen' ? 0.09 : 0.04)) { trail = 0; if (el === 'unseen') this.ripple(g.position, turn); else this.burst(g.position, el, { n: 3, speed: 0.7, life: 0.35, size: 0.06, up: 0.2, grav: 0 }); }
+    }).then(() => {
+      if (!this.scene || !this.alive) return;
+      if (el === 'plunger') { // it sticks and wobbles
+        const m = new THREE.Mesh(pump, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide })), way = dir.clone().normalize(); m.castShadow = true;
+        this.run(m, 0.95, (p, dt, s) => { const off = Math.max(0, p - 0.8) / 0.2; m.position.copy(to).addScaledVector(way, -0.75 - off * 0.8); m.position.y -= off * off * 1.1; m.quaternion.copy(turn); m.rotateX(Math.sin(s * 34) * 0.4 * (1 - p) + off * 1.2); m.scale.setScalar(1.15); });
+      }
+      if (el === 'boomerang') { // and back it comes
+        const m = new THREE.Mesh(boomerang, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 })); m.scale.setScalar(0.62); m.castShadow = true;
+        this.run(m, 0.6, (p, dt, s) => { m.position.lerpVectors(to, from, p).addScaledVector(side, -Math.sin(p * Math.PI) * 1.9); m.rotation.set(0.25, s * 26, 0.2); });
+      }
+      if (el === 'unseen') this.burst(to, 'punches', { n: 16, speed: 4.5, life: 0.6, size: 0.17, grav: -2 }); // only the stars give it away
+    });
+  }
+  /** A faint ring in the air, where something invisible passes. */
+  ripple(at, turn) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 36), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, fog: false })); m.position.copy(at); m.quaternion.copy(turn);
+    return this.run(m, 0.45, p => { m.scale.setScalar(0.15 + p * 0.75); m.material.opacity = 0.5 * (1 - p); });
+  }
+
+  /** What goes along with a Mok that runs up (looks.js, "melee"): charge, tornado, punches. */
+  rush(from, to, el) {
+    const dir = to.clone().sub(from); dir.y = 0; const far = dir.length(); dir.normalize();
+    if (el === 'charge') {
+      for (let i = 0; i < 9; i++) setTimeout(() => { if (this.alive) this.burst(V(from.x, 0.15, from.z).addScaledVector(dir, far * i / 9), 'charge', { n: 12, speed: 1.6, life: 0.75, size: 0.24, up: 1.1, grav: -1 }); }, i * 45);
+      setTimeout(() => { if (this.alive) { this.ring(to, '#ffd59a', { r: 4.5, life: 0.6 }); this.ring(to, '#ff8a4a', { r: 3, life: 0.5, y: 1 }); } }, 420);
+      return;
+    }
+    if (el === 'punches') {
+      const g = new THREE.Group(), N = 10, list = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(mitt, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#5a1414', emissiveIntensity: 0.3 })), a = i * 2.4; m.castShadow = true; g.add(m); return { m, at: V(Math.sin(a) * 1.9, 0.5 + (i * 0.37 % 1) * 1.5, -dir.z * (0.6 + 1.1 * Math.abs(Math.cos(a)))), hit: false }; });
+      const aim = V(), mid = V(to.x, 1.15, to.z);
+      return this.run(g, 1, (p, dt, s) => list.forEach((q, i) => {
+        const u = (s - 0.1 - i * 0.06) / 0.3; q.m.visible = u > 0 && u < 1; if (!q.m.visible) return;
+        const k = Math.sin(u * Math.PI); q.m.position.set(to.x + q.at.x, q.at.y, to.z + q.at.z).lerp(mid, k * 0.62); q.m.lookAt(aim.copy(mid).setY(q.at.y * 0.4 + 0.7)); q.m.scale.setScalar(0.75 + k * 0.3);
+        if (u > 0.5 && !q.hit) { q.hit = true; this.burst(q.m.position, 'punches', { n: 5, speed: 2.6, life: 0.4, size: 0.12, grav: -1 }); }
+      }));
+    }
+    const g = new THREE.Group(), N = 11, hoops = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.28 + (i / N) ** 1.3 * 1.25, 0.085 + i * 0.006, 8, 40), new THREE.MeshStandardMaterial({ color: PALETTE.tornado[i % 3], transparent: true, opacity: 0.78, roughness: 0.6, emissive: '#7f98a5', emissiveIntensity: 0.4 })); m.position.y = 0.12 + i * 0.27; g.add(m); return m; });
+    let trail = 0;
+    return this.run(g, 1.15, (p, dt, s) => {
+      const u = Math.min(1, s / 0.5); g.position.set(from.x, 0, from.z).addScaledVector(dir, far * u); const k = Math.min(1, s / 0.15) * Math.min(1, (1.15 - s) / 0.3); g.scale.set(k, k, k);
+      hoops.forEach((m, i) => { m.position.x = Math.sin(s * 9 - i * 0.55) * 0.07 * i; m.position.z = Math.cos(s * 9 - i * 0.55) * 0.07 * i; m.rotation.set(Math.PI / 2 + Math.sin(s * 15 + i) * 0.14, Math.cos(s * 15 + i) * 0.14, 0); });
+      if ((trail += dt) > 0.05) { trail = 0; this.burst(V(g.position.x, 0.4 + Math.random() * 1.8, g.position.z), 'tornado', { n: 5, speed: 3, life: 0.5, size: 0.09, up: 1.5, grav: -1 }); }
+    });
+  }
+
+  /** What appears around a Mok that helps itself (looks.js, "aura"): care, shields, smoke, tunes. */
+  around(at, el, big = 1) { // big: the size of the Mok
+    if (el === 'smoke') {
+      const g = new THREE.Group(), puffs = Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, m = new THREE.Mesh(ballB, new THREE.MeshStandardMaterial({ color: PALETTE.smoke[i % 3], transparent: true, roughness: 1, emissive: '#aab2c0', emissiveIntensity: 0.35 })); g.add(m); return { m, a, r: 0.25 + (i * 0.37 % 1) * 0.95, y: 0.3 + (i * 0.61 % 1) * 1.8, s: 0.5 + (i * 0.23 % 1) * 0.45, d: i * 0.012 }; });
+      g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
+      return this.run(g, 1.5, (p, dt, s) => puffs.forEach(q => { const u = Math.max(0, s - q.d), k = 1 - (1 - Math.min(1, u / 0.25)) ** 3; q.m.position.set(Math.cos(q.a + s * 0.5) * q.r * (0.4 + k * 0.6 + p * 0.5), q.y + p * 0.7, Math.sin(q.a + s * 0.5) * q.r * (0.4 + k * 0.6 + p * 0.5)); q.m.scale.setScalar(Math.max(0.001, q.s * k * (1 - p * 0.35))); q.m.material.opacity = Math.min(0.96, (1 - p) * 2); }));
+    }
+    const g = new THREE.Group(), N = el === 'shields' ? 6 : 14, shapes = [].concat(GEO[el]);
+    const list = Array.from({ length: N }, (_, i) => { const color = el === 'care' ? PALETTE.care[i % 2] : PALETTE[el][i % (el === 'shields' ? 2 : 3)], m = new THREE.Mesh(shapes[(i + (el === 'care' ? 1 : 0)) % shapes.length], new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: el === 'shields' ? 0.25 : 0, emissive: color, emissiveIntensity: 0.3, side: THREE.DoubleSide })); m.castShadow = true; g.add(m); return m; });
+    g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
+    return this.run(g, 1.7, (p, dt, s) => list.forEach((m, i) => {
+      const a = i / N * Math.PI * 2 + s * (el === 'shields' ? 2.6 : 3.2), grow = Math.min(1, s / 0.3) * Math.min(1, (1.7 - s) / 0.3);
+      if (el === 'shields') { const r = 2.3 - 0.75 * Math.min(1, s / 0.45); m.position.set(Math.cos(a) * r, 1.15, Math.sin(a) * r); m.rotation.y = Math.PI / 2 - a; m.scale.setScalar(Math.max(0.001, 0.62 * grow)); return; }
+      const u = (s * 0.75 + i / N) % 1, r = 1.35 - u * 0.35; m.position.set(Math.cos(a) * r, 0.15 + u * 2.5, Math.sin(a) * r); m.rotation.set(0, -a + Math.PI / 2 + Math.sin(s * 5 + i) * 0.4, Math.sin(s * 6 + i) * 0.25); m.scale.setScalar(Math.max(0.001, (el === 'tunes' ? 0.3 : 0.23) * grow * Math.sin(u * Math.PI) ** 0.5));
+    }));
+  }
+
   /** Rings of sound that grow on their way to the target. */
-  waves(from, to) {
-    const g = new THREE.Group(), n = 6, dir = to.clone().sub(from);
-    for (let i = 0; i < n; i++) g.add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 40), new THREE.MeshBasicMaterial({ color: PALETTE.alarm[i % 3], transparent: true, depthWrite: false, fog: false })));
+  waves(from, to, el = 'alarm') {
+    const g = new THREE.Group(), n = 6, hypno = el === 'hypno', dir = to.clone().sub(from);
+    for (let i = 0; i < n; i++) g.add(new THREE.Mesh(hypno ? spiral : new THREE.TorusGeometry(1, 0.045, 8, 40), new THREE.MeshBasicMaterial({ color: PALETTE[el][i % 3], transparent: true, depthWrite: false, fog: false })));
     const turn = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().normalize());
     return this.run(g, 1, (p, dt, s) => g.children.forEach((m, i) => {
       const u = (s - i * 0.09) / 0.5; m.visible = u > 0 && u < 1; if (!m.visible) return;
-      m.position.copy(from).addScaledVector(dir, u); m.quaternion.copy(turn); m.scale.setScalar(0.15 + u * 1.15 + Math.sin(s * 40 + i) * 0.03); m.material.opacity = 0.95 * Math.min(1, (1 - u) * 3);
+      m.position.copy(from).addScaledVector(dir, u); m.quaternion.copy(turn); m.scale.setScalar(0.15 + u * 1.15 + Math.sin(s * 40 + i) * 0.03); m.material.opacity = 0.95 * Math.min(1, (1 - u) * 3); if (hypno) m.rotateZ(s * 9 + i); // the spirals turn
     }));
   }
 
@@ -249,7 +406,7 @@ export class FX {
     return this.run(g, 1.05, (p, dt, s) => {
       const f = Math.max(0, (p - 0.3) / 0.7);
       g.position.set(to.x, 11 - f * f * 10, to.z); g.scale.setScalar(0.25 + Math.min(1, p / 0.3) * 0.75);
-      if (el === 'bloom') g.rotation.z = f * 1.2; else if (el === 'toilet') g.rotation.set(0.25 - f * 0.25, s * 2.2 - 0.6, Math.sin(s * 9) * 0.12); else if (el === 'ghost' || el === 'bug' || el === 'steel' || el === 'ice') g.rotation.set(0, Math.PI * (to.z < 0 ? 0 : 1) + Math.sin(s * 6) * 0.35, Math.sin(s * 8) * 0.12); else if (el === 'pampuch') { g.rotation.set(0, 1.15 + Math.sin(s * 5) * 0.25, Math.sin(s * 7) * 0.08); for (const m of g.children) if (m.userData.runs) m.rotation.z = m.userData.from + s * m.userData.runs * Math.PI * 2; } else if (el === 'fairy') g.rotation.set(0, Math.sin(s * 4) * 0.5, s * 2); else if (el !== 'brawl') g.rotation.y = s * 5;
+      if (el === 'bloom') g.rotation.z = f * 1.2; else if (el === 'toilet') g.rotation.set(0.25 - f * 0.25, s * 2.2 - 0.6, Math.sin(s * 9) * 0.12); else if (el === 'ghost' || el === 'bug' || el === 'steel' || el === 'ice') g.rotation.set(0, Math.PI * (to.z < 0 ? 0 : 1) + Math.sin(s * 6) * 0.35, Math.sin(s * 8) * 0.12); else if (el === 'piano') g.rotation.set(0, (to.z < 0 ? 0.35 : 0.9) + Math.sin(s * 5) * 0.2, Math.sin(s * 7) * 0.16); else if (el === 'pampuch') { g.rotation.set(0, 1.15 + Math.sin(s * 5) * 0.25, Math.sin(s * 7) * 0.08); for (const m of g.children) if (m.userData.runs) m.rotation.z = m.userData.from + s * m.userData.runs * Math.PI * 2; } else if (el === 'fairy') g.rotation.set(0, Math.sin(s * 4) * 0.5, s * 2); else if (el !== 'brawl') g.rotation.y = s * 5;
     }).then(() => {
       this.ring(to, PALETTE[el][1], { r: 6, life: 0.8 }); this.ring(to, PALETTE[el][0], { r: 4, life: 0.6 });
       this.burst(V(to.x, 0.8, to.z), el, { n: 80, speed: 8, life: 1.2, size: 0.22, up: 4, grav: -9 });

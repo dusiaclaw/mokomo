@@ -3,7 +3,7 @@
 import { MOKI } from './data.js';
 
 let ctx, master, musicBus, sfxBus, noiseBuf, timer = null, song = null;
-export const volume = { music: 0.6, sfx: 0.8 };
+export const volume = { music: 0.6, sfx: 0.8, on: true }; // on: false = no sound at all
 
 /** Must be called from a tap or click, otherwise browsers keep the sound off. */
 export function unlockAudio() {
@@ -17,7 +17,7 @@ export function unlockAudio() {
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-export function applyVolume() { if (ctx) { musicBus.gain.cancelScheduledValues(0); musicBus.gain.value = volume.music * 0.8; sfxBus.gain.value = volume.sfx * 0.7; } }
+export function applyVolume() { if (ctx) { musicBus.gain.cancelScheduledValues(0); musicBus.gain.value = volume.on * volume.music * 0.8; sfxBus.gain.value = volume.on * volume.sfx * 0.7; } }
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -138,8 +138,32 @@ export function musicPlace() {
 export const musicName = () => song?.id ?? null;
 
 // ---------- sound effects ----------
+/** Sounds of the animations in looks.js. */
+const OWN = {
+  glove: t => { tone(t, 'triangle', 160, 620, 0.32, 0.005, 0.4, sfxBus); tone(t + 0.02, 'sine', 320, 1100, 0.12, 0.01, 0.35, sfxBus); for (let i = 0; i < 5; i++) tone(t + 0.55 + i * 0.07, 'triangle', 420 - i * 50, 300 - i * 40, 0.12, 0.003, 0.06, sfxBus); },
+  plunger: t => { noise(t, 'bandpass', 700, 2200, 1.4, 0.4, 0.1, 0.35, sfxBus); tone(t + 0.48, 'sine', 420, 80, 0.7, 0.003, 0.1, sfxBus); tone(t + 1.22, 'sine', 160, 900, 0.5, 0.01, 0.12, sfxBus); }, // stuck... and plop
+  boomerang: t => { for (let i = 0; i < 9; i++) noise(t + i * 0.12, 'bandpass', 700 + (i % 2) * 500, 1500, 2.2, 0.32, 0.03, 0.07, sfxBus); },
+  rainbow: t => [0, 2, 4, 7, 9, 12, 14, 16].forEach((k, i) => tone(t + i * 0.06, 'triangle', hz(69 + k), hz(69 + k), 0.17, 0.005, 0.28, sfxBus)),
+  unseen: t => { noise(t, 'bandpass', 2600, 900, 3, 0.22, 0.15, 0.4, sfxBus); tone(t, 'sine', 900, 500, 0.07, 0.1, 0.4, sfxBus); },
+  pebble: t => { for (let i = 0; i < 10; i++) noise(t + i * 0.055, 'bandpass', 1200 + (i * 7 % 5) * 260, 700, 3, 0.5, 0.001, 0.05, sfxBus); },
+  sprinkle: t => { tone(t, 'sine', 150, 45, 0.8, 0.002, 0.16, sfxBus); noise(t, 'lowpass', 2600, 300, 0.7, 0.7, 0.002, 0.16, sfxBus); for (let i = 0; i < 14; i++) tone(t + 0.08 + i * 0.035, 'sine', 1500 + (i * 7 % 6) * 220, 1500 + (i * 7 % 6) * 230, 0.07, 0.001, 0.05, sfxBus); },
+  candy: t => [0, 4, 7, 11, 12, 16].forEach((k, i) => tone(t + i * 0.07, 'sine', hz(79 + k), hz(79 + k) * 1.03, 0.18, 0.002, 0.12, sfxBus)),
+  banana: t => [0, 1, 2, 3].forEach(i => tone(t + i * 0.13, 'triangle', 300 + i * 40, 700 + i * 90, 0.24, 0.01, 0.1, sfxBus)),
+  bubble: t => { for (let i = 0; i < 11; i++) tone(t + i * 0.06, 'sine', 380 + (i * 5 % 7) * 90, 900 + (i * 3 % 5) * 160, 0.17, 0.004, 0.05, sfxBus); },
+  snow: t => { for (let i = 0; i < 6; i++) noise(t + i * 0.08, 'lowpass', 1500, 500, 0.8, 0.45, 0.004, 0.07, sfxBus); },
+  charge: t => { for (let i = 0; i < 7; i++) tone(t + i * 0.065, 'sine', 120, 45, 0.6, 0.002, 0.06, sfxBus); noise(t, 'lowpass', 300, 1400, 0.8, 0.5, 0.3, 0.25, sfxBus); },
+  tornado: t => { noise(t, 'bandpass', 300, 1500, 2.5, 0.8, 0.35, 0.7, sfxBus); tone(t, 'sine', 220, 520, 0.1, 0.3, 0.6, sfxBus); },
+  punches: t => { for (let i = 0; i < 9; i++) { const k = t + 0.2 + i * 0.06; noise(k, 'lowpass', 1800, 260, 0.8, 0.55, 0.001, 0.05, sfxBus); tone(k, 'sine', 210, 70, 0.45, 0.001, 0.05, sfxBus); } },
+  piano: t => { tone(t, 'sine', 1300, 200, 0.2, 0.1, 0.9, sfxBus); for (const k of [36, 37, 43, 48, 51, 54, 61, 66]) tone(t + 1.06, 'triangle', hz(k), hz(k), 0.2, 0.002, 1.1, sfxBus); },
+  cake: t => { [0, 0, 2, 0, 5, 4].forEach((k, i) => tone(t + i * 0.16, 'triangle', hz(72 + k), hz(72 + k), 0.2, 0.005, 0.14, sfxBus)); noise(t + 1.05, 'lowpass', 1600, 200, 0.7, 0.9, 0.004, 0.3, sfxBus); },
+  weight: t => { tone(t, 'sine', 1500, 110, 0.3, 0.1, 0.95, sfxBus); for (const f of [310, 523, 887]) tone(t + 1.06, 'square', f, f * 0.98, 0.09, 0.001, 0.7, sfxBus, 2600); },
+  care: t => [0, 4, 7, 12, 16].forEach((k, i) => tone(t + i * 0.1, 'sine', hz(72 + k), hz(72 + k), 0.2, 0.02, 0.4, sfxBus)),
+  shields: t => [0, 0.12, 0.24, 0.36].forEach((k, i) => { for (const f of [640, 1010, 1570]) tone(t + k, 'triangle', f + i * 60, f + i * 60, 0.09, 0.001, 0.25, sfxBus); }),
+  smoke: t => { tone(t, 'sine', 240, 60, 0.5, 0.002, 0.12, sfxBus); noise(t, 'lowpass', 2400, 300, 0.7, 0.8, 0.01, 0.55, sfxBus); },
+  tunes: t => [0, 4, 7, 4, 9, 7, 12].forEach((k, i) => tone(t + i * 0.09, 'square', hz(67 + k), hz(67 + k), 0.08, 0.004, 0.1, sfxBus)),
+};
 const on = f => (...a) => { if (ctx && ctx.state === 'running') f(ctx.currentTime + 0.005, ...a); };
-const BASE = { cindram: [190, 'sawtooth'], brazork: [95, 'square'], tarnox: [80, 'sawtooth'], quillfin: [520, 'sine'], mossgnarl: [110, 'triangle'], petalynx: [390, 'triangle'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'], pampuch: [160, 'sine'], dzdzownica: [620, 'sine'] };
+const BASE = { donatniko: [165, 'sine'], brawlorian: [270, 'sawtooth'], goran: [230, 'square'], dziwak: [440, 'triangle'], kogut: [560, 'sawtooth'], mokakka: [125, 'triangle'], polmoki: [330, 'square'], pucik: [300, 'triangle'], mip: [880, 'triangle'], koko: [470, 'sawtooth'], kelan: [350, 'sawtooth'], deneliks: [210, 'sawtooth'], karan: [70, 'square'], komet: [240, 'sine'], kotem: [410, 'triangle'], pampuch: [160, 'sine'], dzdzownica: [620, 'sine'], frogopig: [150, 'sawtooth'], mrmok: [130, 'triangle'], petarda: [290, 'square'], wilga: [500, 'triangle'], set: [430, 'sine'] };
 export const sfx = {
   tap: on(t => tone(t, 'triangle', 620, 760, 0.18, 0.002, 0.06, sfxBus)),
   no: on(t => tone(t, 'square', 170, 120, 0.12, 0.004, 0.14, sfxBus)),
@@ -149,12 +173,14 @@ export const sfx = {
   charge: on((t, el) => {
     if (el === 'toilet') { noise(t, 'lowpass', 900, 260, 1.4, 0.7, 0.1, 0.9, sfxBus); for (let i = 0; i < 6; i++) tone(t + 0.1 + i * 0.13, 'sine', 150 + (i % 3) * 60, 330 + (i % 2) * 120, 0.2, 0.01, 0.09, sfxBus); return; } // flush and gurgle
     tone(t, 'sawtooth', el === 'tide' || el === 'waterfall' ? 160 : 110, el === 'tide' || el === 'waterfall' ? 520 : 420, 0.17, 0.2, 0.24, sfxBus, 1800); }),
-  shoot: on((t, el) => el === 'alarm' ? ([[0, 480, 640, 0.1], [0.15, 640, 620, 0.1], [0.3, 600, 820, 0.14], [0.5, 900, 520, 0.6]].forEach(([k, a, b, d]) => { tone(t + k, 'sawtooth', a, b, 0.24, 0.02, d, sfxBus, 3200); tone(t + k, 'square', a * 2, b * 2, 0.05, 0.02, d, sfxBus, 3600); }), [...Array(12).keys()].forEach(i => tone(t + i * 0.07, 'triangle', i % 2 ? 2100 : 1700, i % 2 ? 2100 : 1700, 0.08, 0.002, 0.06, sfxBus))) // cock-a-doodle-doo and a ringing clock
+  shoot: on((t, el) => OWN[el] ? OWN[el](t) : el === 'acorn' ? [0, 0.16, 0.3, 0.42].forEach((k, i) => { tone(t + k, 'sawtooth', i < 2 ? 130 : 210, i < 2 ? 95 : 330, 0.3, 0.01, i < 2 ? 0.13 : 0.09, sfxBus, 1100); noise(t + k, 'bandpass', 500, 260, 2, 0.4, 0.01, 0.1, sfxBus); }) // oink, oink, croak, croak
+    : el === 'hypno' ? [0, 0.12, 0.24, 0.36, 0.48].forEach((k, i) => tone(t + k, 'sine', i % 2 ? 420 : 560, i % 2 ? 560 : 420, 0.24, 0.05, 0.2, sfxBus)) : el === 'petard' ? noise(t, 'highpass', 3800, 6500, 0.8, 0.35, 0.02, 0.5, sfxBus)
+    : el === 'alarm' ? ([[0, 480, 640, 0.1], [0.15, 640, 620, 0.1], [0.3, 600, 820, 0.14], [0.5, 900, 520, 0.6]].forEach(([k, a, b, d]) => { tone(t + k, 'sawtooth', a, b, 0.24, 0.02, d, sfxBus, 3200); tone(t + k, 'square', a * 2, b * 2, 0.05, 0.02, d, sfxBus, 3600); }), [...Array(12).keys()].forEach(i => tone(t + i * 0.07, 'triangle', i % 2 ? 2100 : 1700, i % 2 ? 2100 : 1700, 0.08, 0.002, 0.06, sfxBus))) // cock-a-doodle-doo and a ringing clock
     : el === 'food' ? [0, 4, 7, 12, 7].forEach((k, i) => { tone(t + i * 0.09, 'triangle', hz(67 + k), hz(67 + k) * 1.06, 0.2, 0.004, 0.1, sfxBus); noise(t + i * 0.09, 'bandpass', 900, 500, 1.5, 0.25, 0.003, 0.05, sfxBus); })
     : el === 'heart' ? [0, 0.14, 0.28].forEach((k, i) => { tone(t + k, 'sine', 520 + i * 90, 1500 + i * 200, 0.22, 0.01, 0.09, sfxBus); noise(t + k + 0.07, 'bandpass', 2600, 1500, 2, 0.3, 0.004, 0.05, sfxBus); }) : el === 'tide' ? noise(t, 'bandpass', 900, 3000, 2.2, 0.7, 0.03, 0.45, sfxBus) : el === 'ember' || el === 'drake' ? noise(t, 'lowpass', 3200, 420, 0.8, 0.8, 0.03, 0.5, sfxBus) : noise(t, 'bandpass', 3600, 1400, 1.6, 0.5, 0.02, 0.35, sfxBus)),
   shrink: on(t => { tone(t, 'sine', 900, 2100, 0.2, 0.01, 0.35, sfxBus); tone(t + 0.3, 'triangle', 2300, 2700, 0.12, 0.004, 0.08, sfxBus); tone(t + 0.42, 'triangle', 2300, 2800, 0.12, 0.004, 0.08, sfxBus); }),
-  fall: on((t, el) => { if (el === 'avalanche') { for (let i = 0; i < 12; i++) { const k = t + 0.42 + i * 0.09; noise(k, 'lowpass', 380 + (i % 4) * 130, 70, 0.8, 0.75, 0.003, 0.2, sfxBus); tone(k, 'sine', 120 - (i % 3) * 18, 40, 0.5, 0.003, 0.16, sfxBus); } return; } if (el === 'waterfall') { noise(t, 'lowpass', 500, 2600, 0.7, 0.9, 0.6, 1.2, sfxBus); noise(t + 0.5, 'bandpass', 2400, 900, 0.8, 0.6, 0.1, 1.1, sfxBus); return; } tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
-  aura: on((t, el) => [0, 4, 7, 12].forEach((k, i) => tone(t + i * 0.07, 'triangle', hz((el === 'tide' ? 69 : 62) + k), hz((el === 'tide' ? 69 : 62) + k), 0.17, 0.01, 0.3, sfxBus))),
+  fall: on((t, el) => { if (OWN[el]) return OWN[el](t); if (el === 'coin') { [76, 83, 88, 95].forEach((k, i) => tone(t + 0.1 + i * 0.13, 'triangle', hz(k), hz(k), 0.16, 0.003, 0.3, sfxBus)); } if (el === 'avalanche') { for (let i = 0; i < 12; i++) { const k = t + 0.42 + i * 0.09; noise(k, 'lowpass', 380 + (i % 4) * 130, 70, 0.8, 0.75, 0.003, 0.2, sfxBus); tone(k, 'sine', 120 - (i % 3) * 18, 40, 0.5, 0.003, 0.16, sfxBus); } return; } if (el === 'waterfall') { noise(t, 'lowpass', 500, 2600, 0.7, 0.9, 0.6, 1.2, sfxBus); noise(t + 0.5, 'bandpass', 2400, 900, 0.8, 0.6, 0.1, 1.1, sfxBus); return; } tone(t, 'sine', 1300, 130, 0.28, 0.1, 0.95, sfxBus); noise(t, 'lowpass', 300, 1800, 0.7, 0.5, 0.7, 0.35, sfxBus); }),
+  aura: on((t, el) => OWN[el] ? OWN[el](t) : [0, 4, 7, 12].forEach((k, i) => tone(t + i * 0.07, 'triangle', hz((el === 'tide' ? 69 : 62) + k), hz((el === 'tide' ? 69 : 62) + k), 0.17, 0.01, 0.3, sfxBus))),
   heal: on(t => [0, 5, 9, 12, 17].forEach((k, i) => tone(t + i * 0.06, 'sine', hz(72 + k), hz(72 + k), 0.17, 0.01, 0.34, sfxBus))),
   burn: on(t => noise(t, 'bandpass', 1800, 500, 0.8, 0.5, 0.02, 0.35, sfxBus)),
   up: on(t => [0, 0.09].forEach((k, i) => tone(t + k, 'square', 330 * (1 + i / 2), 440 * (1 + i / 2), 0.09, 0.005, 0.16, sfxBus))),

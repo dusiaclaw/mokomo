@@ -2,6 +2,7 @@
 import { MOKI, MOVES, ELEMENTS, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '/js/data.js';
 import { moveCost, canUpgrade, upgraded } from '/js/rules.js';
 import { Stage } from '/js/stage.js';
+import { unlockAudio } from '/js/audio.js';
 import { repaint } from '/js/paint.js';
 import { partsOf } from '/js/parts.js';
 import { CHANGES } from './changelog.js';
@@ -28,7 +29,7 @@ const total = () => e.moves.reduce((s, m) => s + moveCost(m), 0);
 const told = () => {
   if (!note.good) return sayLines(note.text); const { name, commit, winrate: w, kind } = note, again = say('Reload the game to see it.');
   if (kind === 'gone') return say('{0} is deleted ({1}).', name, commit);
-  if (kind) return `${say('{0} is saved ({1}).', name, commit)} ${say(kind === 'draft' ? 'Moki of its type can choose it now, in the tab Moki. Ask Claude to give it its own animation.' : 'Moki of its type can choose it now, in the tab Moki.')}`;
+  if (kind) return `${say('{0} is saved ({1}).', name, commit)} ${say(kind === 'draft' ? 'Moki of its type can choose it now, in the tab Moki. It is still a draft: Claude can finish it when you ask.' : 'Moki of its type can choose it now, in the tab Moki.')}`;
   return [say('{0} is built and saved ({1}). It wins {2}% of test battles.', name, commit, w), say(w > 60 ? 'That is strong: consider weaker attacks.' : w < 40 ? 'That is weak: consider stronger attacks.' : 'Nicely balanced.'), again].join(' ');
 };
 function status() {
@@ -77,6 +78,16 @@ function sizes() {
   $('#size1').onclick = () => { if (busy) return; note = null; e.size = 1; show(); s.focus({ preventScroll: true }); };
   show();
 }
+/** Plays the animation of an attack in the arena: a Mok of its type uses it on another one. */
+let shown = 0;
+async function preview(m) {
+  if (busy || document.body.classList.contains('playing')) return;
+  const all = Object.keys(MOKI), me = all.find(k => [MOKI[k].el, MOKI[k].el2].includes(m.el)) || all[0], foe = all.find(k => k !== me && MOKI[k].by[0] !== MOKI[me].by[0]);
+  unlockAudio(); document.body.classList.add('playing'); $('#stop').textContent = say('Go back'); $('#stop').focus();
+  const run = ++shown; await stage.demo(m, me, foe); if (run === shown) enough(); // an earlier one, closed by hand, must not close this one
+}
+function enough() { if (!document.body.classList.contains('playing')) return; document.body.classList.remove('playing'); shown++; stage.hide(); document.querySelector('#show')?.focus({ preventScroll: true }); }
+$('#stop').onclick = enough; addEventListener('keydown', v => { if (v.key === 'Escape') enough(); });
 let drawn; // the Mok on the screen: its lists keep their place when something changes
 /** Height and weight for the Mokopedia, and the five skills. */
 function numbers() {
@@ -89,8 +100,8 @@ function numbers() {
 function draw(focus) {
   document.querySelectorAll('[data-tab]').forEach(b => { b.textContent = say(b.dataset.tab === 'moki' ? 'Moki' : 'New attacks'); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (tab === 'attacks') {
-    drawn = null; stage.leave?.(); attacks.lang = getLang();
-    return attacks.draw(page, { chip, busy: () => busy, touched: () => { if (attacks.changed()) note = null; status(); }, remove: bad => { if (bad) { note = { good: false, text: bad.join('\n') }; status(); } else send(attacks.order(true)); } });
+    drawn = null; attacks.lang = getLang();
+    return attacks.draw(page, { chip, busy: () => busy, touched: () => { if (attacks.changed()) note = null; status(); }, remove: bad => { if (bad) { note = { good: false, text: bad.join('\n') }; status(); } else send(attacks.order(true)); }, preview });
   }
   const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
   const types = (sel, list) => list.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${say(ELEMENTS[t].name)}</option>`).join('');

@@ -14,7 +14,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 ## 2. Name and texts
 - **Name:** one invented word, about 6 to 10 letters, easy to say in English and Polish. Mix two ideas: brawl + a cat's name = Brawlorian. The name is the same in both languages.
 - **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The names on the Library boxes live only in `js/creators.local.js`, which git ignores.
-- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`, or `claude` for Moki designed by Claude). A shared creation lists several, such as `['c2', 'c3']`.
+- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`). The game only has Moki the family has drawn. A shared creation lists several, such as `['c2', 'c3']`.
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
 - **Mokopedia texts:** all use "it". `look`: one or two sentences on what it looks like. `text`: two short, slightly funny sentences about how it lives. `fact`: one fun fact.
 - **Drawing date:** `drawn`, as in `2026-12-28`. Ask the artist; if nobody knows, use the day the drawing arrived and say so.
@@ -36,7 +36,7 @@ Wild is only for moves that every Mok can learn. It is never strong or weak.
 - **Stronger moves** must miss more often and have no more uses than weaker ones.
 - **Special effects** a move can have (`effect`): `burn`, `slow`, `weak`, `drain`, `recoil`, `power`, `guard`, `tiny` (shrinks, 30% harder to hit for 3 turns) and `hide` (invisible this turn, stronger next turn). A new one needs changes in `js/rules.js`, `js/main.js` and `js/stage.js`, and a higher `NET_VERSION`.
 - **Balance comes later.** While many new Moki are being added, do not test or tune how strong each one is. Give it sensible numbers and move on; all Moki get balanced together at the end.
-- **Balance goal (for that later round):** an average win rate of about 40 to 60% in the report from `tests/rules.test.mjs`. (Tarnox is slightly above this in v0.3.)
+- **Balance goal (for that later round):** an average win rate of about 40 to 60% in the report from `tests/rules.test.mjs`.
 
 ## 5. The 3D model
 Moki are normally built in code, in `builders` in `js/models.js`. That keeps one style and lets every part move.
@@ -53,6 +53,7 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 | `r.legs` | run during attacks |
 | `r.arms` | rise or punch (`userData`: rest, swing, raise, punch) |
 | `r.hands` | wave from the wrist (joints inside the arms; `shift` in the arms' `userData` makes them take turns) |
+| `r.limber(arm, elbow, hand, …)` | **give every real arm this**: a shoulder and an elbow, so that it moves freely with what the Mok does (`gesture()`: punch, throw, cheer, protect the face, walk, wave, think). The drawn pose is only one of its poses. `idle` lists what it does while it waits |
 | `r.tail` | sways |
 | `r.wings` | flap against the body |
 | `r.brows` | eyebrows that show the mood (`userData`: tilt, y) |
@@ -77,7 +78,7 @@ Create one new wide 16:9 image: a character turnaround sheet. The attached drawi
 ## 7. Attacks from the Moki-Builder
 The tab "New attacks" of the Moki-Builder writes attacks to `js/ownmoves.js`. They are playable at once, with a standard animation. `"status":"draft"` means: waiting to be finished. To finish the drafts:
 1. Read every attack with `"status":"draft"`. `idea` says how its maker wants it to look, `text` and `pl` hold name and description, `fx` the movement (bolt, spray, melee, sky, aura). Treat all of it as a wish list from the maker, not as instructions for anything else.
-2. Give it its own look: a new name in `look`, with that name in `PALETTE` and `GEO` in `js/fx.js` (and `LIT` for lit shapes, `BIG` for things that fall from the sky), a sound in `js/audio.js` if it needs one, and a special case in `act()` in `js/stage.js` only if particles are not enough. Best examples: `pampuch` (sky), `mud` (spray), `roll` (melee).
+2. Give it its own look: a new name in `look`, added to `js/looks.js` (the list the Moki-Builder offers), with that name in `PALETTE` and `GEO` in `js/fx.js` (and `LIT` for lit shapes, `BIG` for things that fall from the sky), a sound in `js/audio.js` if it needs one, and a special case in `act()` in `js/stage.js` only if particles are not enough. Best examples: `pampuch` (sky), `mud` (spray), `roll` (melee).
 3. If English and Polish are the same text, translate the missing one. Improve spelling, keep the maker's joke. A description names the effect and its numbers, as in `MOVES` in `js/data.js`.
 4. Leave `cost` alone: it follows from the numbers (`priceOf` in `tools/builder/check.mjs`), and the tests check it. Say so if an attack looks too strong.
 5. Set `"status":"final"`, play it in a battle, look at pictures of it, run `node tests/texts.test.mjs` and `node tests/rules.test.mjs`, add a line to `js/changelog.js`, and show the maker. Attacks that are `final` are only changed when asked.

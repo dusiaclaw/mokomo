@@ -1,9 +1,6 @@
-// Two players on one device: a keyboard for both (WASD and the arrow keys), or touch buttons for each half of the screen.
+// Two players on one device: a keyboard for both (each player's own keys, see keys.js), or touch buttons for each half of the screen.
 // Physical keys are used, so it works the same on every keyboard layout.
-const SETS = [
-  { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Space: 'act', KeyF: 'act' },
-  { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'act', NumpadEnter: 'act', Numpad0: 'act' },
-];
+import { find } from './keys.js';
 const ARROW = { left: '←', down: '↓', up: '↑', right: '→' };
 
 export class Input {
@@ -25,11 +22,11 @@ export class Input {
   }
   key(e, on) {
     if (document.querySelector('dialog[open]')) return;
-    const n = SETS.findIndex(s => s[e.code]); if (n < 0) return;
+    const k = find(e.code); if (!k) return;
     if (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space')) return; // a chosen button on the screen
     e.preventDefault(); if (e.repeat) return;
-    const i = this.alone ? 0 : n;
-    on ? this.press(i, SETS[n][e.code], e.code, e.timeStamp) : this.held[i].delete(e.code);
+    const i = this.alone ? 0 : k.player;
+    on ? this.press(i, k.name, e.code, e.timeStamp) : this.held[i].delete(e.code);
   }
   pads(kind, act) {
     if (this.pad) return;
