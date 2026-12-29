@@ -208,6 +208,7 @@ function drawLibrary() {
 }
 
 // ---------- Training ----------
+let peek = []; // what the explaining screen showed last: [Mok, what]
 function drawTrain() {
   const c = MOKI[sel], b = save.builds[sel], own = typesOf(c);
   const hurts = f => TYPES.filter(e => f(R.elementFactor(e, c, save.chart))), row = (text, list) => (list.length ? `<div><b>${t(text)}</b>${list.map(elChip).join('')}</div>` : '');
@@ -215,25 +216,33 @@ function drawTrain() {
   const others = learnable(sel).filter(id => !b.moves.some(m => m.id === id));
   const up = (m, i, k, label, val) => {
     const can = R.canUpgrade[k](MOVES[m.id]) && val !== null;
-    return can ? `<div class="up">${label}<br><b class="num">${val}</b><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${t('Less {0}', label)}">−</button><span class="num" aria-label="${t('{0} of {1} upgrades', m[k], UPGRADE_MAX)}">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && aLeft >= UPGRADE_COST && !(k === 'a' && R.upgraded(m).acc >= 100) ? '' : 'disabled'} aria-label="${t('More {0}', label)}">+</button></div></div>` : '';
+    return can ? `<div class="up"><span>${label} <b class="num">${val}</b></span><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${t('Less {0}', label)}">−</button><span class="num" aria-label="${t('{0} of {1} upgrades', m[k], UPGRADE_MAX)}">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && aLeft >= UPGRADE_COST && !(k === 'a' && R.upgraded(m).acc >= 100) ? '' : 'disabled'} aria-label="${t('More {0}', label)}">+</button></div></div>` : '<div class="up none"></div>';
   };
-  page.innerHTML = `${bench()}<div class="split" data-el="${c.el}">
-    <div class="col"><button class="hole" style="height:290px;min-height:0" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
-      <div class="facts">${typeChips(c)}</div>
-      <div class="match">${row('Strong against:', TYPES.filter(d => own.some(e => factorOf(e, d, save.chart) > 1)))}${row('Weak against:', hurts(f => f > 1))}${row('Hardly hurt by:', hurts(f => f > 0 && f < 1))}${row('Never hurt by:', hurts(f => f === 0))}</div>
-      <section class="panel"><div class="budget"><h2>${t('Skills')}</h2><b class="num">${t('{0} left', left)}</b><div class="bar"><i style="width:${100 - left}%"></i></div></div>
-      ${SKILLS.map(k => `<div class="skill"><span>${t(k.name)}</span><button class="sq" data-sk="${k.id},-1" aria-label="${t('Less {0}', t(k.name))}" ${b.skills[k.id] ? '' : 'disabled'}>−</button><input type="range" min="0" max="${SKILL_MAX}" value="${b.skills[k.id]}" data-range="${k.id}" aria-label="${t(k.name)}"><button class="sq" data-sk="${k.id},1" aria-label="${t('More {0}', t(k.name))}" ${left && b.skills[k.id] < SKILL_MAX ? '' : 'disabled'}>+</button><output class="num">${b.skills[k.id]}</output><small>${t(k.hint)}${c.gift[k.id] ? ' ' + t('(+{0} natural gift)', c.gift[k.id]) : ''}</small></div>`).join('')}
-      </section></div>
-    <section class="panel"><div class="budget"><h2>${t('Attacks')}</h2><b class="num">${t('{0} left', aLeft)}</b><div class="bar"><i style="width:${100 - aLeft}%"></i></div></div>
-      <div class="picked">${b.moves.map((m, i) => { const u = R.upgraded(m); return `<div class="card"><header><div><b>${t(u.name)}</b> ${elChip(u.el)}</div><span class="cost num">${t('{0} points', R.moveCost(m))}</span></header>
-        <p class="dim">${t(u.text)}</p><div class="ups">${up(m, i, 'p', u.heal ? t('Heals %') : t('Power'), u.power || u.heal || null)}${up(m, i, 'a', t('Hits %'), u.acc)}${up(m, i, 'u', t('Uses'), u.uses)}</div>
-        ${b.moves.length > 1 ? `<div style="text-align:right;margin-top:10px"><button class="x" data-drop="${i}">${t('Remove')}</button></div>` : ''}</div>`; }).join('')}</div>
-      <p style="margin-bottom:12px">${b.moves.length < MAX_MOVES ? t('Add up to {0} more. Each upgrade costs {1} points.', MAX_MOVES - b.moves.length, UPGRADE_COST) : t('Four moves is the limit. Remove one to swap it. Each upgrade costs {0} points.', UPGRADE_COST)}</p>
-      <div class="rows">${others.map(id => { const m = MOVES[id]; return `<button class="pick" data-add="${id}" ${b.moves.length < MAX_MOVES && m.cost <= aLeft ? '' : 'disabled'}><span><b>${t(m.name)}</b> ${elChip(m.el)}</span><span class="cost num">${t('{0} points', m.cost)}</span><small>${[plain(moveFacts(m)), t('{0} uses', m.uses)].filter(Boolean).join(', ')}. ${t(m.text)}</small></button>`; }).join('')}</div>
-      <div class="acts" style="margin-top:18px"><button class="btn" id="reset">${t('Use suggested setup')}</button></div>
-    </section></div>`;
+  const gift = k => (c.gift[k] ? ' ' + t('(+{0} natural gift)', c.gift[k]) : ''), budget = (name, n) => `<div class="budget"><h2>${name}</h2><div class="bar"><i style="width:${100 - n}%"></i></div><b class="num">${t('{0} left', n)}</b></div>`;
+  page.innerHTML = `<div class="trainer" data-el="${c.el}"><div class="benchrow">${bench()}</div>
+    <div class="col"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
+      <div class="facts"><b>${c.name}</b>${typeChips(c)}</div>
+      <div class="match">${row('Strong against:', TYPES.filter(d => own.some(e => factorOf(e, d, save.chart) > 1)))}${row('Weak against:', hurts(f => f > 1))}${row('Hardly hurt by:', hurts(f => f > 0 && f < 1))}${row('Never hurt by:', hurts(f => f === 0))}</div></div>
+    <div class="mid"><section class="panel skills">${budget(t('Skills'), left)}
+      ${SKILLS.map(k => `<div class="skill" data-tell="s,${k.id}"><span>${t(k.name)}</span><button class="sq" data-sk="${k.id},-1" aria-label="${t('Less {0}', t(k.name))}" ${b.skills[k.id] ? '' : 'disabled'}>−</button><input type="range" min="0" max="${SKILL_MAX}" value="${b.skills[k.id]}" data-range="${k.id}" aria-label="${t(k.name)}"><button class="sq" data-sk="${k.id},1" aria-label="${t('More {0}', t(k.name))}" ${left && b.skills[k.id] < SKILL_MAX ? '' : 'disabled'}>+</button><output class="num">${b.skills[k.id]}</output><small>${t(k.hint)}${gift(k.id)}</small></div>`).join('')}
+      </section>
+      <section class="panel own">${budget(t('Attacks'), aLeft)}
+      <div class="picked">${b.moves.map((m, i) => { const u = R.upgraded(m); return `<div class="card" data-tell="o,${i}"><header><b>${t(u.name)}</b><div>${elChip(u.el)} <span class="cost num">${t('{0} points', R.moveCost(m))}</span></div></header>
+        <small>${t(u.text)}</small>${up(m, i, 'p', u.heal ? t('Heals %') : t('Power'), u.power || u.heal || null)}${up(m, i, 'a', t('Hits %'), u.acc)}${up(m, i, 'u', t('Uses'), u.uses)}
+        ${b.moves.length > 1 ? `<button class="x" data-drop="${i}" aria-label="${t('Remove')}: ${t(u.name)}" title="${t('Remove')}">✕</button>` : '<span class="x"></span>'}</div>`; }).join('')}${`<div class="card free">${t('Free place: choose an attack from the list.')}</div>`.repeat(MAX_MOVES - b.moves.length)}</div></section></div>
+    <section class="panel more"><header><h2>${t('More attacks')}</h2><button class="btn" id="reset">${t('Use suggested setup')}</button></header>
+      <p>${b.moves.length < MAX_MOVES ? t('Add up to {0} more. Each upgrade costs {1} points.', MAX_MOVES - b.moves.length, UPGRADE_COST) : t('Four moves is the limit. Remove one to swap it. Each upgrade costs {0} points.', UPGRADE_COST)}</p>
+      <div class="rows">${others.map(id => { const m = MOVES[id]; return `<div data-tell="m,${id}"><button class="pick" data-add="${id}" ${b.moves.length < MAX_MOVES && m.cost <= aLeft ? '' : 'disabled'}><b>${t(m.name)}</b>${elChip(m.el)}<span class="cost num">${m.cost}</span><small>${[plain(moveFacts(m)), t('{0} uses', m.uses)].filter(Boolean).join(', ')}. ${t(m.text)}</small></button></div>`; }).join('')}</div>
+      <div class="screen peek"></div></section></div>`;
+  // The screen in the corner explains whatever the mouse or the focus is on
+  const tell = what => {
+    const [kind, key] = what.split(','), k = kind === 's' && SKILLS.find(x => x.id === key), m = k ? null : kind === 'o' ? b.moves[key] && R.upgraded(b.moves[key]) : MOVES[key]; if (!k && !m) return; peek = [sel, what];
+    $('.peek').innerHTML = k ? `<header><b>${t(k.name)}</b></header><p>${t(k.hint)}.${gift(k.id)}</p>` : `<header><b>${t(m.name)}</b>${elChip(m.el)}</header><p><b>${[plain(moveFacts(m)), t('{0} uses', m.uses)].filter(Boolean).join(' · ')}</b></p><p>${t(m.text)}</p>`;
+  };
+  page.querySelectorAll('[data-tell]').forEach(x => { x.onpointerenter = () => tell(x.dataset.tell); x.addEventListener('focusin', () => tell(x.dataset.tell)); });
+  tell(peek[0] === sel ? peek[1] : 'o,0'); if (!$('.peek').innerHTML) tell('o,0');
   wireBench(); showMok();
-  const changed = q => { store(); const y = scrollY; drawTrain(); scrollTo(0, y); if (q) $(q)?.focus({ preventScroll: true }); };
+  const changed = q => { store(); const y = scrollY, l = $('.more .rows').scrollTop; drawTrain(); scrollTo(0, y); $('.more .rows').scrollTop = l; if (q) $(q)?.focus({ preventScroll: true }); };
   const setSkill = (k, v) => { b.skills[k] = Math.max(0, Math.min(SKILL_MAX, v, b.skills[k] + SKILL_POINTS - R.skillTotal(b))); };
   page.querySelectorAll('[data-sk]').forEach(x => { x.onclick = () => { const [k, d] = x.dataset.sk.split(','); setSkill(k, b.skills[k] + Number(d)); sfx.tap(); changed(`[data-sk="${x.dataset.sk}"]`); }; });
   page.querySelectorAll('[data-range]').forEach(x => {
@@ -476,9 +485,9 @@ class Fight {
     fullScreen();
     const plate = (f, cls) => `<div class="plate ${cls}" data-el="${MOKI[f.cid].el}"><header><b>${MOKI[f.cid].name}</b><span>${esc(f.name)}</span></header><div class="hp"><u></u><i></i></div><footer><div class="tags"></div><span class="num"></span></footer></div>`;
     arenaEl.innerHTML = `${plate(this.foe, 'foe')}${plate(this.me, 'me')}<div class="tools"><button id="snd">${t('Sound')}</button><button id="quit">${t('Leave')}</button></div>
-      <div class="dock"><p class="say" aria-live="polite"></p><div class="moves"></div></div><div class="banner"></div>`;
+      <div class="dock"><p class="say" aria-live="polite"></p><div class="menu"><div class="moves"></div><section class="screen"></section></div></div><div class="banner"></div>`;
     $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => askSound(arenaEl);
-    this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)];
+    this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)]; this.cursor = 0; this.keys = e => this.key(e); addEventListener('keydown', this.keys);
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
     this.fit = () => { const h = $('.dock', arenaEl).offsetHeight; arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = h; };
     this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl));
@@ -500,14 +509,28 @@ class Fight {
     $('footer span', el).textContent = `${s.hp} / ${s.max}`;
     $('.tags', el).innerHTML = Object.entries(EFFECTS).filter(([k]) => f[k] > 0).map(([k, [n, c]]) => `<i style="--c:${c}">${t(n)} ${f[k]}</i>`).join('');
   }
+  /** The attacks as a list on the left; the screen beside it tells about the one that is pointed at. */
   drawMoves(active, chosen = null) {
-    const a = this.me, d = this.foe, box = $('.moves', arenaEl);
-    if (R.mustScuffle(a)) { box.innerHTML = `<button data-i="-1" data-el="wild" ${active ? '' : 'disabled'}><b>${t('Scuffle')}</b><small>${t('All moves are used up')}</small></button>`; }
-    else box.innerHTML = a.moves.map((m, i) => {
-      const f = m.kind === 'hit' ? R.elementFactor(m.el, MOKI[d.cid], this.st.chart) : 1, hit = Math.round(R.hitChance(a, d, m));
-      return `<button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && a.left[i] > 0 ? '' : 'disabled'} title="${t(m.text)}"><b>${t(m.name)}</b><small>${m.kind === 'hit' ? `<span>${t('Power')} <em>${m.power}</em></span><span>${t('Hits')} <em>${hit}%</em></span>` : `<span>${m.heal ? `${t('Heals')} <em>${m.heal}%</em>` : m.effect === 'guard' ? t('Block') : m.effect === 'tiny' ? t('Shrinks') : m.effect === 'hide' ? t('Hides') : t('Power up')}</span>`}<span>${t('Left')} <em>${a.left[i]}</em></span>${f === 0 ? `<span>${t('No effect')}</span>` : f > 1 ? `<span><em>${t('Strong')}</em></span>` : f < 1 ? `<span>${t('Weak')}</span>` : ''}</small></button>`;
-    }).join('');
-    box.querySelectorAll('button').forEach(b => { b.onclick = () => this.pick(Number(b.dataset.i)); });
+    const a = this.me, box = $('.moves', arenaEl), had = box.contains(document.activeElement), list = R.mustScuffle(a) ? [[-1, SCUFFLE, 1]] : a.moves.map((m, i) => [i, m, a.left[i]]);
+    this.list = list.map(x => x[0]); if (chosen !== null) this.cursor = chosen; if (!this.list.includes(this.cursor)) this.cursor = this.list[0]; this.ready = active;
+    box.innerHTML = list.map(([i, m, left]) => `<div data-row="${i}"><button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && left > 0 ? '' : 'disabled'}><i aria-hidden="true">▶</i><b>${t(m.name)}</b></button></div>`).join('');
+    box.querySelectorAll('[data-row]').forEach(r => { r.onpointerenter = e => { if (e.pointerType !== 'touch') this.point(Number(r.dataset.row)); }; r.onpointerdown = e => { this.touch = e.pointerType === 'touch'; this.known = this.cursor; if (this.touch) this.point(Number(r.dataset.row)); }; });
+    box.querySelectorAll('button').forEach(b => { const i = Number(b.dataset.i); b.onfocus = () => { if (!this.touch) this.point(i); }; b.onclick = e => { const first = this.touch && e.detail && this.known !== i; this.touch = false; first ? sfx.tap() : this.pick(i); }; }); // a finger looks first, the second tap attacks
+    this.point(this.cursor); if (had) $(`[data-i="${this.cursor}"]`, box)?.focus({ preventScroll: true });
+  }
+  point(i) {
+    const a = this.me, foe = MOKI[this.foe.cid], m = i < 0 ? SCUFFLE : a.moves[i], left = i < 0 ? '∞' : a.left[i], f = m.kind === 'hit' ? R.elementFactor(m.el, foe, this.st.chart) : 1; this.cursor = i;
+    arenaEl.querySelectorAll('[data-row]').forEach(r => r.classList.toggle('at', Number(r.dataset.row) === i));
+    const fact = (name, v, small = '') => `<div><dt>${name}</dt><dd class="num">${v}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+    const does = m.kind === 'hit' ? fact(t('Power'), m.power) + fact(t('Hits'), Math.round(R.hitChance(a, this.foe, m)) + '%') : m.heal ? fact(t('Heals'), m.heal + '%') : fact(t('Does'), m.effect === 'guard' ? t('Block') : m.effect === 'tiny' ? t('Shrinks') : m.effect === 'hide' ? t('Hides') : t('Power up'));
+    $('.screen', arenaEl).innerHTML = `<header><b>${t(m.name)}</b>${m.el === 'wild' ? '' : elChip(m.el)}</header><dl>${does}${fact(t('Left'), left, i < 0 ? '' : '/' + m.uses)}</dl><p>${i < 0 ? t('All moves are used up') + '. ' : ''}${t(m.text)}${f === 1 ? '' : ` <em class="${f > 1 ? 'good' : 'bad'}">${f === 0 ? t('No effect on {0}.', foe.name) : f > 1 ? t('Strong against {0}.', foe.name) : t('Weak against {0}.', foe.name)}</em>`}</p><button class="btn main use" ${this.ready && left !== 0 ? '' : 'disabled'}>${t('Attack!')}</button>`;
+    $('.use', arenaEl).onclick = () => this.pick(i);
+  }
+  /** Arrow keys walk through the list and Enter attacks, wherever the focus is. */
+  key(e) {
+    if (!this.ready || $('dialog[open]')) return; const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) { e.preventDefault(); const n = this.list.length; this.point(this.list[(this.list.indexOf(this.cursor) + step + n) % n]); $(`[data-i="${this.cursor}"]:not(:disabled)`, arenaEl)?.focus({ preventScroll: true }); sfx.tap(); }
+    else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); this.pick(this.cursor); }
   }
 
   choose() {
@@ -611,7 +634,7 @@ class Fight {
     $('#back', arenaEl).onclick = () => this.leave();
   }
   leave() { this.close(); fight = null; leaveNet(); toLobby(); }
-  close() { this.open = false; clearTimeout(this.idle); this.ro?.disconnect(); stopMusic(); wake?.release().catch(() => {}); wake = null; stage.hide(); arenaEl.innerHTML = ''; }
+  close() { this.open = false; removeEventListener('keydown', this.keys); clearTimeout(this.idle); this.ro?.disconnect(); stopMusic(); wake?.release().catch(() => {}); wake = null; stage.hide(); arenaEl.innerHTML = ''; }
 }
 
 // ---------- games for two on one device ----------

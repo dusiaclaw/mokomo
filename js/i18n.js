@@ -111,6 +111,8 @@ export const PL = {
   '{0} found all {1} answers.': '{0}: wszystkie {1} odpowiedzi znalezione.',
   'To practise:': 'Do poćwiczenia:',
   'Not a single mistake!': 'Ani jednego błędu!',
+  'Does': 'Działanie', 'Attack!': 'Atakuj!', 'More attacks': 'Więcej ataków', 'Free place: choose an attack from the list.': 'Wolne miejsce: wybierz atak z listy.',
+  'No effect on {0}.': 'Nie działa na: {0}.', 'Strong against {0}.': 'Silny przeciw: {0}.', 'Weak against {0}.': 'Słaby przeciw: {0}.',
   // Splash screen, updates and installing
   'Draw it. Train it. Battle!': 'Narysuj. Wytrenuj. Walcz!', 'Play': 'Graj', 'Looking for updates…': 'Szukam aktualizacji…',
   'You have the newest version.': 'Masz najnowszą wersję.', 'Version {0} is available.': 'Dostępna jest wersja {0}.', 'The server cannot be reached, so updates are not checked.': 'Nie ma połączenia z serwerem, więc nie sprawdzono aktualizacji.',
@@ -207,7 +209,7 @@ export const PL = {
   'This browser can’t do live connections.': 'Ta przeglądarka nie obsługuje gry online.', 'Matchmaking library missing.': 'Nie udało się wczytać modułu gry online.', 'No answer from that room. Are both phones online?': 'Pokój nie odpowiada. Czy oba telefony mają internet?',
   'The other player': 'Drugi gracz',
   // Battle
-  'Battle': 'Walka', 'Sound': 'Dźwięk', 'Leave': 'Wyjdź', 'Fight!': 'Walka!', 'All moves are used up': 'Wszystkie ataki zużyte', 'Block': 'Blok', 'Power up': 'Wzmocnienie', 'Strong': 'Skuteczny', 'Weak': 'Słaby',
+  'Battle': 'Walka', 'Sound': 'Dźwięk', 'Leave': 'Wyjdź', 'Fight!': 'Walka!', 'All moves are used up': 'Wszystkie ataki zużyte', 'Block': 'Blok', 'Power up': 'Wzmocnienie', 
   'What should {0} do?': 'Co ma zrobić {0}?', 'Waiting for {0}…': 'Czekamy na gracza {0}…', '{0} uses {1}!': '{0} używa: {1}!', 'Missed!': 'Pudło!', '{0} got out of the way!': '{0} robi unik!',
   '{0} is hurt by the fire.': '{0} cierpi od ognia.', '{0} hurt itself too.': '{0} też obrywa.', 'Critical!': 'Krytyczny!', 'Blocked': 'Zablokowany', 'Strong hit': 'Mocny cios', 'Weak hit': 'Słaby cios',
   '{0} is burning!': '{0} płonie!', '{0} is slowed down!': '{0} zwalnia!', '{0} is weakened!': '{0} słabnie!', '{0} is powered up!': '{0} nabiera mocy!', '{0} braces itself!': '{0} osłania się!', '{0} is out of the fight!': '{0} odpada z walki!',
