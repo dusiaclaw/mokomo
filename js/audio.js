@@ -119,6 +119,17 @@ function playMenu() {
   if (!ctx || !menu || song?.id === menu) return;
   startMusic(menu, performance.now() - (menuPlace[menu] || 0) * 1000, () => performance.now());
 }
+/** Plays `secs` seconds of a song once, for dancing. Returns now(): seconds since `from` was heard, negative before. Without sound a plain clock runs. */
+export async function playOnce(file, from, secs, wait = 0.4) {
+  stopMusic(); const plain = () => { const t0 = performance.now() + wait * 1000; return { now: () => (performance.now() - t0) / 1000, stop() {} }; };
+  if (!ctx) return plain();
+  const b = await fetch(new URL('../audio/' + file, import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(x => ctx.decodeAudioData(x)).catch(e => { console.warn('Song could not be loaded', file, e); return null; });
+  if (!b || ctx.state !== 'running') return plain();
+  const src = ctx.createBufferSource(), g = ctx.createGain(), at = ctx.currentTime + wait; src.buffer = b; src.connect(g); g.connect(musicBus);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.03); g.gain.setValueAtTime(1, at + secs); g.gain.linearRampToValueAtTime(0, at + secs + 2.5);
+  src.start(at, from); src.stop(at + secs + 2.6);
+  return { now: () => ctx.currentTime - at - (ctx.outputLatency || ctx.baseLatency || 0), stop() { try { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ctx.currentTime, 0.15); src.stop(ctx.currentTime + 0.8); } catch { /* already ended */ } } };
+}
 /** For tests: the place in the file being heard now, in seconds, and which song it is. */
 export function musicPlace() {
   const p = song?.parts.findLast(x => x.at <= ctx.currentTime);

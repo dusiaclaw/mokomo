@@ -12,6 +12,7 @@ import { t, setLang, getLang, LANGS } from './i18n.js';
 import { Stage } from './stage.js';
 import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, musicPlace, musicName, sfx } from './audio.js';
 import { splash, appPanel, paint, shareAddress } from './app.js';
+import { initGames, drawGames, leaveSetup, playing, theMatch, play } from './games/party.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -52,6 +53,7 @@ try {
   save.arena = knownArena(s.arena); save.chart = cleanChart(s.chart);
   if (Array.isArray(s.bench)) save.bench = [...new Set(s.bench)].filter(id => Object.hasOwn(MOKI, id));
   if (Array.isArray(s.hidden)) { const h = BOXES.filter(b => s.hidden.includes(b)); if (visible(h).length > 1) save.hidden = h; }
+  if (s.party && typeof s.party === 'object') save.party = s.party; // checked in js/games/party.js
   for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
 } catch { /* first visit or storage blocked */ }
@@ -74,9 +76,9 @@ function dialog(parent, html, wire) {
   const d = document.createElement('dialog'); d.innerHTML = `<form method="dialog">${html}</form>`; parent.append(d);
   d.onclose = () => d.remove(); wire(d); d.showModal();
 }
-function askSound(parent) {
+function askSound(parent, after) {
   dialog(parent, `<h2>${t('Sound')}</h2>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"></label>`).join('')}<button class="btn main">${t('Done')}</button>`,
-    d => d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; }));
+    d => { d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; }); if (after) d.addEventListener('close', after); });
 }
 $('#ver').textContent = VERSION;
 $('#ver').onclick = () => { sfx.tap(); dialog(document.body, `<h2>${t('What is new')}</h2>${changeList(CHANGES, getLang() === 'pl' ? 3 : 2, locale())}<button class="btn main">${t('Close')}</button>`, () => {}); };
@@ -88,16 +90,16 @@ function go(to) {
   document.querySelectorAll('nav button').forEach(b => (b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   draw(); scrollTo(0, 0); menuMusic(to === 'lobby' ? 'lobby' : 'home');
 }
-document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.go); }; });
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); go(b.dataset.go); }; });
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby'), settings: t('Settings') };
+  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby'), games: t('Games'), settings: t('Settings') };
   document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
   $('#sound').textContent = t('Sound'); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, settings: drawSettings })[screen](); }
+function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, settings: drawSettings })[screen](); }
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
@@ -407,7 +409,7 @@ function startSolo() {
 // ---------- choosing the arena ----------
 let choice = null;
 function fullScreen() { document.body.classList.add('fight'); $('#top').hidden = page.hidden = true; arenaEl.hidden = false; page.innerHTML = ''; }
-function toLobby() { closeChoice(); arenaEl.hidden = true; $('#top').hidden = page.hidden = false; document.body.classList.remove('fight'); go('lobby'); }
+function toLobby(to = 'lobby') { closeChoice(); arenaEl.hidden = true; $('#top').hidden = page.hidden = false; document.body.classList.remove('fight'); go(to); }
 function closeChoice() {
   if (!choice) return;
   clearTimeout(choice.wait); choice.ro.disconnect(); choice = null; stopMusic(); stage.hide(); stage.bottom = 0; arenaEl.innerHTML = '';
@@ -612,12 +614,15 @@ class Fight {
   close() { this.open = false; clearTimeout(this.idle); this.ro?.disconnect(); stopMusic(); wake?.release().catch(() => {}); wake = null; stage.hide(); arenaEl.innerHTML = ''; }
 }
 
+// ---------- games for two on one device ----------
+initGames({ stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games') });
+
 // ---------- start ----------
 chooseLang(save.lang);
 thumbs = stage.portraits(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
 if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('dex');
-splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
+splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !playing() && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
 
 // For the automatic tests
-window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save };
+window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save, get match() { return theMatch(); }, play };

@@ -458,6 +458,10 @@ class Rig {
       }
     }
 
+    if (this.pace) { run = Math.max(run, this.pace * 0.8); m.position.y += Math.abs(Math.sin(t * 11)) * 0.16 * this.pace; m.rotation.z += Math.sin(t * 11) * 0.07 * this.pace; } // walking in a game
+    const o = this.pose; // set by a game: dancing, spinning, flying off
+    if (o) { m.position.x += o.x; m.position.y += o.y; m.position.z += o.z; m.rotation.x += o.rx; m.rotation.y += o.ry; m.rotation.z += o.rz; m.scale.multiplyScalar(o.s); m.scale.y *= o.sy; if (o.sy !== 1) { const k = 1 / Math.sqrt(o.sy); m.scale.x *= k; m.scale.z *= k; } lift = Math.max(lift, o.lift); nod += o.nod; }
+
     const soft = dt ? 1 - Math.exp(-dt * 7) : 1;
     this.size += ((this.small ? 0.45 : 1) - this.size) * soft; m.scale.multiplyScalar(this.size);
     const seen = this.fade + ((this.unseen ? 0.07 : 1) - this.fade) * soft, clear = seen < 0.995;
@@ -470,7 +474,7 @@ class Rig {
     this.body.position.y = breath * 0.035 + (this.float ? Math.sin(k * 1.3) * 0.12 : 0);
     this.body.scale.set(1 + breath * 0.012, 1 + breath * 0.02, 1 + breath * 0.012);
     if (this.head) this.head.rotation.set(nod + Math.sin(k * 1.1) * 0.05, Math.sin(k * 0.63) * 0.16, Math.sin(k * 0.9) * 0.03);
-    this.legs.forEach((l, i) => { l.rotation.x = run * Math.sin(t * 30 + (i % 3 ? PI : 0)) * 0.8; });
+    this.legs.forEach((l, i) => { l.rotation.x = run * Math.sin(t * (this.pace ? 15 : 30) + (i % 3 ? PI : 0)) * 0.8; });
     this.arms.forEach((a, i) => {
       const side = i ? 1 : -1, b = a.userData;
       a.rotation.z = side * ((b.rest ?? 0.15) + Math.sin(k * (b.beat ?? 1.7) + i * (b.shift ?? 0.3)) * (b.swing ?? 0.06) + lift * (b.raise ?? 1.6));
@@ -504,7 +508,7 @@ class Rig {
 
   /** Eyebrows, beaks and mouths: they change now and then while waiting, and follow every action in a battle. */
   feel(k, t, dt) {
-    const a = this.act?.name, p = this.act ? this.act.t / this.act.dur : 0, f = this.face ??= { ...MOODS.smirk }, waiting = [MOODS.smirk, MOODS.calm, MOODS.happy, MOODS.grumpy, MOODS.surprised];
+    const a = this.act?.name || this.mood, p = this.act ? this.act.t / this.act.dur : 0, f = this.face ??= { ...MOODS.smirk }, waiting = [MOODS.smirk, MOODS.calm, MOODS.happy, MOODS.grumpy, MOODS.surprised];
     const to = { ...(MOODS[a] || waiting[Math.floor(k / 2.3) % waiting.length]) };
     if (a === 'cast') to.open = p > 0.38 && p < 0.95 ? 0.9 + Math.sin(t * 30) * 0.1 : 0.1;
     if (a === 'aura' || a === 'win') to.open = 0.6 + Math.sin(t * 9) * 0.35;

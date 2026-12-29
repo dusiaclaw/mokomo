@@ -9,6 +9,14 @@ export function t(text, ...fill) {
 }
 
 export const PL = {
+  // Games for two
+  'Games': 'Gry', 'Games for two': 'Gry dla dwojga', 'Two players on one keyboard or one tablet, or one player against the computer.': 'Dwoje graczy na jednej klawiaturze lub jednym tablecie albo jeden gracz przeciw komputerowi.',
+  'WASD or arrow keys': 'WASD lub strzałki', 'Arrow keys': 'Strzałki', 'Space or Enter': 'Spacja lub Enter', 'Space': 'Spacja', 'You': 'Ty', 'Player {0}': 'Gracz {0}', 'Choose a Mok': 'Wybierz Moka', 'Difficulty': 'Poziom', 'Easy': 'Łatwy', 'Hard': 'Trudny',
+  'All games': 'Wszystkie gry', 'Whoever wins {0} rounds first wins.': 'Wygrywa ten, kto pierwszy zdobędzie {0} rundy.', 'Players': 'Gracze', 'Two players': 'Dwoje graczy', 'Against the computer': 'Przeciw komputerowi', 'With the computer': 'Razem z komputerem', 'Choose a song': 'Wybierz piosenkę', 'Start': 'Start',
+  'This game could not be loaded.': 'Nie udało się wczytać tej gry.', 'Round {0}': 'Runda {0}', 'Go!': 'Start!', '{0} wins the round!': '{0} wygrywa rundę!', 'You did it together!': 'Udało się wam razem!', 'Not this time!': 'Tym razem się nie udało!',
+  'The computer wins!': 'Komputer wygrywa!', '{0} wins!': '{0} wygrywa!', 'Nobody was better today.': 'Dziś nikt nie był lepszy.', '{0} is the champion.': 'Mistrzem zostaje {0}.', 'Play again': 'Jeszcze raz', 'Change': 'Zmień', 'Stop playing?': 'Zakończyć grę?', 'Keep playing': 'Gram dalej',
+  'Moki Dance-Off': 'Taneczny Pojedynek', 'Hit the arrows on the beat while your Mok dances.': 'Trafiaj w strzałki w rytm muzyki, a twój Mok zatańczy.', 'When an arrow reaches the bottom row, press the same arrow. The better your timing, the more points you get.': 'Gdy strzałka dotrze do dolnego rzędu, naciśnij taką samą. Im lepiej trafisz w rytm, tym więcej punktów.',
+  'Get ready to dance!': 'Gotowi do tańca!', 'Perfect!': 'Idealnie!', 'Good': 'Dobrze', '{0} in a row': '{0} z rzędu', '{0} perfect, {1} good, {2} missed': 'idealnie: {0}, dobrze: {1}, pudła: {2}',
   // Splash screen, updates and installing
   'Draw it. Train it. Battle!': 'Narysuj. Wytrenuj. Walcz!', 'Play': 'Graj', 'Looking for updates…': 'Szukam aktualizacji…',
   'You have the newest version.': 'Masz najnowszą wersję.', 'Version {0} is available.': 'Dostępna jest wersja {0}.', 'The server cannot be reached, so updates are not checked.': 'Nie ma połączenia z serwerem, więc nie sprawdzono aktualizacji.',

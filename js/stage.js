@@ -11,6 +11,8 @@ import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 
 const ARENA_BUILDERS = { ...RUINS, ...STADIUMS, ...PLACES };
+/** Fills a scene with an arena; returns { update(t) }. */
+export const buildArena = (id, scene) => ARENA_BUILDERS[id](scene);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SPOT = [V(0, 0, 3.5), V(0, 0, -3.5)]; // 0 = my Mok, near the camera; 1 = the opponent
 const STATUS_COLOR = { burn: '#ff6a2b', slow: '#3aa9c9', weak: '#b48ad6', power: '#ffb545', guard: '#ffd591', tiny: '#b9e07a', hide: '#e8ecff' };
@@ -110,7 +112,10 @@ export class Stage {
     this.m.forEach((m, i) => { m.root.position.copy(SPOT[i]); m.root.rotation.y = i ? 0 : Math.PI; m.root.visible = false; s.add(m.root); });
     this.setShot('orbit', true);
   }
+  /** A game for two (js/games/world.js): it moves by itself, the stage only draws it. */
+  startGame(world) { this.endBattle(); this.model?.dispose(); this.model = null; this.mode = 'game'; this.world = world; }
   endBattle() {
+    if (this.world) { this.world.dispose(); this.world = null; }
     if (!this.scene) return;
     this.fx.clear(); this.m.forEach(m => m.dispose());
     this.scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); o.shadow?.map?.dispose(); });
@@ -239,9 +244,16 @@ export class Stage {
     this.last = now; this.t += bit * steps;
     // Slow device: draw fewer pixels
     if (raw < 0.5) this.slow = this.slow * 0.97 + raw * 0.03;
-    if (this.mode === 'battle' && this.slow > 0.034 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
+    if ((this.mode === 'battle' || this.mode === 'game') && this.slow > 0.034 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
 
     const { r, cam } = this;
+    if (this.mode === 'game' && this.world) {
+      this.world.tick(raw); if (!this.world) return;
+      r.setClearColor('#1c3046', 1); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.clear();
+      const views = this.world.views(this.w, this.h); r.setScissorTest(views.length > 1);
+      for (const v of views) { v.off ? v.cam.setViewOffset(v.w, v.h, 0, v.off * v.h, v.w, v.h) : v.cam.clearViewOffset(); v.cam.updateProjectionMatrix(); r.setViewport(v.x, v.y, v.w, v.h); r.setScissor(v.x, v.y, v.w, v.h); r.render(this.world.scene, v.cam); }
+      return;
+    }
     if (battle) {
       this.arena.update(this.t);
       for (let i = 1; i <= steps; i++) { this.m.forEach(m => m.update(from + bit * i, bit)); this.fx.update(bit); this.aim(bit); }
