@@ -401,7 +401,7 @@ export const MOKI = {
       "moves": [
         {"id":"ultraspeed","p":1,"a":0,"u":0},
         {"id":"ownssacycios","p":2,"a":0,"u":0},
-        {"id":"ownszarza","p":0,"a":0,"u":0},
+        {"id":"ownszarza","p":1,"a":0,"u":0},
         {"id":"ownunik","p":0,"a":0,"u":0}
       ]
     }
