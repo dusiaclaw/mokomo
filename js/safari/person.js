@@ -56,11 +56,12 @@ export function makePerson(look) {
   if (look.cap === 1) { put(head, once('cap', () => new THREE.SphereGeometry(0.325, 28, 12, 0, PI * 2, 0, PI / 2).scale(1, 0.92, 1)), shirt, [0, 0.085, -0.02]).rotation.x = -0.1; const brim = put(head, once('brim', () => new THREE.CylinderGeometry(0.21, 0.23, 0.025, 28, 1, false, -PI / 2, PI).scale(1, 1, 1.15)), shirt, [0, 0.125, 0.2]); brim.rotation.x = 0.2; dot(head, '#fff3d6', [0, 0.385, -0.05], [0.035, 0.025, 0.035]); }
   let pace = 0, step = 0, blink = 2, air = 0;
   return { root, head,
-    /** speed: 0 to 1; up: in the air; wave: greets with one hand. */
-    update(t, dt, { speed = 0, up = false, wave = false } = {}) {
+    /** speed: 0 to 1; up: in the air; wave: greets with one hand; point: 0 to 1, shows the way forward. */
+    update(t, dt, { speed = 0, up = false, wave = false, point = 0 } = {}) {
       pace += (speed - pace) * (1 - Math.exp(-10 * dt)); air += ((up ? 1 : 0) - air) * (1 - Math.exp(-14 * dt)); step += dt * (6 + 7 * pace) * (pace > 0.03 ? 1 : 0); const q = Math.sin(step), idle = 1 - pace;
       legs.forEach((l, i) => { l.rotation.x = (i ? q : -q) * 0.85 * pace * (1 - air) + (i ? -0.7 : 0.45) * air; }); arms.forEach((a, i) => { a.rotation.x = (i ? -q : q) * 0.8 * pace * (1 - air) + Math.sin(t * 1.7 + i) * 0.04 * idle; a.rotation.z = (i ? 1 : -1) * (0.2 + 1.5 * air + 0.05 * Math.sin(t * 2)); });
       if (wave) { arms[1].rotation.x = 0; arms[1].rotation.z = 2.45 + Math.sin(t * 9) * 0.35; }
+      if (point > 0) { arms[1].rotation.x += (-1.62 - arms[1].rotation.x) * point; arms[1].rotation.z += (0.02 - arms[1].rotation.z) * point; }
       body.position.y = Math.abs(Math.cos(step)) * 0.05 * pace + Math.sin(t * 2) * 0.004 * idle; body.rotation.x = pace * 0.1; body.rotation.z = q * 0.025 * pace; head.rotation.set(-pace * 0.07, Math.sin(t * 0.7) * 0.18 * idle, Math.sin(t * 0.9) * 0.03); pack.rotation.x = Math.cos(step * 2) * 0.05 * pace;
       if ((blink -= dt) < -0.12) blink = 1.5 + Math.random() * 3; eyes.forEach(e => { e.scale.y = blink < 0 ? 0.12 : 1; e.pupil.position.x = Math.sin(t * 0.7) * 0.01 * idle; });
     },

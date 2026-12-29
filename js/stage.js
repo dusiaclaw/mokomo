@@ -106,7 +106,7 @@ export class Stage {
     this.endBattle(); this.mode = 'battle'; this.model?.dispose(); this.model = null;
     const s = this.scene = new THREE.Scene();
     this.arena = ARENA_BUILDERS[arena](s);
-    this.fx = new FX(s); this.m = [];
+    this.fx = new FX(s); this.m = []; this.folk = [];
     return s;
   }
   /** Shows an empty arena from its best side. */
@@ -122,7 +122,7 @@ export class Stage {
   endBattle() {
     if (this.world) { this.world.dispose(); this.world = null; }
     if (!this.scene) return;
-    this.fx.clear(); this.m.forEach(m => m.dispose());
+    this.fx.clear(); this.m.forEach(m => m.dispose()); this.folk.forEach(f => f?.person.dispose()); this.folk = [];
     this.scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); o.shadow?.map?.dispose(); });
     this.scene = null; this.m = null;
   }
@@ -146,6 +146,13 @@ export class Stage {
     if (!this.scene) return; this.m[side].dispose(); const m = this.m[side] = makeMok(cid); m.root.position.copy(SPOT[side]); m.root.rotation.y = side ? 0 : Math.PI; this.scene.add(m.root); this.setShot(side ? 'foe' : 'mine', true);
     this.fx.ring(SPOT[side], ELEMENTS[MOKI[cid].el].color, { r: 2.6, life: 0.9 }); m.play('enter'); setTimeout(() => { if (this.m?.[side] === m) { sfx.thud(m.weight); sfx.cry(cid); } }, 460);
   }
+  /** Somebody (js/safari/person.js) stands behind the Mok on this side, a little to the outside, so that both can be seen. */
+  bring(side, person) {
+    if (!this.scene) return person.dispose(); const s = side ? -1 : 1; person.root.position.set(-1.9 * s, 0, 5.7 * s); person.root.rotation.y = Math.atan2(1.9 * s, -9 * s); this.scene.add(person.root); this.folk[side] = { person, y: 0, wave: this.t + 7, point: 0, glad: false };
+  }
+  /** They wave at the start, point when their Mok attacks and jump for joy when it wins. */
+  cheer(t, dt) { const near = this.w / this.h < 0.8 ? 1.3 : 1.9; for (const [i, f] of this.folk.entries()) if (f) { f.person.root.position.x = i ? near : -near; // closer on upright phones
+      const hop = f.glad ? Math.abs(Math.sin(t * 5)) * 0.32 : 0, want = t < f.until ? 1 : 0; f.point += (want - f.point) * (1 - Math.exp(-12 * dt)); f.person.root.position.y = hop; f.person.update(t, dt, { up: hop > 0.08, wave: !f.glad && t < f.wave, point: f.point }); } }
   wonder(side) { this.m?.[side].play('cast', { dur: 0.6 }); this.fx?.ring(SPOT[side], '#fff3d6', { r: 1.8, life: 0.5, y: 0.4 }); }
   /** A wild Mok turns into light and disappears. */
   async caught(side) { const m = this.m[side]; m.play('aura'); m.small = true; this.fx.aura(SPOT[side], 'heal'); await this.wait(0.7); if (!this.scene) return; m.unseen = true; this.fx.burst(V(0, 1, SPOT[side].z), 'heart', { n: 34, speed: 3 }); await this.wait(0.8); if (this.scene) m.root.visible = false; }
@@ -168,15 +175,15 @@ export class Stage {
     switch (this.shot) {
       case 'choose': { // behind my Mok, looking at the opponent, drifting gently from side to side
         const a = 0.42 + Math.sin(t * 0.32) * 0.17 * calm, d = 10.6 * back;
-        p = V(Math.sin(a) * d * 0.72, 3.5 + Math.sin(t * 0.21) * 0.25 * calm + (tall ? 1.1 : 0), Math.cos(a) * d * 0.94); l = V(tall ? -0.95 : -0.25, 1.15, -0.9); break;
+        p = V(Math.sin(a) * d * 0.72, 3.5 + Math.sin(t * 0.21) * 0.25 * calm + (tall ? 1.1 : 0), Math.cos(a) * d * 0.94); l = V(tall ? (this.folk[1] ? -0.35 : -0.95) : -0.25, 1.15, -0.9); break;
       }
       case 'orbit': { const a = this.spinBy + t * 0.24 * calm; p = V(Math.sin(a) * 11.5 * back, 4.2 + Math.sin(t * 0.2), Math.cos(a) * 11.5 * back); l = V(0, 1, 0); k = 1.8; break; }
       case 'view': { // wide enough for the part of the screen above the buttons
         const a = this.spinBy + Math.sin(t * 0.16) * 0.5 * calm; p = V(Math.sin(a) * 11, 3.4, Math.cos(a) * 11); l = V(0, 3, 0);
         f = Math.min(96, 2 * Math.atan(0.445 * this.h / Math.max(1, this.h - this.bottom)) * 180 / Math.PI); break;
       }
-      case 'mine': { const a = -0.55 + t * 0.2 * calm, z = Math.max(1, this.sizeOf(0)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, 3.5 - Math.cos(a) * d); l = V(0, 1.15 * z, 3.5); break; }
-      case 'foe':  { const a = 0.5 - t * 0.2 * calm, z = Math.max(1, this.sizeOf(1)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, -3.5 + Math.cos(a) * d); l = V(0, 1.15 * z, -3.5); break; }
+      case 'mine': { const a = -0.55 + t * 0.2 * calm, z = Math.max(1, this.sizeOf(0)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, 3.5 - Math.cos(a) * d); l = V(tall && this.folk[0] ? -0.55 : 0, 1.15 * z, 3.5); break; }
+      case 'foe':  { const a = 0.5 - t * 0.2 * calm, z = Math.max(1, this.sizeOf(1)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, -3.5 + Math.cos(a) * d); l = V(tall && this.folk[1] ? 0.55 : 0, 1.15 * z, -3.5); break; }
       case 'side': { p = V(tall ? 17 : 9.4, tall ? 3.8 : 2.6, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1, 0); k = 4; f = tall ? 70 : 46; break; }
       case 'sky':  { p = V(6.4, 1.1, 5.4); l = V(0, 3.2 - Math.min(1, t) * 1.6, this.skyZ); f = 58; k = 6; break; }
       default: return;
@@ -195,6 +202,7 @@ export class Stage {
     return 960;
   }
   async act(ev) { // a Mok uses a move; ends at the moment of impact
+    if (this.folk[ev.side]) this.folk[ev.side].until = this.t + 1.1;
     const me = ev.side, you = 1 - me, a = this.m[me], z = SPOT[you].z, big = ev.power >= 34;
     const target = V(0, 1.2 * this.sizeOf(you), z), dir = me ? 1 : -1;
     if (ev.fx === 'aura') {
@@ -260,7 +268,7 @@ export class Stage {
   /** After a turn: a Mok is small only while it is tiny, and nobody stays invisible. */
   settle(side, f) { const m = this.m?.[side]; if (m) { m.small = f.tiny > 0; m.unseen = false; } }
   faint(side) { this.setShot(side ? 'foe' : 'mine', true); sfx.cry(this.m[side].cid, 0.62); this.m[side].play('faint'); }
-  victory(side) { this.setShot(side ? 'foe' : 'mine', true); this.m[side].play('win'); sfx.cry(this.m[side].cid, 1.15); }
+  victory(side) { this.setShot(side ? 'foe' : 'mine', true); this.m[side].play('win'); sfx.cry(this.m[side].cid, 1.15); if (this.folk[side]) this.folk[side].glad = true; }
 
   /** Where to put floating numbers, in page pixels. */
   screenPoint(side) {
@@ -288,7 +296,7 @@ export class Stage {
     }
     if (battle) {
       this.arena.update(this.t);
-      for (let i = 1; i <= steps; i++) { this.m.forEach(m => m.update(from + bit * i, bit)); this.fx.update(bit); this.aim(bit); }
+      for (let i = 1; i <= steps; i++) { this.m.forEach(m => m.update(from + bit * i, bit)); this.fx.update(bit); this.aim(bit); this.cheer(from + bit * i, bit); }
       cam.fov = this.fov; cam.aspect = this.w / this.h; cam.position.copy(this.pos);
       if (this.shake > 0.002) { cam.position.add(V((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); this.shake *= Math.exp(-6 * bit * steps); }
       cam.lookAt(this.look);
