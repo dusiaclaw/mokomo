@@ -39,6 +39,11 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 ## Games for two
 The Games tab is the Moki Park: 21 games in four lands on a painted map, a surprise wheel and the Moki Cup (several games in a row). They are for one keyboard (WASD + Space, arrows + Enter; other keys can be chosen in Settings) or one tablet, also against the computer. All Moki play equally well there. `js/games/list.js` lists them, `world.js` has the parts they share, `party.js` runs the rounds, and each game is one file. A new game needs an entry in the list and in one of the `LANDS`, its file, a picture in `img/games/` and Polish texts. `tools/dance/beats.py` finds the beats of the Dance-Off songs.
 
+## Safari (js/safari/)
+An adventure for one player, opened from the Games tab. `rules.js`: regions, levels, catching, saves (no screen code). `land.js`: the island, always the same. `world.js`: walking, camera, wild Moki. `person.js`: the player character. `sketch.js`: drawing around a Mok. `safari.js`: the pages and the wild battle, which extends `Fight` in js/main.js.
+Trainers (`TRAINERS` in rules.js) love one type; their teams are put together from the Moki of that type. Levels come from experience (`xpFor`, `xpWon`): strong opponents teach much, weak ones hardly anything.
+A new Mok finds its region by its types (`REGIONS` in rules.js), so nothing has to be added by hand. Adventures are kept under `mokomo-safari-1` in the browser, apart from the normal game; everything read from there or from a file goes through `clean()`.
+
 ## Creating a new Mok
 Follow [docs/CREATING-MOKI.md](docs/CREATING-MOKI.md).
 
@@ -61,6 +66,7 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 - `node tests/texts.test.mjs`: every text has a Polish version
 - `node tests/rules.test.mjs`: rules and a balance report
 - `node tests/games.mjs [ids]`: plays the games for two to the end, computer against computer (requirements at the top of the file)
+- `node tests/safari.test.mjs`: the rules of Safari (homes of the Moki, levels, catching, saved adventures)
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
 
 ## Licences

@@ -79,15 +79,15 @@ export class Stage {
   }
   letGo() { if (this.turn) { this.turn.held = false; if (this.reduced.matches || this.t - this.turn.moved > 0.08) this.turn.speed = 0; } }
   /** Small pictures of the Moki for the bench. */
-  portraits(ids) {
-    const W = 220, H = 180, { r, cam } = this, out = {}, c = document.createElement('canvas'); c.width = W; c.height = H;
+  portraits(ids, W = 220, H = 180) {
+    const { r, cam } = this, out = {}, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); if (this.home) { this.home.dispose(); this.home = this.show.fog = null; } this.disc.visible = false; this.show.children[3].visible = false;
     cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 28; cam.position.set(2.4, 2.2, 5.6); cam.lookAt(0, 1.15, 0); cam.updateProjectionMatrix();
     for (const id of ids) {
       const m = makeMok(id); m.root.scale.setScalar(1); this.show.add(m.root); m.update(1, 0); r.setClearColor(0, 0); r.clear(); r.render(this.show, cam);
       g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, 0, W, H); out[id] = c.toDataURL('image/webp', 0.85); m.dispose();
     }
-    this.disc.visible = this.show.children[3].visible = true; this.resize();
+    cam.clearViewOffset(); this.disc.visible = this.show.children[3].visible = true; this.resize();
     return out;
   }
   poke() { if (this.mode === 'show' && !this.model.act) { this.model.play(Math.random() < 0.5 ? 'cast' : 'aura'); sfx.cry(this.model.cid); } }
@@ -139,6 +139,16 @@ export class Stage {
       sfx.cry(m.cid); m.play('aura'); await step(1150);
     }
   }
+
+  // ---------- Safari ----------
+  /** Another Mok takes the place of the one on this side. */
+  swap(side, cid) {
+    if (!this.scene) return; this.m[side].dispose(); const m = this.m[side] = makeMok(cid); m.root.position.copy(SPOT[side]); m.root.rotation.y = side ? 0 : Math.PI; this.scene.add(m.root); this.setShot(side ? 'foe' : 'mine', true);
+    this.fx.ring(SPOT[side], ELEMENTS[MOKI[cid].el].color, { r: 2.6, life: 0.9 }); m.play('enter'); setTimeout(() => { if (this.m?.[side] === m) { sfx.thud(m.weight); sfx.cry(cid); } }, 460);
+  }
+  wonder(side) { this.m?.[side].play('cast', { dur: 0.6 }); this.fx?.ring(SPOT[side], '#fff3d6', { r: 1.8, life: 0.5, y: 0.4 }); }
+  /** A wild Mok turns into light and disappears. */
+  async caught(side) { const m = this.m[side]; m.play('aura'); m.small = true; this.fx.aura(SPOT[side], 'heal'); await this.wait(0.7); if (!this.scene) return; m.unseen = true; this.fx.burst(V(0, 1, SPOT[side].z), 'heart', { n: 34, speed: 3 }); await this.wait(0.8); if (this.scene) m.root.visible = false; }
 
   wait(s) { return new Promise(r => setTimeout(r, s * 1000)); }
   kick(v) { if (!this.reduced.matches) this.shake = Math.max(this.shake, v); }

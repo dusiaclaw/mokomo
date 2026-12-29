@@ -1,12 +1,14 @@
 // Run: node tests/texts.test.mjs   Checks that every text has a Polish version with the same {0} {1} places.
 import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { PL, t, setLang } from '../js/i18n.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems, moveProblems, moveOf, formOf } from '../tools/builder/check.mjs'; import { OWN_MOVES } from '../js/ownmoves.js'; import { ANIMATIONS } from '../js/looks.js';
-const src = ['main', 'app', ...readdirSync(new URL('../js/games', import.meta.url)).map(f => 'games/' + f.slice(0, -3))].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
+import { PL, t, setLang } from '../js/i18n.js'; import { REGIONS } from '../js/safari/rules.js'; import * as D from '../js/data.js'; import { partsOf } from '../js/parts.js'; import { GAMES, LANDS } from '../js/games/list.js'; import { CHANGES } from '../js/changelog.js'; import { CHANGES as BUILDER } from '../tools/builder/changelog.js'; import { PL as BPL, say, sayLines } from '../tools/builder/polish.js'; import { problems, moveProblems, moveOf, formOf } from '../tools/builder/check.mjs'; import { OWN_MOVES } from '../js/ownmoves.js'; import { ANIMATIONS } from '../js/looks.js';
+const src = ['main', 'app', ...['games', 'safari'].flatMap(d => readdirSync(new URL(`../js/${d}`, import.meta.url)).map(f => `${d}/${f.slice(0, -3)}`))].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n'), net = readFileSync(new URL('../js/net/peer.js', import.meta.url), 'utf8');
+const HAIRS = JSON.parse(readFileSync(new URL('../js/safari/person.js', import.meta.url), 'utf8').match(/HAIRS = (\[.*?\])/)[1].replaceAll("'", '"')); // that file needs a browser
 const need = new Set();
 for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) need.add(m[1]);
 for (const m of src.matchAll(/(?:fail\(|error: |why: )'([^']+)'/g)) need.add(m[1]);
 for (const m of src.matchAll(/'(\{0\} [^']+)'/g)) need.add(m[1]);
 for (const g of GAMES) { for (const x of [g.name, g.text, g.how, g.act, ...(g.levels || []), ...(g.move || [['', 'Move']]).map(m => m[1])]) if (x) need.add(x); const cut = x => x.split(/(?<=[.!?])\s+/).length; assert.ok(cut(g.how) === cut(PL[g.how]) && cut(g.how) === g.icons.length, g.id + ': one icon for each sentence, in both languages'); assert.ok(existsSync(new URL(`../img/games/${g.id}.webp`, import.meta.url)), g.id + ' needs a cover picture'); }
+for (const x of [...HAIRS, ...Object.values(REGIONS).map(r => r.name)]) need.add(x);
 for (const l of LANDS) need.add(l.name); assert.deepEqual(LANDS.flatMap(l => l.games).sort(), GAMES.map(g => g.id).sort(), 'every game stands in one land of the park');
 need.add('Several games in a row, drawn by lot. Every game you win is a point. Whoever has the most points at the end gets the cup.');
 need.add('Where is {0}? Nobody sees it!');

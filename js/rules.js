@@ -74,7 +74,8 @@ export function newBattle(players, seed = Math.floor(Math.random() * 2 ** 31), c
 
 export const mustScuffle = f => f.left.every(n => n <= 0);
 export const legalPick = (f, i) => (i === -1 ? mustScuffle(f) : Number.isInteger(i) && i >= 0 && i < f.moves.length && f.left[i] > 0);
-const pickMove = (f, i) => (i === -1 ? { ...SCUFFLE, id: 'scuffle' } : f.moves[i]);
+/** -2: does nothing this turn. Only Safari uses it, while the player draws or changes Moki; legalPick never allows it. */
+const pickMove = (f, i) => (i === -2 ? { kind: 'none' } : i === -1 ? { ...SCUFFLE, id: 'scuffle' } : f.moves[i]);
 
 /** With two types both count: 2 and 2 give 4, 2 and half cancel out, and 0 always wins. */
 export const elementFactor = (moveEl, target, chart = CHART) => typesOf(target).reduce((f, el) => f * factorOf(moveEl, el, chart), 1);
@@ -128,7 +129,7 @@ export function resolveTurn(prev, picks) {
   const order = rank[0] > rank[1] || (rank[0] === rank[1] && tie) ? [0, 1] : [1, 0];
 
   for (const who of order) {
-    const foe = 1 - who, a = st.f[who], d = st.f[foe], m = mvs[who];
+    const foe = 1 - who, a = st.f[who], d = st.f[foe], m = mvs[who]; if (m.kind === 'none') continue;
     if (picks[who] >= 0) a.left[picks[who]]--;
     ev.push({ k: 'use', who, move: m.id, name: m.name, el: m.el, fx: m.fx, power: m.power || 0, left: [...a.left] });
     if (m.kind === 'self') {

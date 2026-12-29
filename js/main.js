@@ -15,6 +15,7 @@ import { splash, appPanel, paint, shareAddress } from './app.js';
 import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './games/keys.js';
 import { COLORS } from './games/world.js';
 import { initGames, drawGames, leaveSetup, playing, theMatch, play } from './games/party.js';
+import { initSafari, drawSafari, leaveSafari, exploring } from './safari/safari.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -93,10 +94,10 @@ $('#sound').onclick = () => { sfx.tap(); askSound(document.body); };
 // ---------- navigation ----------
 function go(to) {
   screen = to;
-  document.querySelectorAll('nav button').forEach(b => (b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.querySelectorAll('nav button').forEach(b => (b.dataset.go === (to === 'safari' ? 'games' : to) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   draw(); scrollTo(0, 0); menuMusic(to === 'lobby' ? 'lobby' : 'home');
 }
-document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); go(b.dataset.go); }; });
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); leaveSafari(); go(b.dataset.go); }; });
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
@@ -105,7 +106,7 @@ function chooseLang(l) {
   soundName(); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, settings: drawSettings })[screen](); }
+function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, safari: drawSafari, settings: drawSettings })[screen](); }
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
@@ -498,7 +499,7 @@ function openChoice(first, n, onStart) {
 
 // ---------- Battle ----------
 let wake = null;
-function beginFight(o) { closeChoice(); fight?.close(); fight = new Fight(o); fight.start(); }
+function beginFight(o) { closeChoice(); fight?.close(); fight = o instanceof Fight ? o : new Fight(o); fight.start(); }
 
 const LEAD = 350; // ms between the host working out a turn and both devices starting it: time for the message to arrive
 class Fight {
@@ -511,6 +512,7 @@ class Fight {
   async step(ms) { this.due += ms; const left = this.due - this.clock(); if (left > 0) await pause(left); }
   get me() { return this.st.f[this.side]; }
   get foe() { return this.st.f[1 - this.side]; }
+  opening() { return `${esc(this.me.name)}<br>vs<br>${esc(this.foe.name)}`; }
 
   async start() {
     fullScreen();
@@ -527,7 +529,7 @@ class Fight {
     stage.startBattle(this.me.cid, this.foe.cid, this.arena);
     menuMusic(null); startMusic(this.arena, this.at, () => this.clock());
 
-    this.banner(`${esc(this.me.name)}<br>vs<br>${esc(this.foe.name)}`); this.due = this.at - 900; await this.step(1700); if (!this.open) return;
+    this.banner(this.opening()); this.due = this.at - 900; await this.step(1700); if (!this.open) return;
     this.banner(''); await stage.intro(ms => this.step(ms)); if (!this.open) return;
     this.banner(t('Fight!')); sfx.count(true); this.choose(); await pause(800); if (this.open && this.st.winner === null) this.banner('');
   }
@@ -669,14 +671,15 @@ class Fight {
 }
 
 // ---------- games for two on one device ----------
-initGames({ stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games') });
+initGames({ stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari') });
+initSafari({ stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);
 thumbs = stage.portraits(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
 if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('dex');
-splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !playing() && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
+splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !playing() && !exploring() && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
 
 // For the automatic tests
-window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save, get match() { return theMatch(); }, play };
+window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save, get match() { return theMatch(); }, get trip() { return exploring(); }, play };

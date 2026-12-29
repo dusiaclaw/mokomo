@@ -217,4 +217,5 @@ function savanna(scene) {
   return { update: all(...herd, drift(scene, { n: 90, color: '#ffe6a8', size: 0.07, fall: 0.12, sway: 2.4 })) };
 }
 
+export { palm };
 export const PLACES = { liguria, sardinia, krakow, jaslo, alps, paris, egypt, kyoto, newyork, savanna };

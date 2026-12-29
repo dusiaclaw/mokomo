@@ -26,13 +26,14 @@ export function drawGames() {
   if (cupOpen && cup) return drawCup();
   if (game) return drawSetup();
   page.innerHTML = `<div class="libtop"><h2>${t('Moki Park')}</h2><p class="dim">${t('Two players on one keyboard or one tablet, or one player against the computer.')}</p></div>
+    <button class="tosafari" id="safari"><img src="img/safari.webp" alt="" width="1280" height="560" draggable="false"><span><small>${t('New: an adventure for one player')}</small><b>${t('Safari')}</b><i>${t('Explore an island, meet wild Moki, and catch them all with your magic sketchbook.')}</i></span></button>
     <div class="park"><img src="img/park.webp" alt="" width="1280" height="720" draggable="false">${LANDS.map(l => `<button data-land="${l.id}" aria-pressed="${land === l.id}" style="left:${l.x}%;top:${l.y}%">${t(l.name)}</button>`).join('')}</div>
     <div class="acts rides"><button class="btn main" id="surprise">${t('Surprise me')}</button><button class="btn" id="cup">${cup ? t('Go on with the cup') : t('Moki Cup')}</button>${land ? `<button class="btn" id="every">${t('Show all games')}</button>` : ''}</div>
     ${LANDS.filter(l => !land || l.id === land).map(l => `<section class="land" id="land-${l.id}"><h3>${t(l.name)}</h3><div class="games">${l.games.map(id => card(of(id))).join('')}</div></section>`).join('')}`;
   page.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); open(of(b.dataset.game)); }; });
   page.querySelectorAll('[data-land]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); land = land === b.dataset.land ? null : b.dataset.land; const y = scrollY; drawGames(); scrollTo(0, y); if (land) $('.land').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); $(`[data-land="${b.dataset.land}"]`).focus({ preventScroll: true }); }; });
   if ($('#every')) $('#every').onclick = () => { sfx.tap(); land = null; drawGames(); };
-  $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
+  $('#safari').onclick = () => { sfx.tap(); ui.safari(); }; $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function open(g) { game = g; drawSetup(); scrollTo(0, 0); }

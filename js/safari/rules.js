@@ -1,0 +1,130 @@
+// The rules of Safari: regions, levels, wild Moki, catching and the saved adventures. No screen code here, so it can be tested on its own (tests/safari.test.mjs).
+import { MOKI, MOVES, typesOf } from '../data.js';
+import { newBattle, resolveTurn, cpuPick } from '../rules.js';
+
+export const TEAM = 3, TOP = 20, UNLOCK = [1, 1, 5, 10], SLOTS = 8;
+export const STARTERS = ['mip', 'petarda', 'pucik'];
+// Every type lives somewhere, so a new Mok finds its home by itself. lv: how strong the wild Moki are; arena: where the battles are fought; song: from js/audio.js.
+export const REGIONS = {
+  meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', song: 'jaslo' },
+  beach:   { name: 'The Beach', els: ['tide', 'sky', 'psychic', 'ice', 'electric', 'poison'], lv: [3, 10], arena: 'sardinia', song: 'sardinia' },
+  volcano: { name: 'The Volcano', els: ['ember', 'rock', 'ground', 'drake', 'steel', 'ghost', 'dark'], lv: [6, 16], arena: 'volcano', song: 'volcano' },
+};
+export const regionsOf = cid => Object.keys(REGIONS).filter(r => typesOf(MOKI[cid]).some(e => REGIONS[r].els.includes(e)));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const isRare = cid => typesOf(MOKI[cid]).includes('drake');
+
+// ---------- levels ----------
+// Every level takes longer than the one before: about 2 battles against equal opponents at the start, 3 at level 5, 5 at level 10 and 8 near the top.
+const worth = lv => 10 + 5 * lv;
+export const xpFor = lv => Math.round(worth(lv) * (1.15 + 0.35 * lv)); // points from this level to the next
+/** What a Mok of level `mine` learns from an opponent: much from a stronger one, hardly anything from a weak one. */
+export const xpWon = (mine, foe) => Math.max(1, Math.round(worth(foe) * clamp(1 + (foe - mine) * 0.16, 0.15, 1.8)));
+export const AGAIN = 1; // catching a Mok that is in the book already: its friend learns this much more (1 = like another win), but gets no level for free
+/** Adds points to a Mok { lv, xp } and returns how many levels it went up. */
+export function gain(m, xp) {
+  let up = 0; m.xp += Math.round(xp);
+  while (m.lv < TOP && m.xp >= xpFor(m.lv)) { m.xp -= xpFor(m.lv); m.lv++; up++; }
+  if (m.lv >= TOP) m.xp = 0; return up;
+}
+/** The attacks of a Mok in the order it learns them: the two weakest hits first. */
+export function learning(cid) {
+  const all = MOKI[cid].build.moves, hits = all.filter(m => MOVES[m.id].kind === 'hit').sort((a, b) => MOVES[a.id].power - MOVES[b.id].power), first = hits.slice(0, 2);
+  return [...first, ...all.filter(m => !first.includes(m))];
+}
+export const known = (cid, lv) => learning(cid).filter((_, i) => i < 2 || lv >= (UNLOCK[i] ?? UNLOCK.at(-1)));
+/** The new attack that comes with a level, or null. */
+export const newAttack = (cid, lv) => { const i = UNLOCK.indexOf(lv, 2); return i > 0 ? learning(cid)[i]?.id ?? null : null; };
+
+// ---------- battles ----------
+/** One side of a battle. hp: how much health is left, 0 to 1. wild: true, or a number for how strong it is compared with yours. Wild Moki are a little weaker than yours and learn their strong attacks three levels later. */
+export function fighter({ cid, lv, hp = 1 }, name, wild = false) {
+  const f = newBattle([{ cid, name, build: { skills: MOKI[cid].build.skills, moves: known(cid, wild ? lv - 3 : lv) } }]).f[0], k = wild === true ? 0.88 : wild || 1;
+  f.max = Math.round((70 + f.s.hp * 1.4) * (1 + 0.06 * (lv - 1)) * k); f.hp = clamp(Math.round(f.max * hp), 1, f.max);
+  f.s.atk = Math.round((f.s.atk + lv * 1.6) * k); f.s.def = Math.round(f.s.def + lv * 0.9); f.lv = lv; return f;
+}
+export function wildBattle(mine, foe, names, seed, force = true) {
+  const st = newBattle([{ cid: mine.cid, build: MOKI[mine.cid].build }, { cid: foe.cid, build: MOKI[foe.cid].build }], seed);
+  st.f = [fighter(mine, names[0]), fighter(foe, names[1], force)]; return st;
+}
+/** Young wild Moki do not think much before they attack. */
+export function wildPick(st) {
+  const f = st.f[1], can = f.moves.map((_, i) => i).filter(i => f.left[i] > 0);
+  return can.length && Math.random() < 0.5 - f.lv * 0.03 ? can[Math.floor(Math.random() * can.length)] : cpuPick(st, 1);
+}
+export { resolveTurn };
+
+// ---------- trainers ----------
+// People on the island who love one type. at: where they stand; lv: the level of their Moki; force: how strong they are compared with yours, so that no type is far too hard or too easy; look: see person.js. The last one waits until all others have been beaten.
+export const TRAINERS = [
+  { el: 'plain', name: 'Bolo', at: [6, -17], lv: 3, look: { hair: 0, hairColor: 2, skin: 1, shirt: 6, legs: 0, legsColor: 2, cap: 1 } },
+  { el: 'brawl', name: 'Tygrys', at: [-23, 6], lv: 4, look: { hair: 1, hairColor: 5, skin: 2, shirt: 0, legs: 0, legsColor: 1, cap: 0 } },
+  { el: 'bloom', name: 'Listek', at: [-46, 5], lv: 5, look: { hair: 5, hairColor: 4, skin: 0, shirt: 2, legs: 1, legsColor: 3, cap: 0 } },
+  { el: 'fairy', name: 'Bajka', at: [46, 5], lv: 6, look: { hair: 3, hairColor: 6, skin: 1, shirt: 5, legs: 1, legsColor: 4, cap: 0 } },
+  { el: 'tide', name: 'Fala', at: [22, 66], lv: 8, look: { hair: 2, hairColor: 3, skin: 2, shirt: 3, legs: 1, legsColor: 0, cap: 1 } },
+  { el: 'sky', name: 'Chmurka', at: [-26, 58], lv: 9, force: 0.84, look: { hair: 4, hairColor: 3, skin: 3, shirt: 4, legs: 0, legsColor: 5, cap: 0 } },
+  { el: 'psychic', name: 'Zagadka', at: [50, 52], lv: 10, force: 0.78, look: { hair: 3, hairColor: 5, skin: 0, shirt: 4, legs: 1, legsColor: 1, cap: 0 } },
+  { el: 'ember', name: 'Iskra', at: [27, -41], lv: 12, force: 0.9, look: { hair: 1, hairColor: 4, skin: 1, shirt: 1, legs: 0, legsColor: 4, cap: 0 } },
+  { el: 'rock', name: 'Kamyk', at: [-42, -40], lv: 14, force: 1.12, look: { hair: 0, hairColor: 0, skin: 4, shirt: 1, legs: 0, legsColor: 1, cap: 1 } },
+  { el: 'drake', name: 'Smok', at: [-8, -47], lv: 17, force: 0.84, look: { hair: 1, hairColor: 6, skin: 3, shirt: 4, legs: 0, legsColor: 0, cap: 0 }, last: true },
+];
+/** The three Moki of a trainer: all of the type, the same one more than once when there are not enough. won: how often the trainer has been beaten; each time they come back stronger. */
+export function teamOf(tr, pool, won = 0) {
+  const own = pool.filter(c => typesOf(MOKI[c]).includes(tr.el)).sort((a, b) => (typesOf(MOKI[b])[0] === tr.el) - (typesOf(MOKI[a])[0] === tr.el)); if (!own.length) return [];
+  const lv = Math.min(TOP - 1, tr.lv + Math.min(6, won * 2)); return [0, 1, 2].map(i => ({ cid: own[(i + won) % own.length], lv: Math.min(TOP, lv + (i === 2 ? 1 : 0)) }));
+}
+export const forceOf = tr => tr.force ?? 0.94;
+export const trainersIn = pool => TRAINERS.filter(tr => teamOf(tr, pool).length);
+/** How many others still have to be beaten before this trainer fights. */
+export const waitsFor = (tr, badges, pool) => (tr.last ? trainersIn(pool).filter(o => !o.last && !badges[o.el]).length : 0);
+
+// ---------- catching ----------
+/** How likely it is to catch a wild Mok, 0 to 1. drawn: how good the drawing was, 0 to 1. */
+export function catchChance(f, mineLv, drawn) {
+  const weak = 1 - f.hp / f.max, ill = f.burn > 0 || f.slow > 0 || f.weak > 0 ? 0.08 : 0;
+  return clamp(0.08 + weak * 0.6 + drawn * 0.36 + ill - Math.max(0, f.lv - mineLv) * 0.025 - (isRare(f.cid) ? 0.12 : 0), 0.03, 0.97);
+}
+/** How well a drawing follows an outline. Both are lists of [x, y] between 0 and 1; near: how far off still counts as right. */
+export function likeness(line, drawn, near = 0.055) {
+  if (drawn.length < 8 || !line.length) return 0;
+  const by = (a, b) => a.filter(p => b.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < near)).length / a.length;
+  const whole = by(line, drawn), clean = by(drawn, line); return clamp(whole * (0.35 + 0.65 * clean) * 1.08, 0, 1);
+}
+
+// ---------- wild Moki ----------
+/** Which Mok turns up in a region. pool: the Moki in the game; those that are not caught yet come more often. */
+export function pickWild(region, pool, caught, not = [], rnd = Math.random) {
+  const here = pool.filter(c => regionsOf(c).includes(region)), free = here.filter(c => !not.includes(c)), list = (free.length ? free : here).map(c => [c, (isRare(c) ? 0.4 : 1) * (caught[c] ? 0.4 : 1)]);
+  let r = rnd() * list.reduce((s, x) => s + x[1], 0); for (const [c, w] of list) if ((r -= w) <= 0) return c; return list.at(-1)?.[0] ?? null;
+}
+export function wildLevel(region, best, cid, rnd = Math.random) {
+  const [lo, hi] = REGIONS[region].lv; return clamp(Math.round(best - 1.6 + rnd() * 2.6) + (isRare(cid) ? 2 : 0), lo, Math.max(hi, Math.min(TOP, best)));
+}
+
+// ---------- saved adventures ----------
+export const LOOKS = { hair: 6, hairColor: 7, skin: 5, shirt: 7, legs: 2, legsColor: 6, cap: 2 }; // how many choices there are (js/safari/person.js)
+export const today = () => new Date().toLocaleDateString('sv');
+export const newMok = (lv = 1) => ({ lv, xp: 0, hp: 1, day: today() });
+export function newAdventure(name, look, starter) {
+  return clean({ name, look, caught: { [starter]: newMok(3) }, team: [starter], starter, begun: today() });
+}
+const whole = (v, a, b, or) => (Number.isInteger(v) && v >= a && v <= b ? v : or), part = (v, or) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : or), day = v => (/^\d{4}-\d\d-\d\d$/.test(v) ? v : today());
+/** A clean copy of a saved adventure, or null when it is none. Used on everything read from storage or from a file. */
+export function clean(s) {
+  if (!s || typeof s !== 'object' || typeof s.name !== 'string' || !s.name.trim() || !s.caught || typeof s.caught !== 'object') return null;
+  const caught = {}; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); caught[id] = { lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day) }; }
+  if (!Object.keys(caught).length) caught[STARTERS[0]] = newMok(3);
+  let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c)).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).slice(0, 1);
+  return { name: s.name.trim().slice(0, 14), look: Object.fromEntries(Object.entries(LOOKS).map(([k, n]) => [k, whole(s.look?.[k], 0, n - 1, 0)])), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
+    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), told: s.told === true, done: s.done === true };
+}
+const KEY = 'mokomo-safari-1';
+export function loadAll(store = localStorage) {
+  try { const v = JSON.parse(store.getItem(KEY)); return Array.isArray(v?.slots) ? v.slots.map(s => { const c = clean(s); if (c) c.id = typeof s.id === 'string' && /^[\w-]{1,40}$/.test(s.id) ? s.id : newId(); return c; }).filter(Boolean).slice(0, SLOTS) : []; } catch { return []; }
+}
+/** Returns false when the browser does not let the game save. */
+export function storeAll(slots, store = localStorage) { try { store.setItem(KEY, JSON.stringify({ v: 1, slots })); return true; } catch { return false; } }
+export const newId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+/** An adventure as a file, and back. Reading gives null when the file is something else. */
+export const toFile = s => JSON.stringify({ mokomo: 'safari', v: 1, adventure: { ...s, id: undefined } }, null, 1);
+export function fromFile(text) { try { const v = JSON.parse(text); return v?.mokomo === 'safari' ? clean(v.adventure) : null; } catch { return null; } }
