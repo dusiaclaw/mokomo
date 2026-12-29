@@ -323,7 +323,7 @@ const MOODS = {
   smirk: { cross: 0.45, up: 0, open: 0, corner: 0.55, skew: 1, wide: 1 }, calm: { cross: -0.35, up: 0.3, open: 0, corner: 0.05, skew: 0, wide: 0.72 }, happy: { cross: -0.9, up: 0.9, open: 0.4, corner: 1.1, skew: 0, wide: 0.95 },
   grumpy: { cross: 1.4, up: 0, open: 0, corner: -0.85, skew: 0.2, wide: 0.75 }, surprised: { cross: -1.1, up: 1.3, open: 0.6, corner: 0, skew: 0, wide: 0.36 },
   cast: { cross: 1.3, up: 0, open: 0.1, corner: 0.1, skew: 0, wide: 0.8 }, lunge: { cross: 1.6, up: 0, open: 0.4, corner: -0.3, skew: 0, wide: 0.95 }, hit: { cross: -2, up: 0.9, open: 0.55, corner: -1.2, skew: 0.4, wide: 0.7 },
-  faint: { cross: -2.1, up: 0.2, open: 0.15, corner: -1.1, skew: 0, wide: 0.6 }, dodge: { cross: -1.1, up: 1.3, open: 0.6, corner: 0, skew: 0, wide: 0.4 }, toot: { cross: 1.1, up: 0.5, open: 0, corner: 0.7, skew: 0.6, wide: 0.9 }, aura: { cross: -0.7, up: 1.1, open: 0.6, corner: 1, skew: 0, wide: 1 }, win: { cross: -0.9, up: 1.2, open: 0.6, corner: 1.2, skew: 0, wide: 1.05 },
+  faint: { cross: -2.1, up: 0.2, open: 0.15, corner: -1.1, skew: 0, wide: 0.6 }, dodge: { cross: -1.1, up: 1.3, open: 0.6, corner: 0, skew: 0, wide: 0.4 }, toot: { cross: 1.1, up: 0.5, open: 0, corner: 0.7, skew: 0.6, wide: 0.9 }, crumble: { cross: -1.4, up: 1.2, open: 0.7, corner: 0, skew: 0, wide: 0.5 }, aura: { cross: -0.7, up: 1.1, open: 0.6, corner: 1, skew: 0, wide: 1 }, win: { cross: -0.9, up: 1.2, open: 0.6, corner: 1.2, skew: 0, wide: 1.05 },
 };
 
 // --- Helpers for the horses (kelan, deneliks), the brick tower (karan) and the dough Moki (komet, kotem) ---
@@ -498,6 +498,7 @@ class Rig {
     if (n === 'roll') return [[0.3, -0.5, 0.7], [-0.5, -0.3, 0.7], 16];
     if (n === 'cast') return p < 0.42 ? [[0.75, -0.35, -0.35], [-0.25, 0.5, 0.8], 14] : [[0.3, 0.12, 1], [0.08, 0.2 + w * 0.05, 1], 24]; // gathers strength, then throws it forward
     if (n === 'aura') return [[0.6, 0.35 + p, 0.2], [-0.15 + w * 0.12, 1, 0.1], 10];
+    if (n === 'crumble') return p < 0.72 ? [[1, this.loose ? 0.1 : -0.4, 0.1], [this.loose ? 1 : -0.3, 0.15, this.loose ? 0.3 : 1], 16] : [[0.6, 0.6, 0.2], [0.1, 1, 0.1], 12];
     if (n === 'hit') return p < 0.6 ? [[0.8, 0.35, 0.5], [-0.55 + w * 0.2, 0.9, 0.4], 26] : [[0.5, -0.7, 0.4], [-0.2, 0.2, 0.9], 9]; // hands to the face
     if (n === 'dodge') return [[1, 0.25 + w * 0.3, 0], [0.8, 0.7, 0], 18];
     if (n === 'faint') return [[0.8, -0.35 + p * 0.5, 0.1], [0.9, -0.5, 0], 6];
@@ -523,7 +524,7 @@ class Rig {
   /** Starts a movement. Resolves when it has finished. */
   play(name, opts = {}) {
     if (this.act?.done) this.act.done();
-    const dur = opts.dur || { enter: 0.9, lunge: 0.95, roll: 0.95, cast: 0.9, aura: 1.1, toot: 1.7, hit: 0.6, dodge: 0.65, faint: 1.5, win: 1e9 }[name];
+    const dur = opts.dur || { enter: 0.9, lunge: 0.95, roll: 0.95, cast: 0.9, aura: 1.1, toot: 1.7, crumble: 1.9, hit: 0.6, dodge: 0.65, faint: 1.5, win: 1e9 }[name];
     if (this.mixer) this.clip(name);
     if (name === 'lunge') this.fist = this.fist ? 0 : 1; // left and right take turns
     return new Promise(done => { this.act = { name, t: 0, dur, dist: opts.dist || 0, done }; });
@@ -567,6 +568,8 @@ class Rig {
         if (push) { m.position.x = Math.sin(k * 55) * 0.018 * push; nod = -push * 0.4; }
       } else if (a.name === 'aura') {
         m.position.y = arc * 0.35; m.scale.setScalar(1 + arc * 0.12); nod = -arc * 0.45; lift = arc;
+      } else if (a.name === 'crumble') { // only Moki with loose bones fall apart; all others make themselves small
+        const s = this.loose ? 0 : ease(span(p, 0.04, 0.22)) - ease(span(p, 0.72, 0.95)); m.scale.set(1 + s * 0.18, 1 - s * 0.42, 1 + s * 0.18); m.position.y = Math.sin(span(p, 0.74, 1) * PI) * 0.25; nod = s * 0.3;
       } else if (a.name === 'hit') {
         const s = (1 - p) ** 2;
         m.position.set(Math.sin(p * 34) * 0.16 * s, 0, -Math.sin(Math.min(1, p * 1.6) * PI) * 0.7 / this.weight);
@@ -664,6 +667,7 @@ class Rig {
     if (a === 'lunge' || a === 'cast' || a === 'roll') { x = y = 0; lid = 0.42; }
     else if (a === 'aura' || a === 'win') { x *= 0.5; y = 0.18; lid = 1.05; }
     else if (a === 'dodge') { x = -0.5; y = 0; lid = 1.05; }
+    else if (a === 'crumble') { x = Math.sin(t * 7) * 0.5; y = 0.2; lid = 1.05; }
     else if (a === 'hit') { x = Math.sin(t * 22) * 0.4; y = Math.cos(t * 22) * 0.35; lid = p < 0.35 ? -0.45 : 0.6; quick = 40; }
     else if (a === 'faint') { x = 0; y = 0.5; lid = 0.5 - span(p, 0.1, 0.5) * 0.95; }
     if (this.nextBlink < 0) lid = -0.45;
@@ -2063,6 +2067,89 @@ const builders = {
       beak.rotation.z = Math.sin(k * 1.9) * 0.02;
     });
     r.float = true; r.weight = 0.8; r.core = 0.95; r.mouth.set(0, 1.5, 0.6); r.rear = V(0, 0.45, -0.75);
+  },
+
+  // A skeleton cat after a family drawing and its design sheet. Every bone is a piece of its own, so everything can bend, rattle and turn.
+  moskelekot(r) {
+    const plain = [[], [], [1, 1, 1]], coat = { flatShading: false, vertexColors: true, roughness: 0.5, skin: { size: 1.1, scales: 0, relief: 0, crayon: 0.1, spots: 0 } }, put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, coat);
+    const ivory = (x, y, z, up) => up > 0 ? mix('#e4dfd0', '#fbf8ee', up * 0.8) : mix('#e4dfd0', '#a5a19b', -up * 0.85), blue = ['#1c62cf', '#3fa4f2', '#c9f2ff'];
+    const cut = (a, soft, ...holes) => { const f = (x, y, z) => { let p = a(x, y, z); for (const h of holes) { const q = -h(x, y, z), k = Math.max(soft - Math.abs(p - q), 0) / soft; p = Math.max(p, q) + k * k * soft / 4; } return p; }; f.min = a.min; f.max = a.max; return f; };
+    // One long bone from a to b with two knobs at each end
+    const bone = (a, b, t, knob = 1.45) => { const d = V(...b).sub(V(...a)).normalize(), s = V(d.y, -d.x, 0); if (s.lengthSq() < 0.01) s.set(1, 0, 0); s.normalize().multiplyScalar(t * 0.95); const e = [a, b].flatMap(p => [-1, 1].map(q => egg([p[0] + s.x * q, p[1] + s.y * q, p[2]], [t * knob, t * knob, t * knob]))); return melt(t * 0.9, stick(a, t, b, t), ...e); };
+    const b = r.joint(r.body, 0, 0, 0), HIP = 0.72; b.scale.setScalar(0.9); const pelvis = r.joint(b, 0, HIP, 0);
+    const basin = cut(melt(0.07, ...[-1, 1].flatMap(s => [egg([s * 0.135, 0.075, -0.01], [0.115, 0.105, 0.075]), stick([s * 0.15, 0, 0], 0.055, [s * 0.15, -0.055, 0], 0.052), stick([s * 0.13, -0.065, 0.02], 0.036, [0, -0.085, 0.045], 0.036)]), egg([0, 0.05, -0.05], [0.09, 0.12, 0.06])), 0.03, ...[-1, 1].map(s => egg([s * 0.115, 0.03, 0.02], [0.046, 0.032, 0.3])));
+    put(pelvis, once('moskelekot-pelvis', () => sculpt(basin, 0.024, ivory)));
+
+    // The spine: three free vertebrae, the chest, the neck. Each carries the next one, so that he can bend.
+    const ring = once('moskelekot-vertebra', () => sculpt(melt(0.02, egg([0, 0, 0], [0.062, 0.03, 0.055]), stick([0, 0, -0.04], 0.02, [0, -0.012, -0.09], 0.012), stick([-0.05, 0, -0.02], 0.016, [-0.085, 0.004, -0.03], 0.01), stick([0.05, 0, -0.02], 0.016, [0.085, 0.004, -0.03], 0.01)), 0.018, ivory));
+    const chain = (from, n, step, z = 0) => { const list = []; let j = from; for (let i = 0; i < n; i++) { j = r.joint(j, 0, i ? step : 0, i ? z : 0); put(j, ring); list.push(j); } return list; };
+    const start = r.joint(pelvis, 0, 0.165, -0.05), low = chain(start, 3, 0.062), chest = r.joint(low[2], 0, 0.055, 0), back = (y) => -0.028 - 0.05 * Math.sin(span(y, 0, 0.44) * PI);
+    for (let i = 0; i < 7; i++) { const y = 0.012 + i * 0.064; put(chest, ring, [0, y, back(y)]); }
+    // Six pairs of ribs; the lowest two pairs do not reach the breastbone
+    const cage = r.joint(chest, 0, 0, 0), RIBS = [[0.41, 0.15, 0.13], [0.35, 0.205, 0.175], [0.285, 0.24, 0.2], [0.22, 0.255, 0.205], [0.155, 0.245, 0.185], [0.095, 0.21, 0.15]];
+    put(cage, once('moskelekot-ribs', () => mergeGeometries(RIBS.flatMap(([y, w, d], i) => [-1, 1].map(s => {
+      const far = i > 3 ? 0.76 - (i - 4) * 0.12 : 1, pts = Array.from({ length: 10 }, (_, q) => { const u = q / 9 * far, a = u * PI * 0.93, x = Math.sin(a) ** 0.85 * w + 0.02; return [s * x, y + 0.035 * Math.sin(u * PI * 0.5) - 0.075 * u * u, 0.055 - Math.cos(a) * d * (u < 0.5 ? 0.72 : 1) + (u < 0.5 ? 0 : 0)]; });
+      return tint(tube(pts, u => 0.0245 * (1 - 0.12 * Math.abs(u - 0.5)) * (i > 3 ? blunt(u, 0.88) : 1), 22, 8), ivory);
+    })))));
+    put(cage, once('moskelekot-sternum', () => sculpt(melt(0.04, egg([0, 0.385, 0.185], [0.062, 0.042, 0.028]), stick([0, 0.36, 0.195], 0.034, [0, 0.2, 0.25], 0.03), stick([0, 0.2, 0.25], 0.03, [0, 0.125, 0.245], 0.016)), 0.018, ivory)));
+    const SH = [0.225, 0.41, 0.0]; put(cage, once('moskelekot-collar', () => mergeGeometries([-1, 1].map(s => sculpt(melt(0.02, stick([s * 0.03, 0.41, 0.17], 0.022, [s * 0.13, 0.445, 0.12], 0.02), stick([s * 0.13, 0.445, 0.12], 0.02, [s * SH[0], SH[1] + 0.01, SH[2]], 0.032), egg([s * 0.15, 0.32, -0.12], [0.072, 0.1, 0.022]), stick([s * 0.17, 0.38, -0.11], 0.026, [s * SH[0], SH[1], SH[2]], 0.03)), 0.02, ivory))))); // collar bones and shoulder blades
+    const neck = chain(r.joint(chest, 0, 0.475, -0.03), 2, 0.06, 0.005);
+
+    // Skull: a cat's ears, deep sockets with a blue light in each, and a jaw that opens
+    const head = r.head = r.joint(neck[1], 0, 0.03, 0.01), hold = r.joint(head, 0, 0, 0);
+    const socket = s => egg([s * 0.128, 0.285, 0.24], [0.098, 0.092, 0.13]), hole = melt(0.012, stick([0, 0.205, 0.32], 0.012, [-0.026, 0.165, 0.32], 0.017), stick([0, 0.205, 0.32], 0.012, [0.026, 0.165, 0.32], 0.017));
+    const solid = melt(0.07, egg([0, 0.33, -0.01], [0.305, 0.235, 0.27]), egg([0, 0.175, 0.13], [0.185, 0.085, 0.135]), ...[-1, 1].map(s => egg([s * 0.2, 0.2, 0.1], [0.085, 0.06, 0.12]))), flat = [-1, 1].map(s => melt(0.035, stick([s * 0.12, 0.49, -0.01], 0.05, [s * 0.265, 0.715, -0.01], 0.014), stick([s * 0.265, 0.42, -0.01], 0.05, [s * 0.265, 0.715, -0.01], 0.014), stick([s * 0.19, 0.46, -0.015], 0.055, [s * 0.262, 0.7, -0.015], 0.016)));
+    const sockets = [-1, 1].map(socket), skull = cut(melt(0.035, solid, ...flat), 0.05, ...sockets, (() => { const f = (x, y, z) => Math.max(hole(x, y, 0.32), Math.abs(z - 0.27) - 0.075); return f; })());
+    put(hold, once('moskelekot-skull', () => sculpt(skull, 0.025, (x, y, z, up) => { const deep = Math.min(sockets[0](x, y, z), sockets[1](x, y, z)), nose = Math.abs(x) < 0.07 && z > 0.17 ? hole(x, y, 0.32) : 1; return mix(mix(ivory(x, y, z, up), '#0d2450', span(-0.002 - deep, 0, 0.03)), '#2b2d38', span(0.014 - nose, 0, 0.016)); })));
+    for (const s of [-1, 1]) {
+      const at = r.joint(hold, s * 0.128, 0.283, 0.165); at.rotation.y = s * 0.22; r.livelyEye(at, 0, 0, 0, 0.074, [], '#0d2450', 0, -s * 0.2, '#2b86f0', 0.42, { pupil: blue[2] });
+    }
+    // Teeth stand on a bow; the two fangs are the biggest
+    const enamel = { flatShading: false, roughness: 0.28 }, fang = (x, y, h, w, down, bow) => { const a = Math.asin(Math.max(-1, Math.min(1, x / bow))), g = new THREE.ConeGeometry(w, h, 10).translate(0, h / 2 - 0.006, 0); if (down) g.rotateX(PI); return g.scale(1, 1, 0.75).rotateY(a).translate(x, y, 0.105 + Math.cos(a) * bow * 0.85); };
+    r.add(hold, once('moskelekot-teeth-up', () => mergeGeometries([[-0.142, 0.045], [-0.045, 0.045], [-0.015, 0.04], [0.015, 0.04], [0.045, 0.045], [0.142, 0.045]].map(([x, h]) => fang(x, 0.118, h, 0.019, true, 0.17)).concat([-1, 1].map(s => fang(s * 0.092, 0.122, 0.115, 0.03, true, 0.17))))), '#fffdf4', ...plain, 0, enamel);
+    const jaw = r.joint(hold, 0, 0.165, 0.0, r.jaws); jaw.userData.open = 0.6;
+    put(jaw, once('moskelekot-jaw', () => sculpt(melt(0.03, rope([[-0.215, 0.02, 0.0], [-0.2, -0.09, 0.03], [-0.13, -0.155, 0.16], [0, -0.17, 0.235], [0.13, -0.155, 0.16], [0.2, -0.09, 0.03], [0.215, 0.02, 0.0]], u => 0.036 + 0.014 * Math.sin(u * PI), 18), egg([0, -0.165, 0.215], [0.085, 0.045, 0.045])), 0.021, ivory)));
+    r.add(jaw, once('moskelekot-teeth-down', () => mergeGeometries([-0.11, -0.066, -0.022, 0.022, 0.066, 0.11].map((x, i) => fang(x, -0.135, i === 0 || i === 5 ? 0.062 : 0.044, 0.019, false, 0.16)))), '#fffdf4', ...plain, 0, enamel);
+    r.add(hold, new THREE.SphereGeometry(1, 20, 14), '#23242e', [0, 0.1, 0.035], [], [0.14, 0.06, 0.1], 0, { flatShading: false, roughness: 0.9 });
+
+    // Arms, raised as in the drawing. The hands have three fingers and a thumb.
+    const EL = [0.2, 0.165, 0.02], HA = [0.295, 0.42, 0.05], fore = HA.map((v, i) => v - EL[i]);
+    const hand = once('moskelekot-hand', () => sculpt(melt(0.014, egg([0, 0.035, 0], [0.058, 0.045, 0.03]), ...[[-0.04, -0.075], [0, 0.0], [0.04, 0.075]].flatMap(([x, w]) => [stick([x, 0.06, 0], 0.016, [(x + w) / 2 * 1.05, 0.105, 0], 0.014), egg([w * 0.86, 0.125, 0.0], [0.022, 0.03, 0.021]), egg([w * 1.08, 0.175 - Math.abs(w) * 0.12, 0.006], [0.02, 0.027, 0.019])]), stick([-0.045, 0.02, 0], 0.016, [-0.09, 0.05, 0.012], 0.014), egg([-0.112, 0.075, 0.016], [0.021, 0.027, 0.02])), 0.0135, ivory));
+    const hands = [-1, 1].map(s => {
+      const a = r.joint(cage, s * SH[0], SH[1], SH[2], r.arms), m = r.joint(a, 0, 0, 0); m.scale.x = s; const up = r.joint(m, 0, 0, 0), e = r.joint(up, ...EL); put(up, once('moskelekot-upper-arm', () => sculpt(bone([0.01, 0.005, 0], EL.map(v => v * 0.93), 0.03), 0.018, ivory)));
+      put(e, once('moskelekot-forearm', () => sculpt(bone(fore.map(v => v * 0.07), fore.map(v => v * 0.93), 0.027), 0.018, ivory))); const h = r.joint(e, ...fore); h.rotation.z = -0.12; const wave = r.joint(h, 0, 0, 0, r.hands); put(wave, hand); r.limber(a, EL, HA, { root: up, elbowJoint: e, idle: ['drawn', 'drawn', 'wave', 'drawn', 'open', 'drawn', 'wave'] }); return wave;
+    });
+
+    // Legs with real knees and ankles
+    const T = 0.3, S = 0.265, thigh = once('moskelekot-thigh', () => sculpt(bone([0, -0.012, 0], [0, -T + 0.03, 0], 0.036), 0.021, ivory)), shin = once('moskelekot-shin', () => sculpt(melt(0.02, bone([0, -0.028, 0], [0, -S + 0.025, 0], 0.031), egg([0, 0.004, 0.026], [0.037, 0.037, 0.028])), 0.02, ivory));
+    const foot = once('moskelekot-foot', () => sculpt(melt(0.018, egg([0, -0.028, -0.02], [0.05, 0.036, 0.055]), ...[-0.058, 0, 0.058].flatMap(x => [stick([x * 0.4, -0.03, 0.01], 0.024, [x * 0.9, -0.036, 0.075], 0.022), egg([x * 1.12, -0.038, 0.115 - Math.abs(x) * 0.25], [0.033, 0.03, 0.046])])), 0.018, ivory));
+    const legs = [-1, 1].map(s => { const h = r.joint(pelvis, s * 0.152, -0.065, 0), k = r.joint(h, 0, -T, 0), f = r.joint(k, 0, -S, 0); put(h, thigh); put(k, shin); put(f, foot, [], [0, s * 0.22, 0]); return { h, k, f, s }; });
+
+    // The tail: ten vertebrae and a blue flame that never goes out
+    const root = r.joint(pelvis, 0.035, 0.05, -0.1); root.rotation.set(-1.85, -1.1, 0, 'YXZ'); const link = once('moskelekot-link', () => sculpt(melt(0.016, egg([0, 0.028, 0], [0.04, 0.033, 0.04]), egg([0, 0.028, 0], [0.047, 0.014, 0.047])), 0.0155, ivory)), links = []; for (let i = 0, j = root; i < 10; i++) { j = r.joint(j, 0, i ? 0.057 * (1 - (i - 1) * 0.02) : 0, 0); const q = 1.12 - i * 0.03; put(j, link, [], [], [q, 1, q]); links.push(j); }
+    const fire = r.joint(links[9], 0, 0.05, 0), tongues = [[1, 0], [0.7, 1], [0.42, 2]].map(([k, i]) => { const j = r.joint(fire, 0, 0, 0); r.add(j, once('moskelekot-flame' + i, () => sculpt(melt(0.05, egg([0, 0.1, 0], [0.092, 0.1, 0.092]), stick([0, 0.12, 0], 0.07, [0.012, 0.33, 0], 0.007), ...[0, 1, 2, 3, 4].map(n => { const a = n * 1.257 + 0.4, c = Math.cos(a), d = Math.sin(a), h = 0.21 + (n * 0.37 % 1) * 0.07; return stick([c * 0.05, 0.1, d * 0.05], 0.042, [c * 0.1, h, d * 0.1], 0.006); })), 0.022, () => '#ffffff').scale(k, k * (1 - i * 0.04), k)), blue[i], ...plain, 0.85, { flatShading: false, roughness: 0.6, transparent: true, opacity: [0.5, 0.72, 1][i], depthWrite: i === 2 }).renderOrder = 3 + i; return j; });
+
+    const glide = (now, want, k) => now + (want - now) * k; let last = null, go = 0, step = 0, turn = 0, rattle = 0, down = 0;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.1, k - last)), soft = q => first ? 1 : 1 - Math.exp(-dt * q); last = k;
+      const kart = r.steer !== undefined, free = !r.act && !r.pace && !kart, c = ((k % 17) + 17) % 17; go = glide(go, kart ? 0 : a === 'lunge' && p < 0.5 ? 1.3 : r.pace ? 0.5 + r.pace * 0.6 : 0, soft(10)); step += dt * (a === 'lunge' ? 20 : 11.5);
+      rattle = glide(rattle, a === 'hit' ? 1 : a === 'aura' ? 0.7 : a === 'win' ? 0.25 : free && c > 12 && c < 12.7 ? 0.6 : 0, soft(14)); const shake = n => Math.sin(k * (47 + n * 5) + n * 2.1) * rattle;
+      // Waiting he sways and bends his knees; walking he swings his legs
+      const dance = free ? 1 : 0, dip = (0.5 + 0.5 * Math.sin(k * 3.2)) * 0.16 * dance + (a === 'cast' ? Math.sin(p * PI) * 0.35 : a === 'lunge' ? Math.sin(span(p, 0, 0.28) * PI) * 0.7 : a === 'hit' ? Math.sin(p * PI) * 0.45 : 0) + lift * 0.12, sway = Math.sin(k * 1.6) * 0.045 * dance;
+      down = glide(down, a === 'crumble' && p > 0.06 && p < 0.72 ? 1 : 0, soft(a === 'crumble' && p < 0.5 ? 17 : 10)); const heap = 1 - down; // falling apart into a pile of bones
+      const pose = legs.map(({ s }) => { const q = step + (s > 0 ? PI : 0), swing = Math.sin(q) * 0.62 * go, bend = dip + Math.max(0, Math.cos(q)) * 0.95 * go + 0.05, h = kart ? -1.35 : -swing - bend * 0.5, n = kart ? 1.3 : bend; return { h, n, low: T * Math.cos(h) + S * Math.cos(h + n) }; }), tall = Math.max(...pose.map(q => q.low));
+      pelvis.position.set(sway * heap, (tall + 0.133 + (kart ? 0.35 : 0)) * heap + 0.15 * down, 0); pelvis.rotation.set(0, Math.sin(step) * 0.14 * go, sway * 0.8 + Math.sin(step) * 0.05 * go);
+      legs.forEach(({ h, k: n, f, s }, i) => { const q = pose[i]; h.rotation.set(q.h * heap - 1.5 * down, 0, (s * 0.03 - pelvis.rotation.z - sway * 1.6) * heap + s * (s > 0 ? 0.75 : 0.35) * down); n.rotation.set(q.n * heap, 0, -s * (s > 0 ? 1.5 : 0.3) * down); f.rotation.set(-q.h - q.n + Math.max(0, Math.sin(step + (s > 0 ? PI : 0) + 0.8)) * 0.35 * go, 0, 0); });
+      const bow = a === 'lunge' ? Math.sin(span(p, 0.2, 0.62) * PI) * 0.16 : a === 'cast' ? (Math.sin(span(p, 0.4, 1) * PI) - Math.sin(span(p, 0, 0.42) * PI)) * 0.09 : 0;
+      low.forEach((j, i) => { j.rotation.set(bow + 0.02 + Math.sin(k * 1.3 + i) * 0.012 + down * 0.46, -Math.sin(step) * 0.06 * go + Math.sin(k * 0.8) * 0.025 * dance, -sway * 0.7 + shake(i) * 0.04); j.position.x = shake(i + 3) * 0.008; if (i) j.position.y = 0.062 - down * 0.03; });
+      const air = 1 + Math.sin(k * 2.1) * 0.018; cage.scale.set(air, 1, air); cage.rotation.z = shake(5) * 0.035; neck.forEach((j, i) => { j.rotation.set(-bow * 0.8, 0, Math.sin(k * 1.6 + 1) * 0.04 + shake(i) * 0.06); });
+      // His head sits loosely: it jumps up when he is hit, and now and then it turns all the way round
+      const round = free && c > 9 && c < 10.8 ? ease(span(c, 9, 10.6)) * PI * 2 : 0; turn = round; hold.rotation.set(0, turn + (a === 'win' ? r.act.t * 5 : 0), shake(2) * 0.05); hold.position.y = Math.max(0, a === 'hit' ? Math.sin(Math.min(1, p * 1.5) * PI) * 0.17 : 0) + (a === 'win' ? 0.1 + Math.abs(Math.sin(r.act.t * 4.6 - 0.5)) * 0.13 : 0) + Math.sin(round / 2) * 0.05; if (down > 0.001) { hold.rotation.x = -1.45 * down; hold.rotation.z += 0.3 * down; hold.position.y -= 0.02 * down; hold.position.z = 0.2 * down; } else hold.position.z = 0; // the head lies in front of the pile and looks surprised
+      hands.forEach((h, i) => { h.rotation.x = Math.sin(k * 2.3 + i) * 0.12; });
+      root.rotation.set(-1.85 + Math.sin(k * 1.2) * 0.08 + lift * 0.25, -1.1 + Math.sin(k * 0.9) * 0.25, 0); links.forEach((j, i) => { j.rotation.set(i ? 0.2 + Math.sin(k * 1.9 - i * 0.55) * 0.045 : 0, 0, Math.sin(k * 1.5 - i * 0.6) * 0.06 + Math.sin(k * 13 - i * 0.7) * 0.09 * lift); });
+      tongues.forEach((j, i) => { const q = k * (7.5 + i * 2.1) + i * 1.9, big = 1 + lift * 0.35 + (a === 'cast' ? 0.3 * Math.sin(p * PI) : 0); j.scale.set(big * (1 + Math.sin(q * 1.2) * 0.07), big * (1 + Math.sin(q) * 0.13), big * (1 + Math.cos(q * 1.1) * 0.07)); j.rotation.set(Math.sin(q * 0.5) * 0.09, q * 0.12, Math.cos(q * 0.6) * 0.09); });
+    });
+    r.weight = 0.85; r.core = 0.95; r.loose = true; r.mouth.set(0, 1.62, 0.4); r.rear = V(0, 0.68, -0.3);
   },
 };
 

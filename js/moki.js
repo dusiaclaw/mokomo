@@ -696,5 +696,30 @@ export const MOKI = {
         {"id":"ownobrona","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "moskelekot": {
+    "name": "Moskelekot",
+    "by": ["c1"],
+    "el": "ghost",
+    "title": "The Cat Without a Coat",
+    "height": "1.2 m",
+    "weight": "6 kg",
+    "look": "A cat made only of bones, with six pairs of ribs, two big fangs and a long bony tail. A blue flame burns at its tip, as blue as his eyes.",
+    "text": "He rattles through the house at night and waves at everybody. He only wants to play, but nobody ever stays long enough to find out.",
+    "fact": "Milk runs straight through him. He orders it anyway, because it is good for the bones.",
+    "drawn": "2026-12-29",
+    "drawing": "img/drawings/moskelekot.webp",
+    "gift": {"spd":8},
+    "extra": "lightsout",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":26,"def":14,"spd":26,"luk":14},
+      "moves": [
+        {"id":"boneboomerang","p":0,"a":0,"u":0},
+        {"id":"ghostclaws","p":0,"a":0,"u":0},
+        {"id":"blueflame","p":0,"a":0,"u":0},
+        {"id":"pileofbones","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

@@ -155,6 +155,12 @@ export const MOVES = {
   fart: { name: 'Fart', el: 'bug', kind: 'hit', cost: 26, power: 26, acc: 90, uses: 5, fx: 'spray', look: 'stink', effect: 'slow', text: 'Turns around and... prrrt! In the green cloud the target moves at half speed for 3 turns.' },
   pounce: { name: 'Pounce', el: 'bug', kind: 'hit', cost: 30, power: 36, acc: 82, uses: 5, fx: 'melee', look: 'charge', text: 'Nobody expects a cocoon to jump.' },
   megafart: { name: 'Mega Fart', el: 'sky', kind: 'hit', cost: 36, power: 46, acc: 74, uses: 3, fx: 'spray', look: 'megastink', text: 'The most powerful wind of all. Even the clouds move away.' },
+  // The skeleton cat
+  boneboomerang: { name: 'Bone Boomerang', el: 'ghost', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'bolt', look: 'bone', text: 'Throws one of his own bones. Luckily it always comes back.' },
+  ghostclaws: { name: 'Ghost Claws', el: 'ghost', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'ghostclaws', text: 'You cannot see them coming. You only feel the scratches.' },
+  blueflame: { name: 'Blue Flame', el: 'ghost', kind: 'hit', cost: 23, power: 16, acc: 93, uses: 6, fx: 'spray', look: 'blueflame', effect: 'burn', text: 'Cold to look at, hot to touch. Sets the target burning for 3 turns.' },
+  pileofbones: { name: 'Pile of Bones', el: 'ghost', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'pile', effect: 'guard', first: true, text: 'Goes first and falls apart. Whoever hits a pile of bones does 65% less damage this turn.' },
+  ninelives: { name: 'Nine Lives', el: 'ghost', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', look: 'lives', text: 'A cat has nine of them. Restores a good quarter of its health.' },
   sting: { name: 'Sting', el: 'bug', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'melee', look: 'sting', effect: 'weak', text: 'One quick stab with the stinger. The target hits 25% softer for 3 turns.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },

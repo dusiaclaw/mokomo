@@ -12,7 +12,7 @@ import { ANIMATIONS } from './looks.js';
 import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 
-const RUSHES = ['charge', 'tornado', 'punches', 'claws', 'zapclaws', 'flop', 'teeth', 'sting'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
+const RUSHES = ['charge', 'tornado', 'punches', 'claws', 'zapclaws', 'ghostclaws', 'flop', 'teeth', 'sting'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
 
 const ARENA_BUILDERS = { ...RUINS, ...STADIUMS, ...PLACES };
 /** Fills a scene with an arena; returns { update(t) }. */
@@ -209,7 +209,7 @@ export class Stage {
     const target = V(0, 1.2 * this.sizeOf(you), z), dir = me ? 1 : -1;
     if (ev.fx === 'aura') {
       this.setShot(me ? 'foe' : 'mine', true);
-      sfx.aura(ev.el); this.fx.aura(SPOT[me], ev.el); a.play('aura');
+      sfx.aura(ev.el); this.fx.aura(SPOT[me], ev.el); a.play(ev.el === 'pile' ? 'crumble' : 'aura');
       if (ev.el in ANIMATIONS.aura) this.fx.around(SPOT[me], ev.el, Math.max(1, this.sizeOf(me)));
       return this.wait(0.7);
     }
@@ -235,7 +235,7 @@ export class Stage {
     const from = toot ? a.rearWorld() : a.mouthWorld(); from.z += dir * 0.2;
     this.setShot('side'); sfx.shoot(ev.el);
     if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); if (ev.el === 'megastink') this.kick(0.4); if (ev.el === 'mud') setTimeout(() => { if (this.scene) this.fx.puddle(SPOT[you]); }, 330); return this.wait(0.5); }
-    if (['glove', 'plunger', 'boomerang', 'rainbow', 'unseen', 'hairball'].includes(ev.el)) return this.fx.fly(from, target, ev.el);
+    if (['glove', 'plunger', 'boomerang', 'rainbow', 'unseen', 'hairball', 'bone'].includes(ev.el)) return this.fx.fly(from, target, ev.el);
     if (ev.el === 'petard') { const flown = this.fx.petard(from, target); flown.then(() => { if (this.scene) sfx.thud(0.8); }); return flown; }
     return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
   }
