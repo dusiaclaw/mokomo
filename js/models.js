@@ -1298,6 +1298,7 @@ export async function useGLB(rig, url) {
 export function makeMok(cid) {
   const r = new Rig(cid);
   builders[cid](r);
+  r.root.scale.setScalar(MOKI[cid].size || 1);
   if (MOKI[cid].paint) repaint(r, MOKI[cid].paint);
   if (MOKI[cid].glb) useGLB(r, MOKI[cid].glb).catch(e => console.warn('Could not load 3D model for', cid, e));
   return r;

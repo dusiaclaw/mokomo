@@ -25,7 +25,7 @@ export class Stage {
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
     this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0;
-    this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0;
+    this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0; this.room = 1;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.buildShowcase();
     this.resize(); addEventListener('resize', () => this.resize());
@@ -65,6 +65,8 @@ export class Stage {
     this.disc.material.color.set(ELEMENTS[MOKI[cid].el].color);
     this.model.play('enter', { dur: 0.7 });
   }
+  /** Another size for the shown Mok, 1 = as it was built (Moki-Builder). */
+  sizeUp(v) { if (this.mode === 'show') this.model.root.scale.setScalar(v); }
   /** Turning the shown Mok by hand: yaw all the way round, tilt from a little below to well above. It rolls on for a moment after letting go. */
   turnBy(yaw, tilt, dt = 0) {
     if (this.mode !== 'show') return;
@@ -79,7 +81,7 @@ export class Stage {
     const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); this.disc.visible = false; this.show.children[3].visible = false;
     cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 28; cam.position.set(2.4, 2.2, 5.6); cam.lookAt(0, 1.15, 0); cam.updateProjectionMatrix();
     for (const id of ids) {
-      const m = makeMok(id); this.show.add(m.root); m.update(1, 0); r.setClearColor(0, 0); r.clear(); r.render(this.show, cam);
+      const m = makeMok(id); m.root.scale.setScalar(1); this.show.add(m.root); m.update(1, 0); r.setClearColor(0, 0); r.clear(); r.render(this.show, cam);
       g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, 0, W, H); out[id] = c.toDataURL('image/webp', 0.85); m.dispose();
     }
     this.disc.visible = this.show.children[3].visible = true; this.resize();
@@ -143,6 +145,8 @@ export class Stage {
     this.shot = name; this.shotT = 0; this.cut = cut;
     if (name === 'orbit') this.spinBy = cut ? Math.random() * 6 : Math.atan2(this.pos.x, this.pos.z); // carry on from where the camera is
   }
+  /** How big the Mok on one side is (field size in js/moki.js). */
+  sizeOf(side) { return this.m?.[side]?.root.scale.x ?? 1; }
   aim(dt) {
     this.shotT += dt;
     const t = this.shotT, tall = this.w / this.h < 0.8, calm = this.reduced.matches ? 0 : 1;
@@ -158,8 +162,8 @@ export class Stage {
         const a = this.spinBy + Math.sin(t * 0.16) * 0.5 * calm; p = V(Math.sin(a) * 11, 3.4, Math.cos(a) * 11); l = V(0, 3, 0);
         f = Math.min(96, 2 * Math.atan(0.445 * this.h / Math.max(1, this.h - this.bottom)) * 180 / Math.PI); break;
       }
-      case 'mine': { const a = -0.55 + t * 0.2 * calm; p = V(Math.sin(a) * 5.2 * back, 1.7, 3.5 - Math.cos(a) * 5.2 * back); l = V(0, 1.15, 3.5); break; }
-      case 'foe':  { const a = 0.5 - t * 0.2 * calm; p = V(Math.sin(a) * 5.2 * back, 1.7, -3.5 + Math.cos(a) * 5.2 * back); l = V(0, 1.15, -3.5); break; }
+      case 'mine': { const a = -0.55 + t * 0.2 * calm, z = Math.max(1, this.sizeOf(0)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, 3.5 - Math.cos(a) * d); l = V(0, 1.15 * z, 3.5); break; }
+      case 'foe':  { const a = 0.5 - t * 0.2 * calm, z = Math.max(1, this.sizeOf(1)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, -3.5 + Math.cos(a) * d); l = V(0, 1.15 * z, -3.5); break; }
       case 'side': { p = V(tall ? 17 : 9.4, tall ? 3.8 : 2.6, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1, 0); k = 4; f = tall ? 70 : 46; break; }
       case 'sky':  { p = V(6.4, 1.1, 5.4); l = V(0, 3.2 - Math.min(1, t) * 1.6, this.skyZ); f = 58; k = 6; break; }
       default: return;
@@ -179,7 +183,7 @@ export class Stage {
   }
   async act(ev) { // a Mok uses a move; ends at the moment of impact
     const me = ev.side, you = 1 - me, a = this.m[me], z = SPOT[you].z, big = ev.power >= 34;
-    const target = V(0, 1.2, z), dir = me ? 1 : -1;
+    const target = V(0, 1.2 * this.sizeOf(you), z), dir = me ? 1 : -1;
     if (ev.fx === 'aura') {
       this.setShot(me ? 'foe' : 'mine', true);
       sfx.aura(ev.el); this.fx.aura(SPOT[me], ev.el); a.play('aura');
@@ -189,7 +193,7 @@ export class Stage {
       this.setShot('side', true);
       if (ev.el !== 'wild' || big) { sfx.charge(ev.el); await this.fx.burst(V(0, 1, SPOT[me].z), ev.el, { n: 22, speed: 1.6, life: 0.4, grav: 1 }); }
       if (!this.scene) return;
-      a.play('lunge', { dist: 5.2 }); sfx.whoosh();
+      a.play('lunge', { dist: 5.2 / this.sizeOf(me) }); sfx.whoosh();
       return this.wait(0.44);
     }
     if (ev.fx === 'sky') {
@@ -208,7 +212,7 @@ export class Stage {
   }
 
   hit(ev) {
-    const m = this.m[ev.side], at = V(0, 1.2, SPOT[ev.side].z);
+    const m = this.m[ev.side], at = V(0, 1.2 * this.sizeOf(ev.side), SPOT[ev.side].z);
     if (ev.burn) { m.hurtFlash('#ff5a1f'); this.fx.burst(at, 'ember', { n: 22, speed: 2, grav: 2 }); sfx.burn(); m.play('hit'); return; }
     const force = Math.min(1, ev.amount / 55);
     m.hurtFlash(); m.play('hit');
@@ -232,7 +236,7 @@ export class Stage {
 
   /** Where to put floating numbers, in page pixels. */
   screenPoint(side) {
-    const v = V(0, 2.3, SPOT[side].z).project(this.cam);
+    const v = V(0, 2.3 * this.sizeOf(side), SPOT[side].z).project(this.cam);
     return { x: Math.max(50, Math.min(this.w - 50, (v.x + 1) / 2 * this.w)), y: Math.max(90, Math.min(this.h - 60, (1 - v.y) / 2 * this.h)) };
   }
 
@@ -275,9 +279,9 @@ export class Stage {
     this.model.root.rotation.y = this.base.rotation.y = u ? u.yaw : this.reduced.matches ? 0.5 : Math.sin(this.t * 0.45) * 0.95 + 0.2;
     this.disc.rotation.z = this.t * 0.12;
     cam.clearViewOffset(); cam.aspect = b.width / b.height; cam.fov = 30;
-    const d = 7.4 * Math.max(1, 1.02 / cam.aspect);
-    const lift = Math.atan2(0.98, d) + (u ? u.tilt : 0), far = Math.hypot(0.98, d);
-    cam.position.set(0, 1.12 + Math.sin(lift) * far, Math.cos(lift) * far); cam.lookAt(0, 1.12, 0); cam.updateProjectionMatrix();
+    const z = Math.max(this.room, this.model.root.scale.x), d = 7.4 * Math.max(1, 1.02 / cam.aspect) * z, mid = 1.12 * z; // a bigger Mok: step back
+    const lift = Math.atan2(0.98 * z, d) + (u ? u.tilt : 0), far = Math.hypot(0.98 * z, d);
+    cam.position.set(0, mid + Math.sin(lift) * far, Math.cos(lift) * far); cam.lookAt(0, mid, 0); cam.updateProjectionMatrix();
     r.setViewport(b.left, this.h - b.bottom, b.width, b.height); r.setScissor(b.left, this.h - b.bottom, b.width, b.height); r.setScissorTest(true);
     r.render(this.show, cam);
   }

@@ -15,7 +15,7 @@ const STEP = 1 / 60;
 export class Actor {
   constructor(world, cid, i, size = 1.75) {
     Object.assign(this, { world, cid, i, pos: V(), vel: V(), face: 0, r: 0.62, down: false });
-    const rig = this.rig = makeMok(cid); rig.update(1, 0);
+    const rig = this.rig = makeMok(cid); rig.root.scale.setScalar(1); rig.update(1, 0);
     const b = new THREE.Box3().setFromObject(rig.root), h = b.max.y - Math.min(0, b.min.y), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
     this.scale = size / Math.max(h, w * 0.82); rig.root.scale.setScalar(this.scale);
     rig.pose = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, sy: 1, lift: 0, nod: 0 };

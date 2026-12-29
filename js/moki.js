@@ -3,6 +3,7 @@
 // el: the type, el2: a second type if it has one. by: whose Library box it is in (more than one for a shared creation). gift: free skill points on top of the 100.
 // extra: one move borrowed from another type. glb: optional 3D model file that replaces the built-in body (see README).
 // paint: colours that differ from the 3D model, by part (see js/parts.js).
+// size: how big it is in battles and in the Mokopedia, 1 (or nothing) = as its 3D model was built. In the games for two all Moki are equally big.
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
 export const MOKI = {
   "cindram": {

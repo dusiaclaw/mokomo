@@ -54,7 +54,7 @@ Double-click `Mokomo.bat` (or run `node tools/play/server.mjs`). It shows the ad
 - `img/splash.webp` and `img/splash-tall.webp` (for phones) show all the Moki; make them anew in Gemini when there are many new ones.
 
 ## Moki-Builder
-Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type, attacks or the colours of its parts, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `main` branch. If anything fails, it puts everything back. It works on this PC only and never pushes. Undo a build with `git revert <number>`.
+Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open http://127.0.0.1:8773). Load a Mok, change its name, type, attacks, size (60% to 140%) or the colours of its parts, and press **Build**. The script checks the change, writes `js/moki.js`, runs the tests and commits to the local `main` branch. If anything fails, it puts everything back. It works on this PC only and never pushes. Undo a build with `git revert <number>`.
 
 ## Tests
 - `node tests/texts.test.mjs`: every text has a Polish version

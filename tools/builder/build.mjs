@@ -19,11 +19,11 @@ async function build({ id, ...edit }) {
   const all = MOKI, wrong = problems(id, edit, all); if (wrong.length) return { ok: false, problems: wrong };
   const old = all[id], before = await readFile(FILE, 'utf8');
   const moves = edit.moves.map(({ id, p, a, u }) => ({ id, p, a, u }));
-  const { name: _n, by, el: _e, el2: _e2, paint: was = {}, ...rest } = old, el2 = edit.el2 || null;
+  const { name: _n, by, el: _e, el2: _e2, paint: was = {}, size: oldSize = 1, ...rest } = old, el2 = edit.el2 || null, size = edit.size ?? 1;
   const paint = Object.fromEntries(Object.keys(PARTS[id] || {}).filter(k => edit.paint?.[k]).map(k => [k, edit.paint[k]])), same = JSON.stringify(paint) === JSON.stringify(was);
-  const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, extra: edit.extra, ...(Object.keys(paint).length && { paint }), build: { ...old.build, moves } } }, text = mokiFile(next);
-  if (same && JSON.stringify({ ...next[id], paint: 0 }) === JSON.stringify({ ...old, paint: 0 })) return { ok: false, problems: ['Nothing has changed.'] };
-  const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks', !same && 'colours'].filter(Boolean).join(', ');
+  const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, extra: edit.extra, ...(size !== 1 && { size }), ...(Object.keys(paint).length && { paint }), build: { ...old.build, moves } } }, text = mokiFile(next);
+  if (text === mokiFile(all)) return { ok: false, problems: ['Nothing has changed.'] };
+  const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks', size !== oldSize && `size ${Math.round(oldSize * 100)}% to ${Math.round(size * 100)}%`, !same && 'colours'].filter(Boolean).join(', ');
   try {
     await writeFile(FILE, text);
     const [rules, texts] = await Promise.all([run(process.execPath, 'tests/rules.test.mjs', `--mok=${id}`), run(process.execPath, 'tests/texts.test.mjs')]);

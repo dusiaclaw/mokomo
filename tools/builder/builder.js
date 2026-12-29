@@ -1,4 +1,4 @@
-// The Moki-Builder page: load a Mok, change name, type, attacks and colours, press Build.
+// The Moki-Builder page: load a Mok, change name, type, attacks, size and colours, press Build.
 import { MOKI, MOVES, ELEMENTS, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '/js/data.js';
 import { moveCost, canUpgrade, upgraded } from '/js/rules.js';
 import { Stage } from '/js/stage.js';
@@ -6,11 +6,12 @@ import { repaint } from '/js/paint.js';
 import { partsOf } from '/js/parts.js';
 import { CHANGES } from './changelog.js';
 import { changeList } from '/js/changelist.js';
-import { problems, canLearn, canBorrow, TYPES } from './check.mjs';
+import { problems, canLearn, canBorrow, TYPES, SIZE } from './check.mjs';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build');
-const stage = new Stage($('#gl')), thumbs = stage.portraits(Object.keys(MOKI)), KEY = 'moki-builder';
-const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {} });
+const stage = new Stage($('#gl')), thumbs = stage.portraits(Object.keys(MOKI)), KEY = 'moki-builder', pct = v => Math.round(v * 100);
+stage.room = SIZE.max; // the camera stays where it is, so that you see the Mok grow
+const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {}, size: MOKI[id].size || 1 });
 let id = Object.keys(MOKI)[0], e, busy = false, note = null, blocked = '';
 try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Object.hasOwn(MOKI, s.id)) { id = s.id; note = s.note; } sessionStorage.removeItem(KEY); } catch { /* first visit */ }
 e = fresh(id);
@@ -23,7 +24,7 @@ function status() {
   const bad = problems(id, e, MOKI), ch = changed();
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
   go.textContent = busy ? 'Building…' : 'Build';
-  const [text, cls] = busy ? ['Checking the rules and playing thousands of test battles…', ''] : blocked ? [blocked, 'err'] : note ? [note.text, note.good ? 'good' : 'err'] : bad.length ? [bad.join('\n'), 'err'] : ch ? ['Ready to build.', ''] : ['Change the name, type, attacks or colours, then press Build.', ''];
+  const [text, cls] = busy ? ['Checking the rules and playing thousands of test battles…', ''] : blocked ? [blocked, 'err'] : note ? [note.text, note.good ? 'good' : 'err'] : bad.length ? [bad.join('\n'), 'err'] : ch ? ['Ready to build.', ''] : ['Change the name, type, attacks, size or colours, then press Build.', ''];
   msg.textContent = text; msg.className = cls;
 }
 // The Mok: drag turns it, a tap on a part finds that part in the list, a tap beside it makes it move
@@ -57,10 +58,19 @@ function colours() {
   $('#plain').onclick = () => { if (busy) return; note = null; e.paint = {}; show(); };
   show();
 }
+function sizes() {
+  const s = $('#size'), show = () => { stage.sizeUp(e.size); s.value = pct(e.size); s.setAttribute('aria-valuetext', `${pct(e.size)}%`); $('#sizeis').textContent = `${pct(e.size)}%`; $('#size1').disabled = e.size === 1; $('#undo').disabled = !changed(); status(); };
+  s.oninput = () => { if (!busy) { note = null; e.size = Number(s.value) / 100; } show(); };
+  $('#size1').onclick = () => { if (busy) return; note = null; e.size = 1; show(); s.focus({ preventScroll: true }); };
+  show();
+}
 function draw(focus) {
   const y = scrollY, left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
   page.innerHTML = `<div class="bench index" role="group" aria-label="Load a Mok">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
   <div class="split" data-el="${e.el}"><div class="col"><button class="hole" style="height:330px;min-height:0" aria-label="See it move"></button>
+    <section class="panel"><div class="budget"><h2><label for="size">Size</label></h2><b class="num" id="sizeis"></b></div>
+      <input type="range" id="size" min="${pct(SIZE.min)}" max="${pct(SIZE.max)}" step="${pct(SIZE.step)}">
+      <p>How big ${e.name || 'the Mok'} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.</p><button class="btn" id="size1" style="margin-top:12px">Original size</button></section>
     <section class="panel"><div class="budget"><h2>Colours</h2><button class="btn" id="plain">Original colours</button></div>
       <p>Tap a part of ${e.name || 'the Mok'} or choose it here. Drag to turn it round.</p>
       <div class="paints">${partsOf(id).map(p => `<div class="paint" data-part="${p.key}"><label><input type="color" value="${e.paint[p.key] || p.color}"><span>${p.name}</span></label><button class="x" data-reset="${p.key}" aria-label="Original colour: ${p.name}" title="Original colour">↺</button></div>`).join('')}</div></section>
@@ -74,7 +84,7 @@ function draw(focus) {
         return `<div class="card"><header><div><b>${u.name}</b> ${chip(u.el)}</div><span class="cost num">${moveCost(m)} points</span></header><p class="dim">${u.text}</p><div class="ups">${up('p', u.heal ? 'Heals %' : 'Power', u.power || u.heal)}${up('a', 'Hits %', u.acc)}${up('u', 'Uses', u.uses)}</div><div style="text-align:right;margin-top:10px"><button class="x" data-drop="${i}">Remove</button></div></div>`; }).join('')}</div>
       <p style="margin-bottom:12px">Up to ${MAX_MOVES} attacks for 90 to ${ATTACK_POINTS} points. Each upgrade costs ${UPGRADE_COST}.</p>
       <div class="rows">${pool.map(x => { const m = MOVES[x]; return `<button class="pick" data-add="${x}" ${e.moves.length < MAX_MOVES && m.cost <= left ? '' : 'disabled'}><span><b>${m.name}</b> ${chip(m.el)}</span><span class="cost num">${m.cost} points</span><small>${facts(m)}. ${m.text}</small></button>`; }).join('')}</div></section></div>`;
-  $('#name').value = e.name; stage.showcase(id, $('.hole')); hole(); colours();
+  $('#name').value = e.name; stage.showcase(id, $('.hole')); hole(); colours(); sizes();
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { if (busy) return; note = null; f(b.dataset[k]); draw(`[data-${k}="${b.dataset[k]}"]`); }; });
   each('load', k => { if (k === id || !changed() || confirm(`Leave ${MOKI[id].name} without building your changes?`)) { id = k; e = fresh(k); } });
   const fit = () => { const free = canBorrow(e.el, e.el2); if (!free.includes(e.extra)) e.extra = free[0]; const ok = canLearn(e.el, e.el2, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); };
