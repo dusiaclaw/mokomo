@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'; import { readFile, readdir, stat } from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-export const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+export const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json' };
 const GAME = /^(index\.html|sw\.js|manifest\.webmanifest|(css|js|img|audio|vendor)\/[\w./-]+)$/;
 /** Is this one of the game's own files? Nothing else is ever sent. */
 export const isGame = name => GAME.test(name) && !name.includes('..') && Object.hasOwn(TYPES, path.extname(name));

@@ -2,6 +2,7 @@
 import { MOKI, MOVES, ELEMENTS, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '/js/data.js';
 import { moveCost, canUpgrade, upgraded } from '/js/rules.js';
 import { Stage } from '/js/stage.js';
+import { preload } from '/js/models.js';
 import { unlockAudio } from '/js/audio.js';
 import { repaint } from '/js/paint.js';
 import { partsOf } from '/js/parts.js';
@@ -14,6 +15,7 @@ import { attacks, statusChip } from './attacks.js';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build'), undo = $('#undo');
 let peek = []; // what the explaining screen showed last: [Mok, what]
+await preload(Object.keys(MOKI), 15000);
 const stage = new Stage($('#gl')), thumbs = stage.portraits(Object.keys(MOKI)), KEY = 'moki-builder', pct = v => Math.round(v * 100);
 stage.room = SIZE.max; // the camera stays where it is, so that you see the Mok grow
 const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {}, size: MOKI[id].size || 1, height: MOKI[id].height, weight: MOKI[id].weight, skills: MOKI[id].build.skills });
@@ -157,7 +159,9 @@ async function send(order) {
   sessionStorage.setItem(KEY, JSON.stringify({ id, tab, attack: attack && !attack.drop ? r.id : null, note: { good: true, name, commit: r.commit, winrate: r.winrate, kind: attack ? attack.drop ? 'gone' : attack.form.status : '' } }));
   location.reload();
 }
-go.onclick = () => send(tab === 'attacks' ? attacks.order() : { id, ...e });
+/** The small picture of the Mok in its new colours, for the file img/moki/<id>.webp. */
+function picture() { const m = MOKI[id], was = m.paint; m.paint = e.paint; try { return stage.portraits([id])[id].split(',')[1]; } finally { m.paint = was; } }
+go.onclick = () => send(tab === 'attacks' ? attacks.order() : { id, ...e, picture: picture() });
 document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { if (busy || tab === b.dataset.tab) return; tab = b.dataset.tab; note = null; draw(); }; }); // what was changed in the other tab stays
 $('#ver').textContent = 'v' + CHANGES[0][0]; 
 // The language is remembered; the first time it follows the browser

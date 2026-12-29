@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises'; import { execFile } from
 import { fileURLToPath } from 'node:url'; import path from 'node:path';
 import { problems, mokiFile, moveProblems, dropProblems, moveOf, movesFile } from './check.mjs';
 import { MOKI } from '../../js/moki.js'; import { MOVES } from '../../js/data.js'; import { OWN_MOVES } from '../../js/ownmoves.js'; import { PARTS } from '../../js/parts.js';
+import { STORED, SOURCE } from '../../js/stored.js'; import { paintKey } from '../../js/fingerprint.js'; import { storedFile } from '../moki-files/stored.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url))), FILES = ['js/moki.js', 'js/ownmoves.js'];
 const run = (cmd, ...args) => new Promise(ok => execFile(cmd, args, { cwd: ROOT, windowsHide: true, timeout: 120000 }, (e, out, err) => ok({ ok: !e, out: `${out}${err}`.trim() })));
@@ -14,23 +15,31 @@ async function state() {
   return { fresh: true, branch, blocked: branch !== 'main' ? `The project is on branch "${branch}". The builder only works on main.` : dirty ? 'js/moki.js or js/ownmoves.js has changes that are not committed yet. Commit or undo them first.' : '' };
 }
 
-/** Writes one file, runs the tests and commits. If anything fails, the file gets its old text back. */
-async function save(file, text, before, message, mok = Object.keys(MOKI)[0]) {
-  const at = path.join(ROOT, file);
+/** Writes one file (and the ones in `also`: [name, content]), runs the tests and commits. If anything fails, the files get their old content back. */
+async function save(file, text, before, message, mok = Object.keys(MOKI)[0], also = []) {
+  const at = path.join(ROOT, file), old = await Promise.all(also.map(([f]) => readFile(path.join(ROOT, f))));
   try {
-    await writeFile(at, text);
+    await writeFile(at, text); for (const [f, content] of also) await writeFile(path.join(ROOT, f), content);
     const [rules, texts] = await Promise.all([run(process.execPath, 'tests/rules.test.mjs', `--mok=${mok}`), run(process.execPath, 'tests/texts.test.mjs')]);
     if (!rules.ok || !texts.ok) throw Error('The game tests did not pass:\n' + (rules.ok ? texts : rules).out.slice(0, 800));
-    const c = await run('git', 'commit', '-m', message, '--', file);
+    const c = await run('git', 'commit', '-m', message, '--', file, ...also.map(x => x[0]));
     if (!c.ok) throw Error('The change could not be saved in git:\n' + c.out.slice(0, 500));
     return { ok: true, commit: (await run('git', 'rev-parse', '--short', 'HEAD')).out, winrate: Number(/WINRATE (\d+)/.exec(rules.out)?.[1]) };
   } catch (e) {
-    await writeFile(at, before); // nothing half-done stays behind
+    await writeFile(at, before); for (const [i, [f]] of also.entries()) await writeFile(path.join(ROOT, f), old[i]); // nothing half-done stays behind
     return { ok: false, problems: [e.message, 'Everything was put back as it was.'] };
   }
 }
 
-async function build({ id, ...edit }) {
+/** New colours need a new small picture (js/stored.js); the page has drawn it. Without one the game still works, it then draws the picture itself. */
+async function newPicture(id, paint, picture) {
+  const files = [`img/moki/${id}.webp`, 'js/stored.js'];
+  if (!STORED[id] || typeof picture !== 'string' || picture.length > 90000 || !/^UklGR[A-Za-z0-9+/]+=*$/.test(picture)) return [];
+  if ((await run('git', 'status', '--porcelain', '--', ...files)).out || !(await run('git', 'ls-files', '--error-unmatch', '--', ...files)).ok) return []; // somebody else is working on them
+  return [[files[0], Buffer.from(picture, 'base64')], [files[1], storedFile(SOURCE, { ...STORED, [id]: [STORED[id][0], paintKey(paint)] })]];
+}
+
+async function build({ id, picture, ...edit }) {
   const wrong = problems(id, edit, MOKI); if (wrong.length) return { ok: false, problems: wrong };
   const all = MOKI, old = all[id], before = await readFile(path.join(ROOT, FILES[0]), 'utf8');
   const moves = edit.moves.map(({ id, p, a, u }) => ({ id, p, a, u })), skills = Object.fromEntries(Object.keys(old.build.skills).map(k => [k, edit.skills[k]])), { height, weight } = edit;
@@ -39,7 +48,7 @@ async function build({ id, ...edit }) {
   const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, height, weight, extra: edit.extra, ...(size !== 1 && { size }), ...(Object.keys(paint).length && { paint }), build: { ...old.build, skills, moves } } }, text = mokiFile(next);
   if (text === mokiFile(all)) return { ok: false, problems: ['Nothing has changed.'] };
   const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks', JSON.stringify(old.build.skills) !== JSON.stringify(skills) && 'skills', old.height !== height && `height ${old.height} to ${height}`, old.weight !== weight && `weight ${old.weight} to ${weight}`, size !== oldSize && `size ${Math.round(oldSize * 100)}% to ${Math.round(size * 100)}%`, !same && 'colours'].filter(Boolean).join(', ');
-  return { what, ...await save(FILES[0], text, before, `Moki-Builder: ${edit.name} (${what})`, id) };
+  return { what, ...await save(FILES[0], text, before, `Moki-Builder: ${edit.name} (${what})`, id, same ? [] : await newPicture(id, paint, picture)) };
 }
 
 /** A new or changed own attack, or (drop) one to delete. */

@@ -1,5 +1,6 @@
 // Safari: an adventure for one player. Its pages (saved adventures, a new player, the first Mok), walking on the island, battles with wild Moki, and the sketchbook with everybody caught so far.
 // The rules are in rules.js, the island in land.js and world.js. A battle is the usual one (class Fight in js/main.js) with drawing, changing Moki and running away added.
+import { preload } from '../models.js';
 import * as S from './rules.js';
 import { t } from '../i18n.js';
 import { MOKI, MOVES, typesOf } from '../data.js';
@@ -64,7 +65,7 @@ function drawMaking() {
 }
 
 // ---------- on the island ----------
-async function start(s) { ui.full(); screen.innerHTML = `<div class="game trip"><div class="banner"><strong class="small">${t('Off to the island…')}</strong></div></div>`; menuMusic(null); await pause(60); trip = new Trip(s); if (!s.told) trip.guide(); }
+async function start(s) { ui.full(); screen.innerHTML = `<div class="game trip"><div class="banner"><strong class="small">${t('Off to the island…')}</strong></div></div>`; menuMusic(null); await pause(60); await preload(s.team); trip = new Trip(s); if (!s.told) trip.guide(); }
 
 class Trip {
   constructor(save) {

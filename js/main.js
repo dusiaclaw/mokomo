@@ -10,6 +10,7 @@ import { CHANGES } from './changelog.js';
 import { changeList, longDate as dateIn } from './changelist.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
 import { Stage } from './stage.js';
+import { preload, preloadQuietly } from './models.js';
 import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, musicPlace, musicName, sfx } from './audio.js';
 import { splash, appPanel, paint, shareAddress } from './app.js';
 import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './games/keys.js';
@@ -683,10 +684,12 @@ initSafari({ stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, 
 
 // ---------- start ----------
 chooseLang(save.lang);
-thumbs = stage.portraits(Object.keys(MOKI));
+thumbs = stage.pictures(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
 if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('dex');
 splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !playing() && !exploring() && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
+
+preload([sel]).then(() => preloadQuietly([...new Set([...save.bench, ...visible(), ...Object.keys(MOKI)])]));
 
 // For the automatic tests
 window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save, get match() { return theMatch(); }, get trip() { return exploring(); }, play };

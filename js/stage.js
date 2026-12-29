@@ -1,7 +1,7 @@
 // The 3D side of the game: one canvas behind the page. It shows either a single Mok on a pedestal
 // (inside the box of a page element) or a full-screen battle, and it directs the camera.
 import * as THREE from 'three';
-import { makeMok, rough } from './models.js';
+import { makeMok, rough, isHere, preload, pictureOf } from './models.js';
 import { partAt } from './paint.js';
 import { RUINS, runeTexture } from './arenas.js';
 import { STADIUMS } from './stadiums.js';
@@ -30,7 +30,7 @@ export class Stage {
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
     this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0; this.side = 0;
     this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0; this.room = 1;
-    this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)'); this.warm = new Set(); // the Moki that can be shown without a wait
     this.buildShowcase();
     this.resize(); addEventListener('resize', () => this.resize());
     this.slow = 0; this.scale = Math.min(devicePixelRatio || 1, 2);
@@ -65,37 +65,49 @@ export class Stage {
     if (this.mode === 'show' && this.model?.cid === cid) return;
     this.endBattle(); this.mode = 'show';
     this.turn = null; // sways by itself until somebody turns it
-    this.model?.dispose();
-    this.model = makeMok(cid); this.show.add(this.model.root);
+    this.model?.dispose(); this.model = null; box.style.background = '';
+    if (this.warm.has(cid)) return this.stand(cid);
+    // The first time: a still picture until the shapes are here and the graphics card is ready for them
+    const wait = this.wait1 = {}, still = this.stills?.[cid]; if (still) box.style.background = `url("${still}") center / auto 74% no-repeat`;
+    preload([cid]).then(async () => {
+      const now = () => this.wait1 === wait && this.mode === 'show' && !this.model; if (!now()) return;
+      const m = makeMok(cid); await Promise.race([this.r.compileAsync(m.root, this.cam, this.show).catch(() => {}), new Promise(ok => setTimeout(ok, 1500))]);
+      this.warm.add(cid); if (now()) this.stand(cid, m); else m.dispose();
+    });
+  }
+  stand(cid, m = makeMok(cid)) {
+    this.model = m; this.show.add(m.root); this.box.style.background = '';
     this.disc.material.color.set(ELEMENTS[MOKI[cid].el].color);
     this.model.play('enter', { dur: 0.7 });
   }
   /** Another size for the shown Mok, 1 = as it was built (Moki-Builder). */
-  sizeUp(v) { if (this.mode === 'show') this.model.root.scale.setScalar(v); }
+  sizeUp(v) { if (this.mode === 'show' && this.model) this.model.root.scale.setScalar(v); }
   /** Turning the shown Mok by hand: yaw all the way round, tilt from a little below to well above. It rolls on for a moment after letting go. */
   turnBy(yaw, tilt, dt = 0) {
-    if (this.mode !== 'show') return;
+    if (this.mode !== 'show' || !this.model) return;
     const u = this.turn ??= { yaw: this.model.root.rotation.y, tilt: 0, speed: 0 };
     u.held = true; u.yaw += yaw; u.tilt = Math.max(-0.12, Math.min(0.85, u.tilt + tilt));
     if (dt > 0) u.speed = u.speed * 0.5 + Math.max(-9, Math.min(9, yaw / dt)) * 0.5; u.moved = this.t;
   }
   letGo() { if (this.turn) { this.turn.held = false; if (this.reduced.matches || this.t - this.turn.moved > 0.08) this.turn.speed = 0; } }
-  /** Small pictures of the Moki for the bench. */
+  /** The small pictures of all these Moki: stored ones, and drawn now where none is stored that fits. */
+  pictures(ids) { const known = ids.map(id => [id, pictureOf(id)]), rest = known.filter(x => !x[1]).map(x => x[0]); return this.stills = { ...Object.fromEntries(known), ...(rest.length && this.portraits(rest)) }; }
+  /** Draws pictures of Moki. */
   portraits(ids, W = 220, H = 180) {
     const { r, cam } = this, out = {}, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); if (this.home) { this.home.dispose(); this.home = this.show.fog = null; } this.disc.visible = false; this.show.children[3].visible = false;
+    const g = c.getContext('2d'); r.setPixelRatio(1); r.setSize(W, H, false); r.setScissorTest(false); if (this.home) { this.home.dispose(); this.home = this.show.fog = null; } this.disc.visible = false; this.show.children[3].visible = false;
     cam.clearViewOffset(); cam.aspect = W / H; cam.fov = 28; cam.position.set(2.4, 2.2, 5.6); cam.lookAt(0, 1.15, 0); cam.updateProjectionMatrix();
     for (const id of ids) {
       const m = makeMok(id); m.root.scale.setScalar(1); this.show.add(m.root); m.update(1, 0); r.setClearColor(0, 0); r.clear(); r.render(this.show, cam);
-      g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, 0, W, H); out[id] = c.toDataURL('image/webp', 0.85); m.dispose();
+      g.clearRect(0, 0, W, H); g.drawImage(r.domElement, 0, 0, W, H); out[id] = c.toDataURL('image/webp', 0.85); m.dispose(); if (W === 220) this.warm.add(id);
     }
     cam.clearViewOffset(); this.disc.visible = this.show.children[3].visible = true; this.resize();
     return out;
   }
-  poke() { if (this.mode === 'show' && !this.model.act) { this.model.play(Math.random() < 0.5 ? 'cast' : 'aura'); sfx.cry(this.model.cid); } }
+  poke() { if (this.mode === 'show' && this.model && !this.model.act) { this.model.play(Math.random() < 0.5 ? 'cast' : 'aura'); sfx.cry(this.model.cid); } }
   /** The part of the shown Mok (js/parts.js) at a place on the page, or null. */
   partAt(x, y) {
-    if (this.mode !== 'show' || !this.box) return null;
+    if (this.mode !== 'show' || !this.box || !this.model) return null;
     const b = this.box.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2), this.cam);
     const seen = o => !o || (o.visible && seen(o.parent)), hit = ray.intersectObject(this.model.root, true).find(h => h.object.material.isMeshStandardMaterial && seen(h.object));

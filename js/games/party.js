@@ -1,4 +1,5 @@
 // The Games page: choose a game, choose two Moki, play the rounds, see who won. The games themselves are in js/games/.
+import { preload } from '../models.js';
 import { GAMES, LANDS, BIG } from './list.js';
 import { Input } from './input.js';
 import { showRules } from './rules.js';
@@ -119,6 +120,7 @@ function drawSetup() {
 export async function play(g, s, extra = {}) {
   match?.close(); const solo = !!g.solo && !!s.solo && !(cupOpen && cup), cpu = extra.cpu || [false, s.alone || solo];
   let mod; try { mod = await import(`./${g.id}.js`); } catch (e) { console.error(e); ui.toast(t('This game could not be loaded.')); return; }
+  await preload(s.cids);
   ui.full(); match = new Match(g, s, cpu, mod.default, { ...extra, solo }); await match.run();
 }
 

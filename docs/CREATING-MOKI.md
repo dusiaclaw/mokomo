@@ -64,6 +64,7 @@ Moki are normally built in code, in `builders` in `js/models.js`. That keeps one
 
 - Crisp thin lines (stripes, edges, outlines): `tube` through points found with `skin` (see `koko`, `mip`). Flat wings in several colours: trace the drawing and use `ExtrudeGeometry` (see `koko`). Long legs and tails: one `tube`; a chain of melted `stick` shapes gets knobbly.
 - Set `r.weight` (light 0.8, heavy 1.5) and `r.mouth`, the point where ranged attacks start.
+- **Stored files:** the game does not build a Mok at the start, it loads finished shapes and a small picture from `img/moki/`. When the model is finished, and after every later change in `js/models.js`, `js/parts.js` or `js/paint.js`, run `node tools/moki-files/make.mjs` (requirements at the top of the file). Only what is made inside `once` is stored, so put everything heavy there. A part made with `once` must be plain geometry, or a list of it, always with the same result, and its name must be unique: start it with the id of the Mok.
 - Look at it from the **back** too: in battle, players mostly see their own Mok from behind.
 
 A `.glb` file also works, see the README. Without its own animations it moves as one stiff piece.
@@ -94,6 +95,7 @@ Name, type, attacks, size and colours of a finished Mok can be changed later wit
 - [ ] Voice in `BASE` in `js/audio.js`
 - [ ] Polish texts in `js/i18n.js`
 - [ ] Compared with the design sheet from the front, side and back
+- [ ] Stored files made with `node tools/moki-files/make.mjs`, last of all changes to the model or its colours, and `node tests/moki-files.test.mjs` passes
 - [ ] Name fits its tile on a phone (390 px wide)
 - [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass (ignore the balance report for now)
 - [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters

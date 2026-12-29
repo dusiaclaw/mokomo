@@ -5,6 +5,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOKI } from './data.js';
 import { repaint } from './paint.js';
+import { STORED, SOURCE } from './stored.js';
+import { hash, paintKey } from './fingerprint.js';
+import { readShapes, pack } from './shapes.js';
 
 const { PI } = Math;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -268,8 +271,9 @@ function paintSkin(m, { size = 1, scales = 0.3, relief = 0.012, crayon = 0.15, s
         float d = dot(px, r1) * faceDirection; normal = normalize(abs(d) * normal - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
   };
 }
-/** Sculpted parts are made once and then reused, because they take a moment on a phone. */
-const made = {}, once = (name, make) => { if (!made[name]) { made[name] = make(); for (const g of [made[name]].flat()) g.name = name; } return made[name]; }; // the name also finds the part in js/parts.js
+/** Sculpted parts are made once and then reused, because they take a moment on a phone. Mostly they are not even made, but come from a file: see preload() at the end. */
+let used = null; // the names of all parts asked for, while the files are being made
+const made = {}, once = (name, make) => { used?.add(name); if (!made[name]) { made[name] = make(); for (const g of [made[name]].flat()) g.name = name; } return made[name]; }; // the name also finds the part in js/parts.js
 
 /** A piece of thin cloth that moves: at(u, v, time, lift) gives a point, paint(u, v) its colour. */
 function cloth3d(r, parent, nu, nv, at, paint, extra) {
@@ -2176,9 +2180,26 @@ export async function useGLB(rig, url) {
 
 export function makeMok(cid) {
   const r = new Rig(cid);
-  builders[cid](r);
+  builders[cid](r); here.add(cid);
   r.root.scale.setScalar(MOKI[cid].size || 1);
   if (MOKI[cid].paint) repaint(r, MOKI[cid].paint);
   if (MOKI[cid].glb) useGLB(r, MOKI[cid].glb).catch(e => console.warn('Could not load 3D model for', cid, e));
   return r;
 }
+
+// ---------- stored shapes and pictures (img/moki/, made by tools/moki-files/make.mjs) ----------
+// They are only used while they fit the code and the colours of the Mok. Without them everything is made from the code, which gives the same but takes longer.
+const keys = {}, shapeKey = cid => keys[cid] ??= hash(builders[cid]), here = new Set(), coming = {};
+const isStored = cid => STORED[cid]?.[0] === shapeKey(cid);
+/** The address of the small picture of a Mok, or null when there is none that fits. */
+export const pictureOf = cid => (isStored(cid) && STORED[cid][1] === paintKey(MOKI[cid].paint) ? `img/moki/${cid}.webp?v=${SOURCE}-${STORED[cid][1]}` : null);
+/** Can this Mok be made right away? */
+export const isHere = cid => here.has(cid) || !isStored(cid);
+const load = cid => coming[cid] ??= isHere(cid) ? Promise.resolve() : readShapes(new URL(`../img/moki/${cid}.bin?v=${SOURCE}`, import.meta.url))
+  .then(shapes => { for (const name in shapes) made[name] ??= shapes[name]; }, e => console.warn('Made from the code instead:', cid, e.message)).then(() => { here.add(cid); });
+/** Fetches the shapes of these Moki. Never fails and never waits longer than `most` ms: what is missing then is made from the code. */
+export const preload = (ids, most = 4000) => Promise.race([Promise.all(ids.map(load)), new Promise(ok => setTimeout(ok, most))]);
+/** Fetches Moki one after the other in the background, so that they are there before anybody asks. */
+export async function preloadQuietly(ids) { for (const id of ids) if (!isHere(id)) { await load(id); await new Promise(ok => setTimeout(ok, 20)); } }
+/** For the tool that makes the files: the packed shapes of a Mok and the fingerprint of its code. */
+export function packMok(cid) { used = new Set(); builders[cid](new Rig(cid)); const names = [...used].sort(); used = null; return { key: shapeKey(cid), bytes: pack(Object.fromEntries(names.map(n => [n, made[n]]))) }; }

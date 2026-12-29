@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'; import path from 'node:path';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url))), PORT = Number(process.env.PORT) || 8773;
 const HERE = `127.0.0.1:${PORT}`, LOCAL = [HERE, `localhost:${PORT}`];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.bin': 'application/octet-stream' };
 const CODE = fileURLToPath(import.meta.url), started = (await stat(CODE)).mtimeMs;
 /** Runs build.mjs in a new process. Loading it here instead would keep the code from the moment this window was opened. */
 const work = (what, input = '') => new Promise(ok => {
@@ -19,7 +19,7 @@ const work = (what, input = '') => new Promise(ok => {
 async function state() { return (await stat(CODE)).mtimeMs === started ? work('state') : {}; }
 
 let busy = false;
-const body = req => new Promise((ok, no) => { let s = ''; req.on('data', d => { s += d; if (s.length > 20000) { no(Error('too big')); req.destroy(); } }); req.on('end', () => ok(s)); req.on('error', no); });
+const body = req => new Promise((ok, no) => { let s = ''; req.on('data', d => { s += d; if (s.length > 120000) { no(Error('too big')); req.destroy(); } }); req.on('end', () => ok(s)); req.on('error', no); });
 createServer(async (req, res) => {
   const send = (code, data, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type + (/^(text|app)/.test(type) ? '; charset=utf-8' : ''), 'Cache-Control': 'no-store' }); res.end(type === 'application/json' ? JSON.stringify(data) : data); };
   try {

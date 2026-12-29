@@ -25,6 +25,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements
+- `img/moki/`: for every Mok its small picture (`.webp`) and its finished 3D shapes (`.bin`, compressed), so that nothing has to be built when the game opens. `js/stored.js` says which code and colours they were made from; `js/shapes.js` packs and reads them, `js/fingerprint.js` compares. **After a change in `js/models.js`, `js/parts.js` or `js/paint.js`, run** `node tools/moki-files/make.mjs` (about 15 seconds; requirements at the top of the file) and commit its files too. A Mok whose files are missing or old is built from the code: it looks right, but takes longer. The Moki-Builder makes the new picture itself.
 - `js/parts.js`: the parts of every Mok that can get another colour; `js/paint.js` colours them.
 - `js/arenas.js`: Ancient Ruins and the tools all arenas share. `js/stadiums.js`: Night Stadium, Floating Island, Volcano, Frozen Lake, Mushroom Forest. `js/places.js`: real places, such as Liguria and Kraków.
   To add an arena: a builder in one of these files, a line with `ready: true` and its best `side` in `ARENAS` in `data.js`, a sky picture `img/<id>.webp`, its small picture for the choice (`node tools/arena-pictures/make.mjs <id>`, also after changing how an arena looks), a song `audio/<id>.mp3` with its loop points in `TRACKS` in `js/audio.js`, and the Polish texts.
@@ -66,6 +67,7 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 
 ## Tests
 - `node tests/texts.test.mjs`: every text has a Polish version
+- `node tests/moki-files.test.mjs`: the stored pictures and shapes in `img/moki/` are up to date
 - `node tests/rules.test.mjs`: rules and a balance report
 - `node tests/games.mjs [ids]`: plays the games for two to the end, computer against computer (requirements at the top of the file)
 - `node tests/safari.test.mjs`: the rules of Safari (homes of the Moki, levels, catching, saved adventures)

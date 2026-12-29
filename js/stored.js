@@ -1,0 +1,33 @@
+// Written by tools/moki-files/make.mjs and the Moki-Builder: please do not edit. Which files in img/moki/ belong to which state of the code.
+// Per Mok: the fingerprint of its code in js/models.js and that of its colours in js/moki.js.
+export const SOURCE = '198qera';
+export const STORED = {
+  brawlorian: ['1kwah9v', 'ztntfp'],
+  goran: ['1c4tq5b', 'ztntfp'],
+  dziwak: ['h2nxa3', 'ztntfp'],
+  kogut: ['c2nvz5', '1uq5x0y'],
+  mokakka: ['ksv4mm', 'ztntfp'],
+  polmoki: ['1mx71am', 'ztntfp'],
+  pucik: ['1hhqutv', 'ztntfp'],
+  mip: ['8vk9qe', 'ztntfp'],
+  koko: ['d7ylo3', 'ztntfp'],
+  kelan: ['zz89pq', 'ztntfp'],
+  deneliks: ['9cio32', 'ztntfp'],
+  karan: ['r63rln', 'ztntfp'],
+  komet: ['hx7eao', 'ztntfp'],
+  kotem: ['htywsg', 'ztntfp'],
+  pampuch: ['10wrywl', 'ztntfp'],
+  dzdzownica: ['172gqk7', 'ztntfp'],
+  frogopig: ['41ny8z', 'ztntfp'],
+  mrmok: ['wb5p9g', 'ztntfp'],
+  petarda: ['uanajr', 'ztntfp'],
+  wilga: ['1nbpy7q', 'ztntfp'],
+  set: ['1kwcjh8', 'ztntfp'],
+  donatniko: ['1ex4jht', 'ztntfp'],
+  dusia: ['1ct3c8v', 'ztntfp'],
+  kokoko: ['1hu6t89', 'ztntfp'],
+  algo: ['10edaop', 'ztntfp'],
+  molg: ['s6rmbw', 'ztntfp'],
+  golm: ['12t7ka6', 'ztntfp'],
+  moskelekot: ['1noh4g6', 'ztntfp'],
+};
