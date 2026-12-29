@@ -436,6 +436,7 @@ export const MOKI = {
     "name": "Karan",
     "by": ["c2"],
     "el": "rock",
+    "el2": "plain",
     "title": "The Living Tower",
     "height": "6.5 m",
     "weight": "2400 kg",
@@ -451,9 +452,9 @@ export const MOKI = {
       "skills": {"hp":28,"atk":22,"def":36,"spd":4,"luk":10},
       "moves": [
         {"id":"stoneavalanche","p":0,"a":0,"u":0},
-        {"id":"boulderbash","p":0,"a":0,"u":0},
-        {"id":"pebbletoss","p":0,"a":0,"u":0},
-        {"id":"stonestance","p":0,"a":0,"u":0}
+        {"id":"ownkamiennystrzal","p":0,"a":0,"u":0},
+        {"id":"ownuzdrawianie","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0}
       ]
     }
   },
