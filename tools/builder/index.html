@@ -5,33 +5,61 @@
 <title>Moki-Builder</title>
 <link rel="stylesheet" href="/css/style.css">
 <style>
-#page{padding-bottom:120px}
-#top .lang{margin-left:auto}
-.types{display:flex;flex-wrap:wrap;gap:8px}
-.types button{border:3px solid transparent;border-radius:11px;background:var(--slab2);padding:9px 16px;min-height:46px;font-weight:800;border-bottom-color:var(--el)}
-.types button[aria-pressed=true]{background:var(--el);color:#161d20}
-select{font:inherit;font-weight:700;color:inherit;background:#172126;border:2px solid var(--line);border-radius:11px;padding:11px;width:100%;min-height:48px}
-#foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--slab);padding:12px 20px}
-#foot>div{max-width:1120px;margin:auto;display:flex;gap:18px;align-items:center;justify-content:space-between}
-#msg{white-space:pre-wrap;font-weight:700;max-height:30vh;overflow:auto}
+/* The builder is for a PC: from 1001 x 560 on everything stands on one screen and only the lists scroll, in smaller windows the page scrolls.
+   It takes its colours and basic parts from the game; the layout is its own, so that changes to the game do not reach it. */
+#top,#page,#foot>div{max-width:1600px;margin-inline:auto;width:100%}
+#top{padding:6px 18px}#top .lang{margin-left:auto}#top .lang button{min-height:34px}
+#page{padding:0 18px 10px}#page .panel{padding:9px 13px}#page h2{font-size:21px}
+#foot{position:sticky;bottom:0;z-index:5;background:var(--slab)}
+#foot>div{display:flex;gap:12px;align-items:center;padding:7px 18px}
+#msg{flex:1;white-space:pre-wrap;font-weight:700;line-height:1.25;max-height:84px;overflow:auto}
 #msg.good{color:#a9f08a}#msg.err{color:var(--bad)}
-#build{min-width:150px}
-.paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
-.paint{display:flex;align-items:center;gap:4px;background:var(--slab2);border-radius:11px;border:2px solid transparent;padding:4px 6px}
+#foot .btn{min-height:42px;padding:6px 20px}#build{min-width:140px}
+#page .bench{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px;margin:0 0 9px;max-height:84px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.bench button{display:flex;align-items:center;gap:3px;height:40px;padding:0 2px 0 0;border-radius:9px;font-size:15px;text-align:left}.bench img{flex:none;width:34px;height:34px}
+#page .shop{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.stand{display:flex;flex-direction:column;gap:10px;min-height:0}.stand .hole{height:260px;min-height:0;flex:none}
+#page .headline{display:flex;align-items:center;gap:10px;margin-bottom:6px}#page .headline>:last-child:not(h2){margin-left:auto}#page .headline .bar{flex:1;height:12px}#page .headline b{font-size:18px}
+#page .headline .btn{min-height:32px;padding:3px 11px;font-size:15px;border-radius:9px}
+.tip{color:var(--dim);font-size:15px;line-height:1.25}
+.about{display:flex;flex-direction:column;gap:10px;min-height:0}
+.naming{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}.naming label,.borrow{display:grid;gap:2px;font-weight:700;font-size:15px;color:var(--dim)}.naming .wide{grid-column:1/-1}
+#page input[type=text],#page select{font:inherit;font-size:17px;font-weight:700;color:var(--sand);background:#172126;border:2px solid var(--line);border-radius:9px;padding:4px 9px;width:100%;height:38px;min-height:0}
+#page select[data-el]{border-bottom:4px solid var(--el)}#page select option{background:#172126}
+.paints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.paint{display:flex;align-items:center;background:var(--slab2);border-radius:9px;border:2px solid transparent;padding:2px 4px;min-height:38px}
 .paint.on{border-color:var(--torch)}
-.paint label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-weight:700;line-height:1.2;cursor:pointer}
-.paint input{appearance:none;flex:none;width:44px;height:40px;padding:0;border:2px solid var(--line);border-radius:9px;background:none;cursor:pointer;overflow:hidden}
+.paint label{display:flex;align-items:center;gap:7px;flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.05;cursor:pointer}.paint span{min-width:0;overflow-wrap:anywhere}
+.paint input{appearance:none;flex:none;width:32px;height:30px;padding:0;border:2px solid var(--line);border-radius:7px;background:none;cursor:pointer;overflow:hidden}
 .paint input::-webkit-color-swatch-wrapper{padding:0}.paint input::-webkit-color-swatch{border:0}
-.paint .x{min-width:40px;min-height:40px;font-size:20px}
-/* Attack cards and the point bar: own rules, so that changes to the game's Training page do not reach the builder */
-#page .budget{grid-template-columns:1fr auto;gap:4px 12px;margin:0 0 14px;align-items:end}#page .budget .bar{grid-column:1/-1}#page .budget b{font-size:19px}
-#page .picked{grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:20px}
-#page .card{display:block;padding:12px}#page .card header{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:10px;align-items:start;padding:0}#page .card header b{display:inline;font-size:19px}
-#page .ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
-#page .up{background:var(--slab);border-radius:10px;padding:7px;text-align:center;line-height:1.2}#page .up div{justify-content:space-between;margin-top:5px}#page .up b{font-size:19px}#page .up .sq{width:36px;height:36px;background:var(--slab2)}
-#page .pick{grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px}#page .pick small{display:block}
-#page .x{position:static;width:auto;height:auto;padding:6px 8px}
-@media (max-width:760px){#foot{padding:10px 14px}}
+#page .x{position:static;flex:none;width:28px;height:30px;padding:0;font-size:17px}
+#page .picked{display:grid;gap:7px}
+#page .card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;padding:5px 9px 8px;align-content:center;align-items:center}
+#page .card header{grid-column:1/-1;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:0;line-height:1.15}#page .card header b{font-size:18px}#page .card .cost{margin-left:auto}
+#page .card.free{grid-template-columns:1fr;min-height:60px;padding:6px}
+#page .up{line-height:1.15;font-size:15px}#page .up>span b{font-size:18px}#page .up div{gap:7px;margin-top:2px}#page .up .sq{width:32px;height:28px;background:var(--slab)}
+#page .pick{grid-template-columns:1fr auto 26px;padding:5px 10px;gap:0 8px;line-height:1.2}
+.own,.more,.colours{display:flex;flex-direction:column;min-height:0}.more{gap:7px}.more .headline{margin:0!important}
+.slides{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#page .rows{gap:4px;align-content:start}
+#page .peek{display:block;flex:none;min-height:108px;padding:6px 12px}.peek p{font-size:16px;line-height:1.25}
+@media (min-width:1001px) and (min-height:560px){
+  body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#top,#foot{flex:none}
+  #page{flex:1;min-height:0;display:flex;flex-direction:column}.bench{flex:none}
+  #page .shop{flex:1;min-height:0;grid-template-columns:minmax(200px,240px) minmax(290px,1fr) minmax(0,1.3fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr)}
+  .stand .hole{flex:1 1 0;height:auto}.colours{flex:1}
+  .slides{flex:1 1 0;min-height:0;overflow-y:auto}
+}
+@media (min-width:1001px) and (max-width:1239px) and (min-height:560px){
+  #page .shop{grid-template-columns:minmax(290px,1fr) minmax(0,1.2fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.45fr)}
+  .stand .panel{display:flex;align-items:center;gap:12px}#page .stand .headline{margin:0;flex:none}
+  #page .bench{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:3px}.bench button{font-size:14px;gap:1px}
+  .own,.more{grid-row:1/3}.own{grid-column:2}.more{grid-column:3}.stand .tip{display:none}
+}
+@media (max-height:759px){.stand .tip{display:none}}
+@media (max-height:709px){.own .tip{display:none}#page .picked{gap:5px}#page .card{padding-block:3px 5px}#page .card.free{min-height:50px}}
+@media (max-height:639px){#page .picked{gap:4px}#page .card{gap:0 8px;padding-block:1px 3px}#page .up div{margin-top:0}#page .up .sq{height:24px}#page .peek{min-height:92px}#page .headline{margin-bottom:3px}}
+@media (min-height:800px){#page .card{padding-block:10px 12px;gap:7px 8px}#page .up .sq{height:31px}#page .pick{padding-block:7px}}
 </style>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/"}}</script>
 <script type="module" src="/tools/builder/builder.js"></script>
@@ -41,6 +69,6 @@ select{font:inherit;font-weight:700;color:inherit;background:#172126;border:2px 
 <header id="top"><h1>Moki-Builder</h1><button class="verno" id="ver"></button>
   <div class="lang" role="group" aria-label="Language / Język"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div></header>
 <main id="page"></main>
-<footer id="foot"><div><p id="msg" role="status" aria-live="polite"></p><button class="btn main" id="build">Build</button></div></footer>
+<footer id="foot"><div><p id="msg" role="status" aria-live="polite"></p><button class="btn" id="undo"></button><button class="btn main" id="build">Build</button></div></footer>
 </body>
 </html>

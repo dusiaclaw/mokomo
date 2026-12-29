@@ -1,5 +1,6 @@
 // What changed in each version of the Moki-Builder, newest first. The first line gives it its version number: [number, day, English, Polish].
 export const CHANGES = [
+  ['1.8', '2026-12-29', ['Everything on one screen: the Mok, its size, name, types, colours and attacks. Only the long lists scroll.', 'Point at an attack to see what it does.'], ['Wszystko na jednym ekranie: Mok, jego wielkość, imię, typy, kolory i ataki. Przewijają się tylko długie listy.', 'Wskaż atak, żeby zobaczyć, jak działa.']],
   ['1.7', '2026-12-29', ['The Moki-Builder also speaks Polish: switch between EN and PL at the top.', 'The attack cards are easy to read again, with a description of every attack.'], ['Moki-Builder mówi też po polsku: język (EN lub PL) zmienisz na górze.', 'Karty ataków znowu są czytelne, a każdy atak ma opis.']],
   ['1.6', '2026-12-29', ['Size: a slider makes a Mok smaller or bigger, from 60% to 140%.'], ['Wielkość: suwak zmniejsza albo powiększa Moka, od 60% do 140%.']],
   ['1.5', '2026-12-28', ['All 18 types can be chosen, with 44 new attacks.'], ['Można wybrać każdy z 18 typów, a do tego są 44 nowe ataki.']],

@@ -10,7 +10,8 @@ import { problems, canLearn, canBorrow, TYPES, SIZE, MIN_POINTS } from './check.
 import { setLang, getLang } from '/js/i18n.js';
 import { say, sayLines } from './polish.js';
 
-const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build');
+const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build'), undo = $('#undo');
+let peek = []; // what the explaining screen showed last: [Mok, what]
 const stage = new Stage($('#gl')), thumbs = stage.portraits(Object.keys(MOKI)), KEY = 'moki-builder', pct = v => Math.round(v * 100);
 stage.room = SIZE.max; // the camera stays where it is, so that you see the Mok grow
 const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {}, size: MOKI[id].size || 1 });
@@ -26,6 +27,7 @@ const total = () => e.moves.reduce((s, m) => s + moveCost(m), 0);
 const told = () => { if (!note.good) return sayLines(note.text); const { name, commit, winrate: w } = note; return [say('{0} is built and saved ({1}). It wins {2}% of test battles.', name, commit, w), say(w > 60 ? 'That is strong: consider weaker attacks.' : w < 40 ? 'That is weak: consider stronger attacks.' : 'Nicely balanced.'), say('Reload the game to see it.')].join(' '); };
 function status() {
   const bad = problems(id, e, MOKI, say), ch = changed();
+  undo.disabled = busy || !ch; undo.textContent = say('Undo my changes');
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
   go.textContent = say(busy ? 'Building…' : 'Build');
   const [text, cls] = busy ? [say('Checking the rules and playing thousands of test battles…'), ''] : blocked ? [sayLines(blocked), 'err'] : note ? [told(), note.good ? 'good' : 'err'] : bad.length ? [bad.join('\n'), 'err'] : ch ? [say('Ready to build.'), ''] : [say('Change the name, type, attacks, size or colours, then press Build.'), ''];
@@ -51,8 +53,8 @@ function choose(k) {
 function colours() {
   const show = () => {
     repaint(stage.model, e.paint);
-    for (const p of partsOf(id)) { const row = $(`.paint[data-part="${p.key}"]`), v = e.paint[p.key]; row.querySelector('input').value = v || p.color; row.querySelector('.x').style.visibility = v ? '' : 'hidden'; }
-    $('#plain').disabled = !Object.keys(e.paint).length; $('#undo').disabled = !changed(); status();
+    for (const p of partsOf(id)) { const row = $(`.paint[data-part="${p.key}"]`), v = e.paint[p.key]; row.querySelector('input').value = v || p.color; row.querySelector('.x').hidden = !v; }
+    $('#plain').disabled = !Object.keys(e.paint).length; status();
   };
   for (const p of partsOf(id)) {
     const row = $(`.paint[data-part="${p.key}"]`);
@@ -63,43 +65,55 @@ function colours() {
   show();
 }
 function sizes() {
-  const s = $('#size'), show = () => { stage.sizeUp(e.size); s.value = pct(e.size); s.setAttribute('aria-valuetext', `${pct(e.size)}%`); $('#sizeis').textContent = `${pct(e.size)}%`; $('#size1').disabled = e.size === 1; $('#undo').disabled = !changed(); status(); };
+  const s = $('#size'), show = () => { stage.sizeUp(e.size); s.value = pct(e.size); s.setAttribute('aria-valuetext', `${pct(e.size)}%`); $('#sizeis').textContent = `${pct(e.size)}%`; $('#size1').disabled = e.size === 1; status(); };
   s.oninput = () => { if (!busy) { note = null; e.size = Number(s.value) / 100; } show(); };
   $('#size1').onclick = () => { if (busy) return; note = null; e.size = 1; show(); s.focus({ preventScroll: true }); };
   show();
 }
+let drawn; // the Mok on the screen: its lists keep their place when something changes
 function draw(focus) {
-  const y = scrollY, who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
+  const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra).filter(x => !e.moves.some(m => m.id === x));
+  const types = (sel, list) => list.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${say(ELEMENTS[t].name)}</option>`).join('');
   page.innerHTML = `<div class="bench index" role="group" aria-label="${say('Load a Mok')}">${Object.entries(MOKI).map(([k, m]) => `<button data-load="${k}" data-el="${m.el}" aria-pressed="${k === id}"><img src="${thumbs[k]}" alt="">${m.name}</button>`).join('')}</div>
-  <div class="split" data-el="${e.el}"><div class="col"><button class="hole" style="height:330px;min-height:0" aria-label="${say('See it move')}"></button>
-    <section class="panel"><div class="budget"><h2><label for="size">${say('Size')}</label></h2><b class="num" id="sizeis"></b></div>
-      <input type="range" id="size" min="${pct(SIZE.min)}" max="${pct(SIZE.max)}" step="${pct(SIZE.step)}">
-      <p>${say('How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.', who)}</p><button class="btn" id="size1" style="margin-top:12px">${say('Original size')}</button></section>
-    <section class="panel"><div class="budget"><h2>${say('Colours')}</h2><button class="btn" id="plain">${say('Original colours')}</button></div>
-      <p>${say('Tap a part of {0} or choose it here. Drag to turn it round.', who)}</p>
-      <div class="paints">${partsOf(id).map(p => `<div class="paint" data-part="${p.key}"><label><input type="color" value="${e.paint[p.key] || p.color}"><span>${say(p.name)}</span></label><button class="x" data-reset="${p.key}" aria-label="${say('Original colour: {0}', say(p.name))}" title="${say('Original colour')}">↺</button></div>`).join('')}</div></section>
-    <section class="panel col"><label class="f">${say('Name')}<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
-      <div class="f"><b>${say('Type')}</b><div class="types" role="group" aria-label="${say('Type')}">${TYPES.map(t => `<button data-type="${t}" data-el="${t}" aria-pressed="${t === e.el}">${say(ELEMENTS[t].name)}</button>`).join('')}</div></div>
-      <div class="f"><b>${say('Second type')}</b><div class="types" role="group" aria-label="${say('Second type')}"><button data-second="" aria-pressed="${!e.el2}">${say('None')}</button>${TYPES.filter(t => t !== e.el).map(t => `<button data-second="${t}" data-el="${t}" aria-pressed="${t === e.el2}">${say(ELEMENTS[t].name)}</button>`).join('')}</div></div>
-      <label class="f">${say('Attack borrowed from another type')}<select id="extra">${canBorrow(e.el, e.el2).map(x => `<option value="${x}" ${x === e.extra ? 'selected' : ''}>${say(MOVES[x].name)} (${say(ELEMENTS[MOVES[x].el].name)})</option>`).join('')}</select></label>
-      <button class="btn" id="undo" ${changed() ? '' : 'disabled'}>${say('Undo my changes')}</button></section></div>
-    <section class="panel"><div class="budget"><h2>${say('Attacks')}</h2><b class="num">${left < 0 ? say('{0} too many', -left) : say('{0} left', left)}</b><div class="bar"><i style="width:${Math.min(100, 100 - left)}%"></i></div></div>
-      <div class="picked">${e.moves.map((m, i) => { const u = upgraded(m), up = (k, label, v) => (canUpgrade[k](MOVES[m.id]) ? `<div class="up">${label}<br><b class="num">${v}</b><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${say('Less {0}', label)}">−</button><span class="num">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && left >= UPGRADE_COST ? '' : 'disabled'} aria-label="${say('More {0}', label)}">+</button></div></div>` : '');
-        return `<div class="card"><header><div><b>${say(u.name)}</b> ${chip(u.el)}</div><span class="cost num">${say('{0} points', moveCost(m))}</span></header><p class="dim">${say(u.text)}</p><div class="ups">${up('p', u.heal ? say('Heals %') : say('Power'), u.power || u.heal)}${up('a', say('Hits %'), u.acc)}${up('u', say('Uses'), u.uses)}</div><div style="text-align:right;margin-top:10px"><button class="x" data-drop="${i}">${say('Remove')}</button></div></div>`; }).join('')}</div>
-      <p style="margin-bottom:12px">${say('Up to {0} attacks for {1} to {2} points. Each upgrade costs {3}.', MAX_MOVES, MIN_POINTS, ATTACK_POINTS, UPGRADE_COST)}</p>
-      <div class="rows">${pool.map(x => { const m = MOVES[x]; return `<button class="pick" data-add="${x}" ${e.moves.length < MAX_MOVES && m.cost <= left ? '' : 'disabled'}><span><b>${say(m.name)}</b> ${chip(m.el)}</span><span class="cost num">${say('{0} points', m.cost)}</span><small>${facts(m)}. ${say(m.text)}</small></button>`; }).join('')}</div></section></div>`;
+  <div class="shop" data-el="${e.el}">
+    <div class="stand"><button class="hole" aria-label="${say('See it move')}"></button>
+      <section class="panel"><div class="headline"><h2><label for="size">${say('Size')}</label></h2><b class="num" id="sizeis"></b><button class="btn" id="size1" title="${say('Original size')}" aria-label="${say('Original size')}">↺</button></div>
+        <input type="range" id="size" min="${pct(SIZE.min)}" max="${pct(SIZE.max)}" step="${pct(SIZE.step)}">
+        <p class="tip">${say('How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.', who)}</p></section></div>
+    <div class="about"><section class="panel naming"><label class="wide">${say('Name')}<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
+        <label>${say('Type')}<select id="type" data-el="${e.el}">${types(e.el, TYPES)}</select></label>
+        <label>${say('Second type')}<select id="second" ${e.el2 ? `data-el="${e.el2}"` : ''}><option value="">${say('None')}</option>${types(e.el2, TYPES.filter(t => t !== e.el))}</select></label></section>
+      <section class="panel colours"><div class="headline"><h2>${say('Colours')}</h2><button class="btn" id="plain">${say('Original colours')}</button></div>
+        <div class="slides"><div class="paints" title="${say('Tap a part of {0} or choose it here. Drag to turn it round.', who)}">${partsOf(id).map(p => `<div class="paint" data-part="${p.key}"><label><input type="color" value="${e.paint[p.key] || p.color}"><span>${say(p.name)}</span></label><button class="x" data-reset="${p.key}" aria-label="${say('Original colour: {0}', say(p.name))}" title="${say('Original colour')}">↺</button></div>`).join('')}</div></div></section></div>
+    <section class="panel own"><div class="headline"><h2>${say('Attacks')}</h2><div class="bar"><i style="width:${Math.min(100, 100 - left)}%"></i></div><b class="num">${left < 0 ? say('{0} too many', -left) : say('{0} left', left)}</b></div>
+      <div class="slides"><div class="picked">${e.moves.map((m, i) => { const u = upgraded(m), up = (k, label, v) => (canUpgrade[k](MOVES[m.id]) ? `<div class="up"><span>${label} <b class="num">${v}</b></span><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${say('Less {0}', label)}">−</button><span class="num">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && left >= UPGRADE_COST ? '' : 'disabled'} aria-label="${say('More {0}', label)}">+</button></div></div>` : '');
+        return `<div class="card" data-tell="o,${i}"><header><b>${say(u.name)}</b>${chip(u.el)}<span class="cost num">${say('{0} points', moveCost(m))}</span><button class="x" data-drop="${i}" aria-label="${say('Remove')}: ${say(u.name)}" title="${say('Remove')}">✕</button></header>${up('p', u.heal ? say('Heals %') : say('Power'), u.power || u.heal)}${up('a', say('Hits %'), u.acc)}${up('u', say('Uses'), u.uses)}</div>`; }).join('')}${`<div class="card free">${say('Free place: choose an attack from the list.')}</div>`.repeat(MAX_MOVES - e.moves.length)}</div>
+      <p class="tip" style="margin-top:7px">${say('Up to {0} attacks for {1} to {2} points. Each upgrade costs {3}.', MAX_MOVES, MIN_POINTS, ATTACK_POINTS, UPGRADE_COST)}</p></div></section>
+    <section class="panel more"><div class="headline"><h2>${say('More attacks')}</h2></div>
+      <div class="rows slides">${pool.map(x => { const m = MOVES[x]; return `<div data-tell="m,${x}"><button class="pick" data-add="${x}" ${e.moves.length < MAX_MOVES && m.cost <= left ? '' : 'disabled'}><b>${say(m.name)}</b>${chip(m.el)}<span class="cost num">${m.cost}</span></button></div>`; }).join('')}</div>
+      <label class="borrow">${say('Attack borrowed from another type')}<select id="extra">${canBorrow(e.el, e.el2).map(x => `<option value="${x}" ${x === e.extra ? 'selected' : ''}>${say(MOVES[x].name)} (${say(ELEMENTS[MOVES[x].el].name)})</option>`).join('')}</select></label>
+      <div class="screen peek"></div></section></div>`;
+  // The screen in the corner explains the attack that the mouse or the focus is on
+  const tell = what => {
+    const [kind, key] = what.split(','), m = kind === 'o' ? e.moves[key] && upgraded(e.moves[key]) : MOVES[key]; if (!m) return false; peek = [id, what];
+    $('.peek').innerHTML = `<header><b>${say(m.name)}</b>${chip(m.el)}</header><p><b>${facts(m)}</b></p><p>${say(m.text)}</p>`; return true;
+  };
+  page.querySelectorAll('[data-tell]').forEach(x => { x.onpointerenter = () => tell(x.dataset.tell); x.addEventListener('focusin', () => tell(x.dataset.tell)); });
+  if (!(peek[0] === id && tell(peek[1])) && !tell('o,0')) $('.peek').innerHTML = '';
   $('#name').value = e.name; stage.showcase(id, $('.hole')); hole(); colours(); sizes();
   const each = (k, f) => page.querySelectorAll(`[data-${k}]`).forEach(b => { b.onclick = () => { if (busy) return; note = null; f(b.dataset[k]); draw(`[data-${k}="${b.dataset[k]}"]`); }; });
   each('load', k => { if (k === id || !changed() || confirm(say('Leave {0} without building your changes?', MOKI[id].name))) { id = k; e = fresh(k); } });
   const fit = () => { const free = canBorrow(e.el, e.el2); if (!free.includes(e.extra)) e.extra = free[0]; const ok = canLearn(e.el, e.el2, e.extra); e.moves = e.moves.filter(m => ok.includes(m.id)); };
-  each('type', t => { e.el = t; if (e.el2 === t) e.el2 = null; fit(); }); each('second', t => { e.el2 = t || null; fit(); });
+  const pick = (q, f) => { $(q).onchange = v => { if (!busy) { f(v.target.value); fit(); note = null; } draw(q); }; };
+  pick('#type', t => { e.el = t; if (e.el2 === t) e.el2 = null; }); pick('#second', t => { e.el2 = t || null; });
+  pick('#extra', x => { e.extra = x; peek = [id, `m,${x}`]; });
   each('add', x => e.moves.push({ id: x, p: 0, a: 0, u: 0 })); each('drop', i => e.moves.splice(Number(i), 1));
   each('up', s => { const [i, k, d] = s.split(','); e.moves[i][k] += Number(d); });
-  $('#extra').onchange = v => { e.extra = v.target.value; fit(); note = null; draw('#extra'); };
-  $('#name').oninput = v => { e.name = v.target.value.trim(); note = null; $('#undo').disabled = !changed(); status(); };
-  $('#undo').onclick = () => { e = fresh(id); note = null; draw(); };
-  scrollTo(0, y); if (focus) $(focus)?.focus({ preventScroll: true }); status();
+  $('#name').oninput = v => { e.name = v.target.value.trim(); note = null; status(); };
+  if (drawn === id) page.querySelectorAll('.slides').forEach((l, i) => { l.scrollTop = slid[i]; }); else $('.bench [aria-pressed=true]').scrollIntoView({ block: 'nearest' });
+  drawn = id; scrollTo(0, y); if (focus) $(focus)?.focus({ preventScroll: true }); status();
 }
+undo.onclick = () => { e = fresh(id); note = null; draw(); };
 go.onclick = async () => {
   busy = true; note = null; status();
   let r; try { r = await (await fetch('/api/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...e }) })).json(); } catch { r = { ok: false, problems: ['The Moki-Builder script is not running. Start it again and press Build.'] }; }
