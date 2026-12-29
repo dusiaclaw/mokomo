@@ -41,6 +41,19 @@ export class Actor {
   }
 }
 
+/** Keeps two round bodies apart and lets them bounce. Returns how hard they met (0 = no contact). */
+export function bump(a, b, bounce = 0.6) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 0.01, over = a.r + b.r - d; if (over <= 0 || Math.abs(a.pos.y - b.pos.y) > 1.2) return 0;
+  const nx = dx / d, nz = dz / d; a.pos.x -= nx * over / 2; a.pos.z -= nz * over / 2; b.pos.x += nx * over / 2; b.pos.z += nz * over / 2;
+  const v = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz; if (v <= 0) return 0.01;
+  const j = v * (1 + bounce) / 2; a.vel.x -= j * nx; a.vel.z -= j * nz; b.vel.x += j * nx; b.vel.z += j * nz; return v;
+}
+/** Keeps a Mok on a rectangle, w and d from the middle. */
+export function fence(a, w, d) { for (const [k, m] of [['x', w - a.r], ['z', d - a.r]]) if (Math.abs(a.pos[k]) > m) { a.pos[k] = Math.sign(a.pos[k]) * m; if (a.vel[k] * a.pos[k] > 0) a.vel[k] = 0; } }
+/** Points like a stick from a towards a place; null when it is there. */
+export const toward = (a, x, z, near = 0.25) => { const dx = x - a.pos.x, dz = z - a.pos.z, d = Math.hypot(dx, dz); return d < near ? { x: 0, y: 0 } : { x: dx / d, y: -dz / d }; };
+export const solid = (geo, color, more) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...more })); m.castShadow = m.receiveShadow = true; return m; };
+
 export class World {
   constructor(stage, o) {
     Object.assign(this, { stage, o, t: 0, acc: 0, live: false, paused: false, shake: 0, time: null, fov: 40 });

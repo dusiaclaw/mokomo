@@ -1,6 +1,7 @@
 // What changed in each version of the game, newest first. The first line gives the game its version number,
 // so a new version starts with a new line here: [number, day, English, Polish]. Players read it: plain words, no names of real people.
 export const CHANGES = [
+  ['0.27', '2026-12-29', ['Three new games for two: Moki Sumo, Crumbling Floor and Splat Paint.'], ['Trzy nowe gry dla dwojga: Moki Sumo, Krucha Podłoga i Wielkie Malowanie.']],
   ['0.26', '2026-12-29', ['New Games page: games for two players on one keyboard or one tablet, or one player against the computer.', 'First game: Moki Dance-Off, with three new songs and 13 arena songs. Each player chooses easy, normal or hard.'],
     ['Nowa strona Gry: gry dla dwojga na jednej klawiaturze lub jednym tablecie albo dla jednej osoby przeciw komputerowi.', 'Pierwsza gra: Taneczny Pojedynek, z trzema nowymi piosenkami i 13 piosenkami z aren. Każdy gracz wybiera poziom łatwy, normalny lub trudny.']],
   ['0.25', '2026-12-29', ['A splash screen with all the Moki. It looks for a newer version and shows what is new before you update.', 'Settings: install Mokomo as an app, with all pictures and music, so it also starts without the server.'],
