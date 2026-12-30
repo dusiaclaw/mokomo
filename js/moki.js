@@ -268,7 +268,7 @@ export const MOKI = {
     "el2": "plain",
     "title": "The Two-Headed Knight",
     "height": "2.1 m",
-    "weight": "420 kg",
+    "weight": "419 kg",
     "look": "A horse with two crowned heads, wooden swords on both crowns and in the tower on its back. A blue eye on each shield sees everything.",
     "text": "One head plans the battle, the other one tells jokes. Together they know the way to every castle.",
     "fact": "Both heads want to eat first, so it always has two breakfasts.",
