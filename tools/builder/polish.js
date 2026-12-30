@@ -11,9 +11,11 @@ export const PL = {
   // Page
   'Build': 'Zbuduj', 'Building {0}…': 'Buduję: {0}…', 'Ready to build.': 'Gotowe do zbudowania.', 'Load a Mok': 'Wczytaj Moka', 'the Mok': 'Mok', 'See it move': 'Zobacz, jak się rusza',
   'Checking the rules…': 'Sprawdzam zasady…', 'Writing the files…': 'Zapisuję pliki…', 'Playing thousands of test battles…': 'Rozgrywam tysiące próbnych walk…', 'Saving…': 'Zapisuję w historii projektu…', 'Done!': 'Gotowe!',
+  // Materials (densities.mjs)
+  'Animal': 'Zwierzę', 'Bird with feathers': 'Ptak z piórami', 'Plant': 'Roślina', 'Bones': 'Kości', 'Bricks': 'Cegły', 'Steel': 'Stal', 'Ice': 'Lód', 'Wood': 'Drewno', 'Cardboard': 'Karton', 'Stuffed cloth': 'Wypchany materiał', 'Folded foil': 'Złożona folia', 'Bread': 'Chleb', 'Biscuit': 'Herbatnik', 'Fluffy bun or doughnut': 'Puszysta bułka lub pączek', 'Raw dough': 'Surowe ciasto', 'Filled dumpling': 'Pieróg z nadzieniem', 'Poop': 'Kupa', 'Mist of a ghost': 'Mgła ducha', 'Fire or lightning': 'Ogień lub błyskawica',
   // Tab Sizes
-  'Sizes': 'Wielkości', 'All Moki in the same scale, as big as in battles. The metres are measured on the 3D models.': 'Wszystkie Moki w tej samej skali, tak duże jak w walkach. Metry są zmierzone na modelach 3D.', 'In one row': 'W jednym rzędzie', 'Sorted by': 'Kolejność', 'All': 'Wszystkie',
-  'The metres of {0} Moki do not fit the scale yet. Build saves the new ones.': 'Metry nie pasują jeszcze do skali (liczba Moków: {0}). Zbuduj zapisze nowe.',
+  'Sizes': 'Wielkości', 'All Moki in the same scale, as big as in battles. 100% is 1 metre. The weight follows from volume and material.': 'Wszystkie Moki w tej samej skali, tak duże jak w walkach. 100% to 1 metr. Waga wynika z objętości i materiału.', 'In one row': 'W jednym rzędzie', 'Sorted by': 'Kolejność', 'All': 'Wszystkie',
+  'The metres and kilograms of {0} Moki do not fit the scale yet. Build saves the new ones.': 'Metry i kilogramy nie pasują jeszcze do skali (liczba Moków: {0}). Zbuduj zapisze nowe.',
   'Taking pictures of the Moki: {0} of {1}…': 'Robię zdjęcia Moków: {0} z {1}…', 'Move the sliders until the sizes fit together, then press Build.': 'Przesuwaj suwaki, aż wielkości będą do siebie pasować, a potem naciśnij Zbuduj.', 'Building the new sizes…': 'Buduję nowe wielkości…', 'The new sizes are saved ({0}).': 'Nowe wielkości są zapisane ({0}).',
   // List of all Moki and the buttons "Recommended"
   'All Moki': 'Wszystkie Moki', 'Choose a Mok to change it.': 'Wybierz Moka, którego chcesz zmienić.', 'Wins': 'Wygrywa', 'Recommended': 'Zalecane', 'Cancel': 'Anuluj',
@@ -36,8 +38,8 @@ export const PL = {
   'Still outside:': 'Wciąż poza celem:', 'Another type, another borrowed attack or a new attack would help here.': 'Tu pomoże inny typ, inny pożyczony atak albo nowy atak.', 'Build all of them': 'Zbuduj wszystkie', 'Building {0} Moki…': 'Buduję Moki: {0}…', '{0} Moki are built and saved ({1}).': 'Zbudowane i zapisane Moki: {0} ({1}).',
   'Do this for me': 'Zrób to za mnie', 'Take the best one found: {0}%': 'Weź najlepsze, co znalazłem: {0}%', 'Leave it as it is': 'Zostaw tak, jak jest',
   'Change the looks, stats or attacks, then press Build.': 'Zmień wygląd, statystyki albo ataki, a potem naciśnij Zbuduj.', 'Make a new attack or open one of yours, then press Build.': 'Stwórz nowy atak albo otwórz jeden ze swoich, a potem naciśnij Zbuduj.',
-  'Moki': 'Moki', 'New attacks': 'Nowe ataki', 'Looks': 'Wygląd', 'Stats': 'Statystyki', 'Height in metres': 'Wzrost w metrach', 'Weight in kilograms': 'Waga w kilogramach',
-  'Size': 'Wielkość', 'Original size': 'Pierwotna wielkość', 'How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.': 'Tak duży jest {0} w walkach i w Mokopedii. W grach dla dwojga wszystkie Moki są tej samej wielkości.',
+  'Moki': 'Moki', 'New attacks': 'Nowe ataki', 'Looks': 'Wygląd', 'Stats': 'Statystyki', 'Made of': 'Z czego jest zrobiony',
+  'Size': 'Wielkość', '100% is 1 metre': '100% to 1 metr', 'How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.': 'Tak duży jest {0} w walkach i w Mokopedii. W grach dla dwojga wszystkie Moki są tej samej wielkości.',
   'Colours': 'Kolory', 'Original colours': 'Pierwotne kolory', 'Original colour': 'Pierwotny kolor', 'Original colour: {0}': 'Pierwotny kolor: {0}',
   'Tap a part of {0} or choose it here. Drag to turn it round.': '{0}: dotknij części na modelu albo wybierz ją tutaj. Przeciągnij, żeby obrócić.',
   'Name': 'Imię', 'Type': 'Typ', 'Second type': 'Drugi typ', 'None': 'Brak', 'Attack borrowed from another type': 'Atak pożyczony z innego typu', 'Undo my changes': 'Cofnij moje zmiany',
@@ -57,7 +59,7 @@ export const PL = {
   'Choose a type.': 'Wybierz typ.', 'The second type must be a different type, or none.': 'Drugi typ musi być inny niż pierwszy albo „Brak”.', 'The borrowed attack must come from another type.': 'Pożyczony atak musi pochodzić z innego typu.',
   'Choose 1 to {0} attacks.': 'Wybierz od 1 do {0} ataków.', 'An attack': 'Atak', '{0} does not fit this type.': '{0}: ten atak nie pasuje do tego typu.', '{0} is chosen twice.': '{0}: ten atak jest wybrany dwa razy.', '{0} has an upgrade that is not allowed.': '{0}: ten atak ma niedozwolone ulepszenie.',
   'The attacks cost {0} points. The limit is {1}.': 'Koszt ataków to {0} pkt. Limit to {1}.', 'The attacks cost only {0} points. Use at least {1}.': 'Ataki kosztują tylko {0} pkt. Wykorzystaj co najmniej {1}.',
-  'The height must be between {0} and {1}.': 'Wzrost musi być między {0} a {1}.', 'The weight must be between {0} and {1}.': 'Waga musi być między {0} a {1}.', 'One of the skills is not allowed.': 'Jedna z umiejętności jest niedozwolona.', 'The skills use {0} points. They must use exactly {1}.': 'Umiejętności zużywają {0} pkt. Muszą zużyć dokładnie {1}.',
+  'The weight is not right.': 'Waga się nie zgadza.', 'Choose what the Mok is made of.': 'Wybierz, z czego jest zrobiony Mok.', 'One of the skills is not allowed.': 'Jedna z umiejętności jest niedozwolona.', 'The skills use {0} points. They must use exactly {1}.': 'Umiejętności zużywają {0} pkt. Muszą zużyć dokładnie {1}.',
   // New attacks
   'My attacks': 'Moje ataki', 'New attack': 'Nowy atak', 'Draft': 'Szkic', 'Final': 'Gotowy', 'There are no attacks of your own yet. Make the first one!': 'Nie ma tu jeszcze twoich ataków. Stwórz pierwszy!',
   'Name and description': 'Nazwa i opis', 'Name in English': 'Nazwa po angielsku', 'Name in Polish': 'Nazwa po polsku', 'What it does, in English': 'Co robi, po angielsku', 'What it does, in Polish': 'Co robi, po polsku', 'One language is enough: the other one gets the same text for now.': 'Wystarczy jeden język: drugi dostanie na razie ten sam tekst.',

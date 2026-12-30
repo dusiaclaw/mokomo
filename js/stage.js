@@ -183,6 +183,8 @@ export class Stage {
   }
   /** How big the Mok on one side is (field size in js/moki.js). */
   sizeOf(side) { return this.m?.[side]?.root.scale.x ?? 1; }
+  /** How much further away the camera stands for a close-up: by how big the Mok really is, not by how much its model was enlarged. */
+  away(side) { const m = this.m?.[side]; if (!m) return 1; const { h, w } = this.bulk(m), s = this.sizeOf(side); return Math.max(1, h * s / 2.4, w * s / 1.9); }
   /** Height and half the width of a Mok, measured once. */
   bulk(m) { if (!m.bulk) { const b = new THREE.Box3(), one = new THREE.Box3(), v = V(0, 0, 0); m.root.updateWorldMatrix(true, true); m.root.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); b.union(one.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }); b.getSize(v); const s = m.root.scale.x || 1; m.bulk = { h: Math.min(3.4, Math.max(1.6, v.y / s)), w: Math.min(1.5, Math.max(0.7, v.x / s / 2)) }; } return m.bulk; }
   /** From p, looking at l: are both Moki above the buttons, inside the picture and not behind the signs with their names? */
@@ -211,12 +213,12 @@ export class Stage {
         const a = this.spinBy + Math.sin(t * 0.16) * 0.5 * calm; p = V(Math.sin(a) * 11, 3.4, Math.cos(a) * 11); l = V(0, 3, 0);
         f = Math.min(96, 2 * Math.atan(0.445 * this.h / Math.max(1, this.h - this.bottom)) * 180 / Math.PI); break;
       }
-      case 'mine': { const a = -0.55 + t * 0.2 * calm, z = Math.max(1, this.sizeOf(0)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, 3.5 - Math.cos(a) * d); l = V(tall && this.folk[0] ? -0.55 : 0, 1.15 * z, 3.5); break; }
-      case 'foe':  { const a = 0.5 - t * 0.2 * calm, z = Math.max(1, this.sizeOf(1)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, -3.5 + Math.cos(a) * d); l = V(tall && this.folk[1] ? 0.55 : 0, 1.15 * z, -3.5); break; }
+      case 'mine': { const a = -0.55 + t * 0.2 * calm, z = this.away(0), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, 3.5 - Math.cos(a) * d); l = V(tall && this.folk[0] ? -0.55 : 0, 1.15 * z, 3.5); break; }
+      case 'foe':  { const a = 0.5 - t * 0.2 * calm, z = this.away(1), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, -3.5 + Math.cos(a) * d); l = V(tall && this.folk[1] ? 0.55 : 0, 1.15 * z, -3.5); break; }
       case 'pick': { // low, beside the page on the ground: the player comes running towards the camera
         const d = tall ? 1.35 : 1; p = V(1.5 * d, 1.75, SPOT[1].z - 2.6 * d); l = V(0.1, 1.15, SPOT[1].z + 1); f = tall ? 58 : 50; break;
       }
-      case 'side': { p = V(tall ? 17 : 9.4, tall ? 3.8 : 2.6, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1, 0); k = 4; f = tall ? 70 : 46; break; }
+      case 'side': { const far = tall ? 1 : Math.max(1, ...[0, 1].map(i => (this.m?.[i] ? this.bulk(this.m[i]).h * this.sizeOf(i) / 2.9 : 1))); p = V(tall ? 17 : 9.4 * far, tall ? 3.8 : 2.6 * far, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1 * far, 0); k = 4; f = tall ? 70 : 46; break; }
       case 'sky':  { p = V(6.4, 1.1, 5.4); l = V(0, 3.2 - Math.min(1, t) * 1.6, this.skyZ); f = 58; k = 6; break; }
       default: return;
     }

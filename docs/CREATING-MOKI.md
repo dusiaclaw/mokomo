@@ -18,7 +18,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
 - **Mokopedia texts:** all use "it". `look`: one or two sentences on what it looks like. `text`: two short, slightly funny sentences about how it lives. `fact`: one fun fact. The museum in Safari shows the same texts, the drawing and a statue by itself (from `by` and `drawing`).
 - **Drawing date:** `drawn`, as in `2026-12-28`. Ask the artist; if nobody knows, use the day the drawing arrived and say so.
-- **Height and weight:** as in `1.2 m` and `88 kg`.
+- **Height and weight:** never typed by hand, both follow from the 3D model. Height: one unit of the model is 0.6 m, times `size`; allowed are 0.3 m to 2.5 m (what the battle camera shows well). Weight: volume of the model x density of its `material`. Choose the `material` from `tools/builder/densities.mjs` (animal, bird, plant, bone, brick, foil, bread, mist ...); a new material needs a line there with its density in kg/m³ and the source, and its Polish name in `tools/builder/polish.js`. Until the model is finished put in `1.0 m` and `1 kg`; then set the size in the Moki-Builder, tab **Sizes** (100% = 1 m), and press Build: it writes `size`, `height` and `weight`.
 - Every title, look, text, fact and move needs a Polish version in `js/i18n.js`.
 
 ## 3. Type
@@ -85,7 +85,7 @@ The tab "New attacks" of the Moki-Builder writes attacks to `js/ownmoves.js`. Th
 5. Set `"status":"final"`, play it in a battle, look at pictures of it, run `node tests/texts.test.mjs` and `node tests/rules.test.mjs`, add a line to `js/changelog.js`, and show the maker. Attacks that are `final` are only changed when asked.
 
 ## 8. Checklist
-Name, type, attacks, size and colours of a finished Mok can be changed later with the Moki-Builder (see the README).
+Name, type, attacks, material, size and colours of a finished Mok can be changed later with the Moki-Builder (see the README).
 
 - [ ] Drawing, its date, name, type and special power agreed with the artist
 - [ ] The drawing itself, upright and cropped, without anybody's name, as `img/drawings/<id>.webp` (at most 1,000 px), with `drawing` in `js/moki.js`

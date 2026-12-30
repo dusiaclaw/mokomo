@@ -45,6 +45,7 @@ setLang('pl'); assert.equal(t('Less {0}', 'X'), 'Mniej: X'); setLang('xx'); asse
   for (const m of file('builder.js').matchAll(/idle = forge \? '([^']+)' : row \? '([^']+)' : '([^']+)'/g)) want.add(m[1]).add(m[2]).add(m[3]);
   for (const id of Object.keys(D.MOKI)) for (const p of partsOf(id)) want.add(p.name);
   for (const set of Object.values(ANIMATIONS)) for (const n of Object.values(set)) want.add(n);
+  for (const [n] of Object.values((await import('../tools/builder/densities.mjs')).MATERIALS)) want.add(n);
   { const fx = readFileSync(new URL('../js/fx.js', import.meta.url), 'utf8'), [colours, pieces] = ['const PALETTE = {', 'const GEO = {'].map(k => fx.slice(fx.indexOf(k), fx.indexOf('\n};', fx.indexOf(k)))); // every animation has colours and small pieces
     for (const k of [...Object.values(ANIMATIONS).flatMap(Object.keys), ...Object.values(D.MOVES).map(m => m.look).filter(Boolean)]) for (const list of [colours, pieces]) assert.match(list, new RegExp(`\\b${k}\\b`), k + ' is missing in js/fx.js'); }
   // Attacks made in the builder follow its rules and cost what their numbers say

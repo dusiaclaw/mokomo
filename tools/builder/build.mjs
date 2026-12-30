@@ -50,12 +50,12 @@ async function newPicture(id, paint, picture) {
 async function build({ id, picture, ...edit }) {
   const wrong = problems(id, edit, MOKI); if (wrong.length) return { ok: false, problems: wrong };
   const all = MOKI, old = all[id], before = await readFile(path.join(ROOT, FILES[0]), 'utf8');
-  const moves = edit.moves.map(({ id, p, a, u }) => ({ id, p, a, u })), skills = Object.fromEntries(Object.keys(old.build.skills).map(k => [k, edit.skills[k]])), { height, weight } = edit;
+  const moves = edit.moves.map(({ id, p, a, u }) => ({ id, p, a, u })), skills = Object.fromEntries(Object.keys(old.build.skills).map(k => [k, edit.skills[k]])), { height, weight, material } = edit;
   const { name: _n, by, el: _e, el2: _e2, paint: was = {}, size: oldSize = 1, keep: wasKept = [], ...rest } = old, keep = moves.map(m => m.id).filter(k => edit.keep?.includes(k)), el2 = edit.el2 || null, size = edit.size ?? 1;
   const paint = Object.fromEntries(Object.keys(PARTS[id] || {}).filter(k => edit.paint?.[k]).map(k => [k, edit.paint[k]])), same = JSON.stringify(paint) === JSON.stringify(was);
-  const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, height, weight, extra: edit.extra, ...(size !== 1 && { size }), ...(Object.keys(paint).length && { paint }), ...(keep.length && { keep }), build: { ...old.build, skills, moves } } }, text = mokiFile(next);
+  const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, height, weight, material, extra: edit.extra, ...(size !== 1 && { size }), ...(Object.keys(paint).length && { paint }), ...(keep.length && { keep }), build: { ...old.build, skills, moves } } }, text = mokiFile(next);
   if (text === mokiFile(all)) return { ok: false, problems: ['Nothing has changed.'] };
-  const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks', JSON.stringify(old.build.skills) !== JSON.stringify(skills) && 'skills', old.height !== height && `height ${old.height} to ${height}`, old.weight !== weight && `weight ${old.weight} to ${weight}`, size !== oldSize && `size ${Math.round(oldSize * 100)}% to ${Math.round(size * 100)}%`, !same && 'colours', keep.join() !== wasKept.join() && 'locks'].filter(Boolean).join(', ');
+  const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks', JSON.stringify(old.build.skills) !== JSON.stringify(skills) && 'skills', old.height !== height && `height ${old.height} to ${height}`, old.weight !== weight && `weight ${old.weight} to ${weight}`, old.material !== material && `made of ${material}`, size !== oldSize && `size ${oldSize} to ${size}`, !same && 'colours', keep.join() !== wasKept.join() && 'locks'].filter(Boolean).join(', ');
   return { what, mok: next[id], ...await save(FILES[0], text, before, `Moki-Builder: ${edit.name} (${what})`, id, same ? [] : await newPicture(id, paint, picture)) };
 }
 
@@ -85,15 +85,15 @@ async function balanced(list) {
   return { all: done, ...await save(FILES[0], text, before, `Moki-Builder: balance of ${names.length} Moki (${names.join(', ')})`, list[0].id) };
 }
 
-/** New sizes for many Moki at once (tab "Sizes"): { id: { size, height } }. The page has measured the height on the 3D model. */
+/** New sizes for many Moki at once (tab "Sizes"): { id: { size, height, weight } }. The page has measured height and weight on the 3D model. */
 async function sized(list) {
   const next = { ...MOKI }, before = await readFile(path.join(ROOT, FILES[0]), 'utf8'), what = []; let tall = 0;
-  for (const [id, { size, height }] of Object.entries(list)) {
-    const old = Object.hasOwn(MOKI, id) ? MOKI[id] : {}, wrong = problems(id, { ...old, ...old.build, size, height }, MOKI); if (wrong.length) return { ok: false, problems: wrong.map(w => (old.name ? `${old.name}: ${w}` : w)) };
-    const { size: was = 1, paint, keep, build, ...rest } = old; if (size === was && height === old.height) continue;
-    next[id] = { ...rest, height, ...(size !== 1 && { size }), ...(paint && { paint }), ...(keep && { keep }), build }; if (size !== was) what.push(`${old.name} ${Math.round(was * 100)}% to ${Math.round(size * 100)}%`); if (height !== old.height) tall++;
+  for (const [id, { size, height, weight }] of Object.entries(list)) {
+    const old = Object.hasOwn(MOKI, id) ? MOKI[id] : {}, wrong = problems(id, { ...old, ...old.build, size, height, weight }, MOKI); if (wrong.length) return { ok: false, problems: wrong.map(w => (old.name ? `${old.name}: ${w}` : w)) };
+    const { size: was = 1, paint, keep, build, ...rest } = old; if (size === was && height === old.height && weight === old.weight) continue;
+    next[id] = { ...rest, height, weight, ...(size !== 1 && { size }), ...(paint && { paint }), ...(keep && { keep }), build }; if (size !== was) what.push(`${old.name} ${height}`); else tall++;
   }
-  if (tall) what.push(`${tall} heights in metres`);
+  if (tall) what.push(`${tall} other heights and weights`);
   if (!what.length) return { ok: false, problems: ['Nothing has changed.'] };
   return save(FILES[0], mokiFile(next), before, `Moki-Builder: sizes (${what.join(', ')})`);
 }
