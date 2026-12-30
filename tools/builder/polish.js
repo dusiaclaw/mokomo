@@ -9,8 +9,22 @@ export const sayLines = text => text.split('\n').map(line => { const m = /^The p
 
 export const PL = {
   // Page
-  'Build': 'Zbuduj', 'Building…': 'Buduję…', 'Ready to build.': 'Gotowe do zbudowania.', 'Load a Mok': 'Wczytaj Moka', 'the Mok': 'Mok', 'See it move': 'Zobacz, jak się rusza',
-  'Checking the rules and playing thousands of test battles…': 'Sprawdzam zasady i rozgrywam tysiące próbnych walk…',
+  'Build': 'Zbuduj', 'Building {0}…': 'Buduję: {0}…', 'Ready to build.': 'Gotowe do zbudowania.', 'Load a Mok': 'Wczytaj Moka', 'the Mok': 'Mok', 'See it move': 'Zobacz, jak się rusza',
+  'Checking the rules…': 'Sprawdzam zasady…', 'Writing the files…': 'Zapisuję pliki…', 'Playing thousands of test battles…': 'Rozgrywam tysiące próbnych walk…', 'Saving…': 'Zapisuję w historii projektu…', 'Done!': 'Gotowe!',
+  // List of all Moki and the buttons "Recommended"
+  'All Moki': 'Wszystkie Moki', 'Choose a Mok to change it.': 'Wybierz Moka, którego chcesz zmienić.', 'Wins': 'Wygrywa', 'Recommended': 'Zalecane', 'Cancel': 'Anuluj',
+  'The number shows how often a Mok wins against all the others. The goal is {0}% to {1}%.': 'Liczba pokazuje, jak często Mok wygrywa ze wszystkimi innymi. Cel to od {0}% do {1}%.',
+  'How often it wins against all the others. The goal is {0}% to {1}%.': 'Tak często wygrywa ze wszystkimi innymi. Cel to od {0}% do {1}%.',
+  'Changes only the five skills until the Mok wins {0}% to {1}%.': 'Zmienia tylko pięć umiejętności, aż Mok będzie wygrywał od {0}% do {1}% walk.',
+  'Keeps these attacks and changes only their upgrades until the Mok wins {0}% to {1}%.': 'Zostawia te ataki i zmienia tylko ich ulepszenia, aż Mok będzie wygrywał od {0}% do {1}% walk.',
+  'Chooses other attacks from this list until the Mok wins {0}% to {1}%.': 'Wybiera inne ataki z tej listy, aż Mok będzie wygrywał od {0}% do {1}% walk.',
+  'Looking for a good balance…': 'Szukam dobrej równowagi…', '{0} wins {1}% at the moment…': '{0}: na razie {1}% wygranych…', 'Press Build to keep it.': 'Naciśnij Zbuduj, żeby to zapisać.', '{0} already wins {1}%. Nothing needs to change.': '{0}: już teraz {1}% wygranych. Nic nie trzeba zmieniać.',
+  'This alone is not enough': 'To nie wystarczy', 'What you can do': 'Co możesz zrobić', 'The goal is {0}% to {1}%.': 'Cel to od {0}% do {1}%.',
+  'With other stats alone, {0} gets to {1}%.': 'Same inne statystyki dają tyle: {0} wygrywa {1}% walk.', 'With other upgrades alone, {0} gets to {1}%.': 'Same inne ulepszenia dają tyle: {0} wygrywa {1}% walk.', 'With other attacks alone, {0} gets to {1}%.': 'Same inne ataki dają tyle: {0} wygrywa {1}% walk.',
+  'These attacks do not fit into the points. Choose others first.': 'Te ataki nie pasują do liczby punktów. Najpierw wybierz inne.',
+  'Change attacks and stats together:': 'Zmień razem ataki i statystyki:', 'Change the stats instead:': 'Zmień zamiast tego statystyki:', 'Change the upgrades of the attacks instead:': 'Zmień zamiast tego ulepszenia ataków:', 'Change the attacks instead:': 'Zmień zamiast tego ataki:', 'Then {0} wins {1}%.': 'Wtedy {0} wygrywa {1}% walk.',
+  'Choose another second type, or none.': 'Wybierz inny drugi typ albo żaden.', 'Borrow another attack from another type.': 'Pożycz inny atak z innego typu.', 'Make a weaker attack of its type in the tab New attacks.': 'Stwórz słabszy atak jego typu w zakładce Nowe ataki.', 'Make a stronger attack of its type in the tab New attacks.': 'Stwórz silniejszy atak jego typu w zakładce Nowe ataki.', 'Then press Recommended again.': 'Potem jeszcze raz naciśnij Zalecane.',
+  'Do this for me': 'Zrób to za mnie', 'Take the best one found: {0}%': 'Weź najlepsze, co znalazłem: {0}%', 'Leave it as it is': 'Zostaw tak, jak jest',
   'Change the looks, stats or attacks, then press Build.': 'Zmień wygląd, statystyki albo ataki, a potem naciśnij Zbuduj.', 'Make a new attack or open one of yours, then press Build.': 'Stwórz nowy atak albo otwórz jeden ze swoich, a potem naciśnij Zbuduj.',
   'Moki': 'Moki', 'New attacks': 'Nowe ataki', 'Looks': 'Wygląd', 'Stats': 'Statystyki', 'Height in metres': 'Wzrost w metrach', 'Weight in kilograms': 'Waga w kilogramach',
   'Size': 'Wielkość', 'Original size': 'Pierwotna wielkość', 'How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.': 'Tak duży jest {0} w walkach i w Mokopedii. W grach dla dwojga wszystkie Moki są tej samej wielkości.',
@@ -20,7 +34,7 @@ export const PL = {
   '{0} too many': 'o {0} za dużo', 'Up to {0} attacks for {1} to {2} points. Each upgrade costs {3}.': 'Najwyżej {0} ataki za {1} do {2} punktów. Każde ulepszenie kosztuje {3}.',
   'Leave {0} without building your changes?': '{0}: wyjść bez budowania zmian?',
   '{0} is built and saved ({1}). It wins {2}% of test battles.': '{0}: zbudowano i zapisano ({1}). Wygrywa {2}% próbnych walk.',
-  'That is strong: consider weaker attacks.': 'To dużo: rozważ słabsze ataki.', 'That is weak: consider stronger attacks.': 'To mało: rozważ silniejsze ataki.', 'Nicely balanced.': 'Siły są dobrze wyrównane.', 'Reload the game to see it.': 'Odśwież grę, żeby to zobaczyć.',
+  'That is strong: try “Recommended”.': 'To dużo: wypróbuj „Zalecane”.', 'That is a little weak: try “Recommended”.': 'To trochę mało: wypróbuj „Zalecane”.', 'Nicely balanced.': 'Siły są dobrze wyrównane.', 'Reload the game to see it.': 'Odśwież grę, żeby to zobaczyć.',
   // Messages
   'That did not work.': 'To się nie udało.', 'The Moki-Builder script is not running. Start it again and press Build.': 'Program Moki-Builder nie działa. Uruchom go ponownie i naciśnij Zbuduj.',
   'An old copy of the Moki-Builder is still running. Close its black window, start Moki-Builder.bat again and reload this page.': 'Wciąż działa stara kopia Moki-Buildera. Zamknij jej czarne okno, uruchom ponownie Moki-Builder.bat i odśwież tę stronę.',

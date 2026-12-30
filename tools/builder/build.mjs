@@ -1,7 +1,7 @@
 // Checks and builds a change of a Mok or of an own attack. The server starts this file anew for every request, so it always uses the newest code and data.
 // node tools/builder/build.mjs state        prints whether building is possible
-// node tools/builder/build.mjs build        reads the change from standard input and prints the result
-import { readFile, writeFile } from 'node:fs/promises'; import { execFile } from 'node:child_process';
+// node tools/builder/build.mjs build        reads the change from standard input and prints the result; with `live` behind it also a line { step, at } for every step, at = 0 to 1
+import { readFile, writeFile } from 'node:fs/promises'; import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url'; import path from 'node:path';
 import { problems, mokiFile, moveProblems, dropProblems, moveOf, movesFile } from './check.mjs';
 import { MOKI } from '../../js/moki.js'; import { MOVES } from '../../js/data.js'; import { OWN_MOVES } from '../../js/ownmoves.js'; import { PARTS } from '../../js/parts.js';
@@ -9,6 +9,14 @@ import { STORED, SOURCE } from '../../js/stored.js'; import { paintKey } from '.
 
 const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url))), FILES = ['js/moki.js', 'js/ownmoves.js'];
 const run = (cmd, ...args) => new Promise(ok => execFile(cmd, args, { cwd: ROOT, windowsHide: true, timeout: 120000 }, (e, out, err) => ok({ ok: !e, out: `${out}${err}`.trim() })));
+
+const live = process.argv[3] === 'live', tell = (step, at) => { if (live) console.log(JSON.stringify({ step, at })); };
+/** The rule checks and test battles of one Mok; tells how far they are. */
+const battles = mok => new Promise(ok => {
+  const p = spawn(process.execPath, ['tests/rules.test.mjs', `--mok=${mok}`, '--live'], { cwd: ROOT, windowsHide: true, timeout: 120000 }); let out = '', rest = '';
+  p.stdout.setEncoding('utf8').on('data', d => { const lines = (rest + d).split('\n'); rest = lines.pop(); for (const l of lines) { const m = /^PLAYED (\S+)/.exec(l); if (m) tell('battles', 0.15 + 0.7 * m[1]); else out += l + '\n'; } });
+  p.stderr.setEncoding('utf8').on('data', d => { out += d; }); p.on('error', e => ok({ ok: false, out: e.message })); p.on('close', code => ok({ ok: code === 0, out: (out + rest).trim() }));
+});
 
 async function state() {
   const branch = (await run('git', 'branch', '--show-current')).out, dirty = (await run('git', 'status', '--porcelain', '--', ...FILES)).out;
@@ -19,12 +27,12 @@ async function state() {
 async function save(file, text, before, message, mok = Object.keys(MOKI)[0], also = []) {
   const at = path.join(ROOT, file), old = await Promise.all(also.map(([f]) => readFile(path.join(ROOT, f))));
   try {
-    await writeFile(at, text); for (const [f, content] of also) await writeFile(path.join(ROOT, f), content);
-    const [rules, texts] = await Promise.all([run(process.execPath, 'tests/rules.test.mjs', `--mok=${mok}`), run(process.execPath, 'tests/texts.test.mjs')]);
+    tell('write', 0.1); await writeFile(at, text); for (const [f, content] of also) await writeFile(path.join(ROOT, f), content);
+    const [rules, texts] = await Promise.all([battles(mok), run(process.execPath, 'tests/texts.test.mjs')]);
     if (!rules.ok || !texts.ok) throw Error('The game tests did not pass:\n' + (rules.ok ? texts : rules).out.slice(0, 800));
-    const c = await run('git', 'commit', '-m', message, '--', file, ...also.map(x => x[0]));
+    tell('save', 0.9); const c = await run('git', 'commit', '-m', message, '--', file, ...also.map(x => x[0]));
     if (!c.ok) throw Error('The change could not be saved in git:\n' + c.out.slice(0, 500));
-    return { ok: true, commit: (await run('git', 'rev-parse', '--short', 'HEAD')).out, winrate: Number(/WINRATE (\d+)/.exec(rules.out)?.[1]) };
+    return { ok: true, commit: (await run('git', 'rev-parse', '--short', 'HEAD')).out, winrate: Number(/WINRATE (\d+)/.exec(rules.out)?.[1]), rates: JSON.parse(/RATES (\{.*\})/.exec(rules.out)?.[1] || 'null') };
   } catch (e) {
     await writeFile(at, before); for (const [i, [f]] of also.entries()) await writeFile(path.join(ROOT, f), old[i]); // nothing half-done stays behind
     return { ok: false, problems: [e.message, 'Everything was put back as it was.'] };
@@ -48,7 +56,7 @@ async function build({ id, picture, ...edit }) {
   const next = { ...all, [id]: { name: edit.name, by, el: edit.el, ...(el2 && { el2 }), ...rest, height, weight, extra: edit.extra, ...(size !== 1 && { size }), ...(Object.keys(paint).length && { paint }), build: { ...old.build, skills, moves } } }, text = mokiFile(next);
   if (text === mokiFile(all)) return { ok: false, problems: ['Nothing has changed.'] };
   const what = [old.name !== edit.name && `name ${old.name} to ${edit.name}`, (old.el !== edit.el || (old.el2 || null) !== el2) && `type ${[old.el, old.el2].filter(Boolean).join('+')} to ${[edit.el, el2].filter(Boolean).join('+')}`, (JSON.stringify(old.build.moves) !== JSON.stringify(moves) || old.extra !== edit.extra) && 'attacks', JSON.stringify(old.build.skills) !== JSON.stringify(skills) && 'skills', old.height !== height && `height ${old.height} to ${height}`, old.weight !== weight && `weight ${old.weight} to ${weight}`, size !== oldSize && `size ${Math.round(oldSize * 100)}% to ${Math.round(size * 100)}%`, !same && 'colours'].filter(Boolean).join(', ');
-  return { what, ...await save(FILES[0], text, before, `Moki-Builder: ${edit.name} (${what})`, id, same ? [] : await newPicture(id, paint, picture)) };
+  return { what, mok: next[id], ...await save(FILES[0], text, before, `Moki-Builder: ${edit.name} (${what})`, id, same ? [] : await newPicture(id, paint, picture)) };
 }
 
 /** A new or changed own attack, or (drop) one to delete. */
@@ -62,10 +70,10 @@ async function attack({ id = null, form, drop }) {
     if (old && JSON.stringify(old) === JSON.stringify(m)) return { ok: false, problems: ['Nothing has changed.'] };
     all[id] = m;
   }
-  return { id, ...await save(FILES[1], movesFile(before, all), before, `Moki-Builder: ${drop ? `attack ${old.name} deleted` : `attack ${all[id].name} (${old ? 'changed, ' : 'new, '}${all[id].status})`}`) };
+  return { id, move: all[id] || null, ...await save(FILES[1], movesFile(before, all), before, `Moki-Builder: ${drop ? `attack ${old.name} deleted` : `attack ${all[id].name} (${old ? 'changed, ' : 'new, '}${all[id].status})`}`) };
 }
 
-async function change(order) { const s = await state(); return s.blocked ? { ok: false, problems: [s.blocked] } : order.attack ? attack(order.attack) : build(order); }
+async function change(order) { tell('check', 0.03); const s = await state(); return s.blocked ? { ok: false, problems: [s.blocked] } : order.attack ? attack(order.attack) : build(order); }
 
 let input = ''; if (process.argv[2] === 'build') for await (const part of process.stdin.setEncoding('utf8')) input += part;
 console.log(JSON.stringify(process.argv[2] === 'build' ? await change(JSON.parse(input)) : await state()));

@@ -96,8 +96,11 @@ export function baseDamage(a, d, m, chart) {
   return v;
 }
 
+/** Copies what a turn can change. Much faster than structuredClone, which matters for thousands of test battles. */
+const copy = st => ({ ...st, f: st.f.map(f => ({ ...f, left: [...f.left] })) });
+
 export function resolveTurn(prev, picks) {
-  const st = structuredClone(prev), ev = [];
+  const st = copy(prev), ev = [];
   const roll = () => { // mulberry32
     st.rng = (st.rng + 0x6D2B79F5) | 0;
     let t = Math.imul(st.rng ^ (st.rng >>> 15), 1 | st.rng);

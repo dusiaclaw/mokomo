@@ -1,5 +1,5 @@
 // Run: node tests/rules.test.mjs   (rules first, then a balance report)
-// With --mok=brawlorian the report covers that Mok only.
+// With --mok=brawlorian the report covers that Mok only; the Moki-Builder adds --live to follow it.
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
@@ -157,16 +157,16 @@ function job({ a, k, b }) { // a against b with suggested builds, or skill k at 
 }
 if (!isMainThread) for (const j of workerData) parentPort.postMessage(job(j));
 else {
-  const only = process.argv.find(x => x.startsWith('--mok='))?.slice(6);
+  const only = process.argv.find(x => x.startsWith('--mok='))?.slice(6), live = process.argv.includes('--live');
   const jobs = only ? ids.filter(b => b !== only).map(b => ({ a: only, b })) : [...[...SKILLS.map(s => s.id), 'even'].map(k => ({ k })), ...ids.flatMap(a => ids.map(b => ({ a, b })))];
   const cores = Math.max(1, Math.min(8, availableParallelism() - 2)), done = [];
   await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((ok, no) => {
     const w = new Worker(new URL(import.meta.url), { workerData: jobs.filter((_, i) => i % cores === c) });
-    w.on('message', m => done.push(m)); w.on('error', no); w.on('exit', ok);
+    w.on('message', m => { done.push(m); if (live) console.log(`PLAYED ${done.length / jobs.length}`); }); w.on('error', no); w.on('exit', ok);
   })));
   assert.equal(done.length, jobs.length);
   const pct = v => Math.round(v * 100), avg = a => { const r = done.filter(d => d.a === a && d.b !== a); return pct(r.reduce((s, d) => s + d.rate, 0) / r.length); };
-  if (only) console.log(`WINRATE ${avg(only)}`);
+  if (only) console.log(`WINRATE ${avg(only)}\nRATES ${JSON.stringify(Object.fromEntries(done.map(d => [d.b, d.rate])))}`);
   else {
     console.log('Suggested builds, row beats column (%):\n' + ' '.repeat(11) + ids.map(i => i.slice(0, 7).padStart(8)).join(''));
     for (const a of ids) console.log(a.padEnd(11) + ids.map(b => String(pct(done.find(d => d.a === a && d.b === b).rate)).padStart(8)).join(''));
