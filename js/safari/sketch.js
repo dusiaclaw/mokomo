@@ -17,8 +17,8 @@ export async function outline(src) {
   const many = pts.length, smooth = pts.map((_, i) => { let a = 0, b = 0; for (let k = -4; k <= 4; k++) { const p = pts[(i + k + many) % many]; a += p[0]; b += p[1]; } return [a / 9 / W, b / 9 / H]; }), step = Math.max(1, many / 110); return Array.from({ length: Math.min(110, many) }, (_, i) => smooth[Math.floor(i * step) % many]);
 }
 
-/** Shows the page inside `box`; room(element) is called whenever its size changes, so that the arena can stay in view. Resolves with 0 to 1 (how good the drawing is), or null when the player closes the book. */
-export async function draw(box, { name, src, seconds = 14, room }) {
+/** Shows the page inside `box`; room(element) is called whenever its size changes, so that the arena can stay in view. Resolves with 0 to 1 (how good the drawing is), or null when the player closes the book. keep(strokes) gets the drawn lines, as points from 0 to 1 in the picture. */
+export async function draw(box, { name, src, seconds = 14, room, keep }) {
   const raw = await outline(src), px = raw.map(p => [p[0] * 220, p[1] * 180]), lo = [0, 1].map(k => Math.min(...px.map(p => p[k]))), hi = [0, 1].map(k => Math.max(...px.map(p => p[k]))), size = Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * 1.25, 30), line = px.map(p => [(p[0] - lo[0]) / size, (p[1] - lo[1]) / size]); // from here on the Mok is 1 wide or 0.8 high, so small and big ones are equally hard
   const wide = Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * 1.15) * 1.16, high = (hi[1] - lo[1]) * 1.16, view = [(lo[0] + hi[0] - wide) / 2, (lo[1] + hi[1] - high) / 2, wide, high], path = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${(p[0] * size + lo[0]).toFixed(2)} ${(p[1] * size + lo[1]).toFixed(2)}`).join('');
   const d = document.createElement('dialog'); d.className = 'sketch'; d.setAttribute('aria-labelledby', 'sketchname');
@@ -36,7 +36,7 @@ export async function draw(box, { name, src, seconds = 14, room }) {
     svg.onpointermove = e => { if (e.pointerId !== on) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = spot(q), s = strokes.at(-1), l = s.at(-1); if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.008) s.push(p); } show(); };
     svg.onpointerup = svg.onpointercancel = e => { if (e.pointerId === on) on = null; };
     ready.onclick = () => end(likeness(line, pts())); d.querySelector('#over').onclick = () => { strokes.length = 0; show(); sfx.tap(); }; d.querySelector('#shut').onclick = () => end(null); d.querySelector('#quick').onclick = () => end(0.35);
-    d.oncancel = e => { e.preventDefault(); end(null); }; d.onclose = () => { over = true; ro?.disconnect(); d.remove(); done(result); };
+    d.oncancel = e => { e.preventDefault(); end(null); }; d.onclose = () => { over = true; ro?.disconnect(); d.remove(); keep?.(strokes.map(s => s.map(p => [(p[0] * size + lo[0]) / 220, (p[1] * size + lo[1]) / 180]))); done(result); };
     const clock = now => { if (over || !d.isConnected) return; if (begun) left -= Math.min(0.1, (now - last) / 1000); last = now; bar.style.transform = `scaleX(${Math.max(0, left / seconds)})`; if (left <= 0) return end(likeness(line, pts())); requestAnimationFrame(clock); }; requestAnimationFrame(clock);
   });
 }

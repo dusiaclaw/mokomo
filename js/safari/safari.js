@@ -11,6 +11,7 @@ import { HAIRS, PAINTS, colorOf, makePerson } from './person.js';
 import { Safari, Wardrobe } from './world.js';
 import { drawMap } from './land.js';
 import { draw as sketch } from './sketch.js';
+import { pagePicture } from './caught.js';
 
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle'), pause = ms => new Promise(r => setTimeout(r, ms));
 let ui, trip = null, making = null, WildFight = null; // trip: the adventure that is being played; making: a new player
@@ -185,11 +186,12 @@ const wild = Fight => class extends Fight {
   async sketch() {
     if (this.busy || !this.ready) return; sfx.tap(); this.busy = true; this.drawMoves(false); const { foe } = this, name = MOKI[foe.cid].name, stage = ui.stage; stage.setShot('foe');
     const dock = $('.dock', screen), mine = this.plates[0], room = d => { const r = d.getBoundingClientRect(), under = r.width > innerWidth * 0.7; stage.bottom = under ? innerHeight - r.top : 0; stage.side = under ? 0 : innerWidth - r.left; }; dock.hidden = mine.hidden = true; // only the small page and the arena
-    const drawn = await sketch(screen, { name, src: stage.portraits([foe.cid], 660, 540)[foe.cid], room }); stage.side = 0; if (this.open) { dock.hidden = mine.hidden = false; this.fit(); } if (!this.open) return; if (drawn === null) { this.busy = false; return this.choose(); }
+    const src = stage.portraits([foe.cid], 660, 540)[foe.cid]; let strokes = []; const drawn = await sketch(screen, { name, src, room, keep: s => { strokes = s; } }); stage.side = 0; if (this.open) { dock.hidden = mine.hidden = false; this.fit(); } if (!this.open) return; if (drawn === null) { this.busy = false; return this.choose(); }
     this.say(t('{0} looks at your drawing…', name)); const yes = Math.random() < S.catchChance(foe, this.me.lv, drawn);
     for (let k = 0; k < 3; k++) { await pause(650); if (!this.open) return; sfx.count(false); stage.wonder(1); if (!yes && k === 1 && Math.random() < 0.5) break; } await pause(700); if (!this.open) return;
     if (!yes) { stage.dodge(1); this.pop(1, t('No!'), 'miss'); this.say(t('{0} does not want to be in the book yet.', name)); await pause(1500); if (this.open) this.pass(); return; }
-    sfx.heal(); this.pop(1, t('Yes!'), 'crit'); this.say(t('{0} likes the picture and jumps into the sketchbook!', name)); await stage.caught(1); if (this.open) this.done(0, true);
+    sfx.heal(); this.pop(1, t('Yes!'), 'crit'); ui.toast(t('{0} likes the picture and turns into a page!', name)); const page = await pagePicture({ name, src, strokes }); if (!this.open) return;
+    dock.hidden = true; this.plates.forEach(p => { p.hidden = true; }); stage.bottom = 0; $('.tools #quit', screen).hidden = true; const skip = e => { if (!e.target.closest('button, dialog')) stage.page?.skip(); }; screen.addEventListener('pointerdown', skip); await stage.caught(1, page); screen.removeEventListener('pointerdown', skip); if (this.open) this.done(0, true);
   }
 
   finish(winner) { this.over = true; setTimeout(() => this.open && this.after(winner)); }

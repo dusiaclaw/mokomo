@@ -11,6 +11,7 @@ import { FX } from './fx.js';
 import { ANIMATIONS } from './looks.js';
 import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
+import { Caught } from './safari/caught.js';
 
 const RUSHES = ['cutlery', 'charge', 'tornado', 'punches', 'claws', 'zapclaws', 'ghostclaws', 'flop', 'teeth', 'sting', 'firepunch'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
 
@@ -120,7 +121,7 @@ export class Stage {
     this.endBattle(); this.mode = 'battle'; this.model?.dispose(); this.model = null;
     const s = this.scene = new THREE.Scene();
     this.arena = ARENA_BUILDERS[arena](s);
-    this.fx = new FX(s); this.m = []; this.folk = [];
+    this.fx = new FX(s); this.m = []; this.folk = []; this.page = null;
     return s;
   }
   /** Shows an empty arena from its best side. */
@@ -136,7 +137,7 @@ export class Stage {
   endBattle() {
     if (this.world) { this.world.dispose(); this.world = null; }
     if (!this.scene) return;
-    this.fx.clear(); this.m.forEach(m => m.dispose()); this.folk.forEach(f => f?.person.dispose()); this.folk = [];
+    this.fx.clear(); this.m.forEach(m => m.dispose()); this.folk.forEach(f => f?.person.dispose()); this.folk = []; this.page?.finish(); this.page = null;
     this.scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); o.shadow?.map?.dispose(); });
     this.scene = null; this.m = null;
   }
@@ -165,11 +166,11 @@ export class Stage {
     if (!this.scene) return person.dispose(); const s = side ? -1 : 1; person.root.position.set(-1.9 * s, 0, 5.7 * s); person.root.rotation.y = Math.atan2(1.9 * s, -9 * s); this.scene.add(person.root); this.folk[side] = { person, y: 0, wave: this.t + 7, point: 0, glad: false };
   }
   /** They wave at the start, point when their Mok attacks and jump for joy when it wins. */
-  cheer(t, dt) { const near = this.w / this.h < 0.8 ? 1.3 : 1.9; for (const [i, f] of this.folk.entries()) if (f) { f.person.root.position.x = i ? near : -near; // closer on upright phones
-      const hop = f.glad ? Math.abs(Math.sin(t * 5)) * 0.32 : 0, want = t < f.until ? 1 : 0; f.point += (want - f.point) * (1 - Math.exp(-12 * dt)); f.person.root.position.y = hop; f.person.update(t, dt, { up: hop > 0.08, wave: !f.glad && t < f.wave, point: f.point }); } }
+  cheer(t, dt) { this.page?.update(dt); const near = this.w / this.h < 0.8 ? 1.3 : 1.9; for (const [i, f] of this.folk.entries()) if (f) { if (this.page && !i && !f.back) { f.person.update(t, dt, f); continue; } f.person.root.position.x = i ? near : -near; // closer on upright phones
+      const hop = f.glad ? Math.abs(Math.sin(t * 5)) * 0.32 : 0, want = t < f.until ? 1 : 0; f.point += (want - f.point) * (1 - Math.exp(-12 * dt)); f.person.root.position.y = hop; f.person.update(t, dt, { up: hop > 0.08, wave: !f.glad && t < f.wave, point: f.point, show: f.show }); if (f.back) this.page.hold(f); } }
   wonder(side) { this.m?.[side].play('cast', { dur: 0.6 }); this.fx?.ring(SPOT[side], '#fff3d6', { r: 1.8, life: 0.5, y: 0.4 }); }
-  /** A wild Mok turns into light and disappears. */
-  async caught(side) { const m = this.m[side]; m.play('aura'); m.small = true; this.fx.aura(SPOT[side], 'heal'); await this.wait(0.7); if (!this.scene) return; m.unseen = true; this.fx.burst(V(0, 1, SPOT[side].z), 'heart', { n: 34, speed: 3 }); await this.wait(0.8); if (this.scene) m.root.visible = false; }
+  /** A wild Mok becomes the drawn page (a canvas) and the player picks it up (js/safari/caught.js). */
+  caught(side, picture) { this.page = new Caught(this, side, picture); return this.page.ended; }
 
   wait(s) { return new Promise(r => setTimeout(r, s * 1000)); }
   kick(v) { if (!this.reduced.matches) this.shake = Math.max(this.shake, v); }
@@ -198,6 +199,9 @@ export class Stage {
       }
       case 'mine': { const a = -0.55 + t * 0.2 * calm, z = Math.max(1, this.sizeOf(0)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, 3.5 - Math.cos(a) * d); l = V(tall && this.folk[0] ? -0.55 : 0, 1.15 * z, 3.5); break; }
       case 'foe':  { const a = 0.5 - t * 0.2 * calm, z = Math.max(1, this.sizeOf(1)), d = 5.2 * back * z; p = V(Math.sin(a) * d, 1.7 * z, -3.5 + Math.cos(a) * d); l = V(tall && this.folk[1] ? 0.55 : 0, 1.15 * z, -3.5); break; }
+      case 'pick': { // low, beside the page on the ground: the player comes running towards the camera
+        const d = tall ? 1.35 : 1; p = V(1.5 * d, 1.75, SPOT[1].z - 2.6 * d); l = V(0.1, 1.15, SPOT[1].z + 1); f = tall ? 58 : 50; break;
+      }
       case 'side': { p = V(tall ? 17 : 9.4, tall ? 3.8 : 2.6, 0.6 + Math.sin(t) * 0.4 * calm); l = V(0, 1.1, 0); k = 4; f = tall ? 70 : 46; break; }
       case 'sky':  { p = V(6.4, 1.1, 5.4); l = V(0, 3.2 - Math.min(1, t) * 1.6, this.skyZ); f = 58; k = 6; break; }
       default: return;

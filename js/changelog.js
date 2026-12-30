@@ -19,6 +19,7 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['0.54', '2026-12-30', ['New Look · In Safari, a caught Mok turns into the page you have drawn. You run there, pick it up and hold it high. A tap skips this.'], ['Nowy wygląd · W Safari złapany Mok zamienia się w kartkę z twoim rysunkiem. Biegniesz po nią, podnosisz ją i pokazujesz. Dotknięcie pomija tę scenę.']],
   ['0.53', '2026-12-30', ['New Feature · A home page with a big picture for every part of the game. The house at the top, or the name Mokomo, always leads back to it.', 'New Look · The Games page has the painted park as its background.'], ['Nowa funkcja · Strona startowa z dużym obrazkiem dla każdej części gry. Domek na górze albo nazwa Mokomo zawsze na nią prowadzi.', 'Nowy wygląd · Tłem strony Gry jest namalowany park.']],
   ['0.52', '2026-12-30', ['Improvement · Games: the map is gone. All minigames now stand in one list, and games that play alike are next to each other.'], ['Ulepszenie · Gry: mapa zniknęła. Wszystkie minigry są teraz na jednej liście, a podobne gry stoją obok siebie.']],
   ['0.51', '2026-12-30', ['Fix · Training: the attacks of your Mok are back between the skills and the list of more attacks.', 'Fix · Safari: attacks that are not learned yet are easy to read again in the sketchbook.'], ['Poprawka · Trening: ataki twojego Moka są znów widoczne między cechami a listą kolejnych ataków.', 'Poprawka · Safari: w szkicowniku znów dobrze widać ataki, których Mok jeszcze się nie nauczył.']],

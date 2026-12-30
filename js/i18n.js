@@ -642,7 +642,7 @@ export const PL = {
   'No!': 'Nie!',
   '{0} does not want to be in the book yet.': '{0} nie chce jeszcze trafić do szkicownika.',
   'Yes!': 'Tak!',
-  '{0} likes the picture and jumps into the sketchbook!': '{0} lubi ten rysunek i wskakuje do szkicownika!',
+  '{0} likes the picture and turns into a page!': '{0} lubi ten rysunek i zamienia się w kartkę!',
   '{0} is now level {1}!': '{0} ma teraz poziom {1}!',
   '{0} has learned {1}!': '{0} zna nowy atak: {1}!',
   '{0} comes along with you.': '{0} idzie z tobą.',
