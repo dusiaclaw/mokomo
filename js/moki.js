@@ -468,6 +468,7 @@ export const MOKI = {
     "name": "Petarda",
     "by": ["c1"],
     "el": "ember",
+    "el2": "brawl",
     "title": "The Short Fuse",
     "height": "1.2 m",
     "weight": "40 kg",
@@ -477,8 +478,9 @@ export const MOKI = {
     "drawn": "2026-12-29",
     "drawing": "img/drawings/petarda.webp",
     "gift": {"atk":8},
-    "extra": "haymaker",
+    "extra": "dripdart",
     "glb": null,
+    "size": 1.25,
     "build": {
       "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
       "moves": [
