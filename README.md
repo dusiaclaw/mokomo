@@ -77,6 +77,7 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 - `node tests/rules.test.mjs`: rules and a balance report
 - `node tests/games.mjs [ids]`: plays the games for two to the end, computer against computer (requirements at the top of the file)
 - `node tests/math.test.mjs`: the sums of the math games and their pictures
+- `node tests/pages.mjs`: Training and the Safari sketchbook show their attacks, on a PC and a phone (requirements at the top of the file)
 - `node tests/safari.test.mjs`: the rules of Safari (homes of the Moki, levels, catching, saved adventures)
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
 
