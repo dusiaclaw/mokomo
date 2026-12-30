@@ -42,8 +42,8 @@ Wild is only for moves that every Mok can learn. It is never strong or weak.
 Moki are normally built in code, in `builders` in `js/models.js`. That keeps one style and lets every part move.
 
 - Faces **+z**, stands on **y = 0**, about **2 units tall**.
-- **New Moki use the smooth, painted style** (first used for `goran`; the older ones are still low-poly with visible facets): melt `stick` and `egg` shapes together with `melt`, and cover them with one smooth skin with `sculpt`. Bones bend the skin at the neck, tail and legs. Wrap shapes in `once`, so they are made only once.
-- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts. `spun` stacks flat rings into upright bodies, heads and hats: use it for crisp stripes, which blur on a `sculpt` skin (see `dziwak`). `cloth3d` makes thin fluttering cloth, and `metalSky` as `envMap` makes metal shine (see `kogut`).
+- **New Moki use the smooth, painted style** (first used for `goran`; since v0.44 all Moki have it): melt `stick` and `egg` shapes together with `melt`, and cover them with one smooth skin with `sculpt`. Bones bend the skin at the neck, tail and legs. Wrap shapes in `once`, so they are made only once.
+- Painted details come from the `skin` settings of a material: `size`, `scales`, `relief`, `crayon` strokes and `spots`. Use `pleats` for fan wings, `sheet` for webbing and `tube` for thin parts. `spun` stacks flat rings into upright bodies, heads and hats: use it for crisp stripes, which blur on a `sculpt` skin (see `dziwak`). `cutOut` cuts round patches with crisp edges into a `sculpt` skin (see `brawlorian`). `cloth3d` makes thin fluttering cloth, and `metalSky` as `envMap` makes metal shine (see `kogut`).
 - `r.livelyEye` makes an eye with a pupil that looks around, and eyelids that blink.
 - Put moving parts in these lists, and they move by themselves:
 

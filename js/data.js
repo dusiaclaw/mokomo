@@ -162,6 +162,16 @@ export const MOVES = {
   pileofbones: { name: 'Pile of Bones', el: 'ghost', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'pile', effect: 'guard', first: true, text: 'Goes first and falls apart. Whoever hits a pile of bones does 65% less damage this turn.' },
   ninelives: { name: 'Nine Lives', el: 'ghost', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', look: 'lives', text: 'A cat has nine of them. Restores a good quarter of its health.' },
   sting: { name: 'Sting', el: 'bug', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'melee', look: 'sting', effect: 'weak', text: 'One quick stab with the stinger. The target hits 25% softer for 3 turns.' },
+  // The ghost with the candle
+  wisps: { name: 'Will-o’-Wisps', el: 'ghost', kind: 'hit', cost: 23, power: 16, acc: 93, uses: 6, fx: 'spray', look: 'wisps', effect: 'burn', text: 'His five little flames fly off and all land on the target. It burns for 3 turns.' },
+  boo: { name: 'Boo!', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'boo', effect: 'weak', text: 'Opens his mouth as wide as it goes. The scared target hits 25% softer for 3 turns.' },
+  candlecrash: { name: 'Candle Crash', el: 'ghost', kind: 'hit', cost: 40, power: 52, acc: 70, uses: 3, fx: 'sky', look: 'candle', text: 'His candle grows as big as a tower and falls over. Happy birthday!' },
+  candleout: { name: 'Candle Out', el: 'ghost', kind: 'self', cost: 19, acc: 100, uses: 2, fx: 'aura', look: 'snuff', effect: 'hide', first: true, text: 'Goes first and blows out the candle. In the dark, attacks miss him this turn, and his next one hits 35% harder.' },
+  // Fire and darkness
+  flarewave: { name: 'Flare Wave', el: 'ember', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'spray', look: 'flares', text: 'A whole wave of red flares, just like at the stadium.' },
+  fireshield: { name: 'Fire Shield', el: 'ember', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'firering', effect: 'guard', first: true, text: 'Goes first. A ring of fire stops 65% of the damage this turn.' },
+  firepunch: { name: 'Fire Punch', el: 'ember', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'firepunch', text: 'A fist in flames. It does not even need a glove.' },
+  darkray: { name: 'Dark Ray', el: 'dark', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'bolt', look: 'darkray', effect: 'weak', text: 'A black ray from the jewel in his crown. The target hits 25% softer for 3 turns.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },

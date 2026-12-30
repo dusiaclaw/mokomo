@@ -16,6 +16,11 @@ async function one(id) {
     for (let n = 0; n < (['dance', 'splat', 'treasure', 'volley', 'hockey', 'whack', 'catch', 'memory', 'egg', 'math'].includes(id) ? 1 : 2); n++) {
       p.evaluate(([id, n]) => import('/js/games/list.js').then(({ GAMES }) => __mokomo.play(GAMES.find(g => g.id === id), { cids: n ? ['goran', 'mip'] : ['kogut', 'brawlorian'], alone: true, levels: [1, 1], song: 'waddle' }, { cpu: [true, true], rate: 4 })), [id, n]).catch(() => {});
       await p.waitForFunction(() => __mokomo.match?.world.live && __mokomo.match.result === undefined, null, { timeout: 15000 });
+      // The Mokopedia has just shown this Mok: its shapes must have reached the graphics card again (once they had not, and only its eyes were left)
+      if (!n && await p.evaluate(() => new Promise(ok => {
+        const gl = __mokomo.stage.r.getContext(); let m; setTimeout(ok, 3000, false); __mokomo.match.world.a.find(a => a.cid === 'brawlorian').rig.root.traverse(q => { if (q.geometry?.name === 'brawlorian-skin') m = q; });
+        m.onAfterRender = () => { m.onAfterRender = () => {}; ok(!gl.getVertexAttrib(gl.getAttribLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'position'), gl.VERTEX_ATTRIB_ARRAY_ENABLED)); };
+      }))) throw Error('a Mok has lost its body');
       for (let k = 1, t0 = Date.now(); Date.now() - t0 < 100000; k++) { if (!n && k < 6) await p.screenshot({ path: `${OUT}/${id}-${k}.png` }); await p.waitForTimeout(1200); if (await p.evaluate(() => __mokomo.match.result !== undefined)) break; }
       const r = await p.evaluate(() => [__mokomo.match.result, __mokomo.match.wins, (document.querySelector('dialog.results') || document.querySelector('.banner')).innerText.split('\n').slice(0, 3).join(' | ')]); if (r[0] === undefined) throw Error('did not end');
       wins[r[0]] = (wins[r[0]] || 0) + 1; last = r; await p.waitForTimeout(500);

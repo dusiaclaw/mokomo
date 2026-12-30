@@ -722,5 +722,56 @@ export const MOKI = {
         {"id":"pileofbones","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "mim": {
+    "name": "Mim",
+    "by": ["c3"],
+    "el": "ghost",
+    "title": "The Candle Keeper",
+    "height": "1.4 m",
+    "weight": "0.3 kg",
+    "look": "A tall white ghost with round blue eyes and a big laughing mouth. He holds a candle in both hands, and blue flames float all around him.",
+    "text": "He carries his candle through dark hallways because he is a little afraid of the dark himself. When he says boo, he is usually the first to jump.",
+    "fact": "At birthday parties he is not allowed near the cake: he blows out all the candles.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/mim.webp",
+    "gift": {"luk":8},
+    "extra": "lightsout",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":24,"def":14,"spd":22,"luk":18},
+      "moves": [
+        {"id":"wisps","p":0,"a":0,"u":0},
+        {"id":"boo","p":0,"a":0,"u":0},
+        {"id":"candlecrash","p":0,"a":0,"u":0},
+        {"id":"candleout","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "ogem": {
+    "name": "Ogem",
+    "by": ["c2"],
+    "el": "ember",
+    "el2": "dark",
+    "title": "The Lord of Eight Flames",
+    "height": "2.1 m",
+    "weight": "96 kg",
+    "look": "A strong brown creature with a black mask and a huge crown of bones with a blue and green jewel. Eight flames burn on him: four on the crown, two on the shoulders and two on the pole at his waist.",
+    "text": "His crown is so wide that he goes through every door sideways. Nobody has ever seen him without it, not even his barber.",
+    "fact": "He never needs a torch, but he has burned eleven umbrellas.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/ogem.webp",
+    "gift": {"atk":8},
+    "extra": "chainrattle",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":28,"def":20,"spd":16,"luk":12},
+      "moves": [
+        {"id":"flarewave","p":0,"a":0,"u":0},
+        {"id":"fireshield","p":0,"a":0,"u":0},
+        {"id":"firepunch","p":0,"a":0,"u":0},
+        {"id":"darkray","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

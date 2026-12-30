@@ -12,7 +12,7 @@ import { ANIMATIONS } from './looks.js';
 import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 
-const RUSHES = ['charge', 'tornado', 'punches', 'claws', 'zapclaws', 'ghostclaws', 'flop', 'teeth', 'sting'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
+const RUSHES = ['charge', 'tornado', 'punches', 'claws', 'zapclaws', 'ghostclaws', 'flop', 'teeth', 'sting', 'firepunch'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
 
 const ARENA_BUILDERS = { ...RUINS, ...STADIUMS, ...PLACES };
 /** Fills a scene with an arena; returns { update(t) }. */
@@ -218,7 +218,7 @@ export class Stage {
   async act(ev) { // a Mok uses a move; ends at the moment of impact
     if (this.folk[ev.side]) this.folk[ev.side].until = this.t + 1.1;
     const me = ev.side, you = 1 - me, a = this.m[me], z = SPOT[you].z, big = ev.power >= 34;
-    const target = V(0, 1.2 * this.sizeOf(you), z), dir = me ? 1 : -1;
+    const target = V(0, 1.2 * this.sizeOf(you), z), dir = me ? 1 : -1; a.trick = ev.el; // some Moki have a movement of their own for an attack (Mim)
     if (ev.fx === 'aura') {
       this.setShot(me ? 'foe' : 'mine', true);
       sfx.aura(ev.el); this.fx.aura(SPOT[me], ev.el); a.play(ev.el === 'pile' ? 'crumble' : 'aura');
@@ -248,6 +248,7 @@ export class Stage {
     this.setShot('side'); sfx.shoot(ev.el);
     if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); if (ev.el === 'megastink') this.kick(0.4); if (ev.el === 'mud') setTimeout(() => { if (this.scene) this.fx.puddle(SPOT[you]); }, 330); return this.wait(0.5); }
     if (['glove', 'plunger', 'boomerang', 'rainbow', 'unseen', 'hairball', 'bone'].includes(ev.el)) return this.fx.fly(from, target, ev.el);
+    if (ev.el === 'darkray') return this.fx.ray(from, target);
     if (ev.el === 'petard') { const flown = this.fx.petard(from, target); flown.then(() => { if (this.scene) sfx.thud(0.8); }); return flown; }
     return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
   }
@@ -301,6 +302,8 @@ export class Stage {
     if ((this.mode === 'battle' || this.mode === 'game') && this.slow > 0.034 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
 
     const { r, cam } = this;
+    // three.js marks shapes drawn with shadows as sent for the next picture, too. If their Mok was disposed in between, a new one with the same shapes stayed invisible: so skip a number
+    r.info.render.frame++;
     if (this.mode === 'game' && this.world) {
       this.world.tick(raw); if (!this.world) return;
       r.setClearColor('#1c3046', 1); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.clear();
