@@ -773,5 +773,58 @@ export const MOKI = {
         {"id":"darkray","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "sniadanko": {
+    "name": "Śniadanko",
+    "by": ["c4"],
+    "el": "bloom",
+    "el2": "plain",
+    "title": "The Most Important Meal",
+    "height": "0.6 m",
+    "weight": "0.4 kg",
+    "look": "A slice of brown bread with two halves of an egg for eyes and a slice of pickle for a mouth. He holds a fork in one hand and a knife in the other.",
+    "text": "He is the first to get up in the morning and wakes everybody by banging his cutlery together. Nobody is allowed to leave the house without him.",
+    "fact": "When Śniadanko is big enough for the toaster, he becomes Breakfast. He is looking forward to it already.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/sniadanko.webp",
+    "gift": {"hp":8},
+    "extra": "polskiesmaki",
+    "glb": null,
+    "build": {
+      "skills": {"hp":30,"atk":22,"def":22,"spd":14,"luk":12},
+      "moves": [
+        {"id":"forkandknife","p":0,"a":0,"u":0},
+        {"id":"pickleshot","p":0,"a":0,"u":0},
+        {"id":"sunnysideup","p":0,"a":0,"u":0},
+        {"id":"secondbreakfast","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "breakfast": {
+    "name": "Breakfast",
+    "by": ["c4"],
+    "el": "bloom",
+    "el2": "psychic",
+    "title": "The Mind of the Morning",
+    "size": 1.25,
+    "height": "1.4 m",
+    "weight": "2 kg",
+    "look": "A big, dark brown slice of toast with egg eyes, a nose of mayonnaise and wild hair of smoked cheese. His mouth is a pickle cut in two, and his fork and knife have grown with him.",
+    "text": "He knows what you want to eat before you know it yourself. Unfortunately, he always thinks that it is him.",
+    "fact": "He used to be Śniadanko. Then he went into the toaster, and he came out crispy, grown up and with hair.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/breakfast.webp",
+    "gift": {"atk":8},
+    "extra": "forkandknife",
+    "glb": null,
+    "build": {
+      "skills": {"hp":26,"atk":28,"def":16,"spd":18,"luk":12},
+      "moves": [
+        {"id":"flyingcutlery","p":0,"a":0,"u":0},
+        {"id":"cheesetangle","p":0,"a":0,"u":0},
+        {"id":"mayosplat","p":0,"a":0,"u":0},
+        {"id":"brainfood","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

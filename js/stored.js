@@ -1,6 +1,6 @@
 // Written by tools/moki-files/make.mjs and the Moki-Builder: please do not edit. Which files in img/moki/ belong to which state of the code.
 // Per Mok: the fingerprint of its code in js/models.js and that of its colours in js/moki.js.
-export const SOURCE = 't22xpy';
+export const SOURCE = '1orpum9';
 export const STORED = {
   brawlorian: ['xh8m5p', 'ztntfp'],
   goran: ['1c4tq5b', 'ztntfp'],
@@ -32,4 +32,6 @@ export const STORED = {
   moskelekot: ['1noh4g6', 'ztntfp'],
   mim: ['1mzzazd', 'ztntfp'],
   ogem: ['vk0usy', 'ztntfp'],
+  sniadanko: ['k5tvst', 'ztntfp'],
+  breakfast: ['npu0zk', 'ztntfp'],
 };

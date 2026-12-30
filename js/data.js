@@ -172,6 +172,15 @@ export const MOVES = {
   fireshield: { name: 'Fire Shield', el: 'ember', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'firering', effect: 'guard', first: true, text: 'Goes first. A ring of fire stops 65% of the damage this turn.' },
   firepunch: { name: 'Fire Punch', el: 'ember', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'firepunch', text: 'A fist in flames. It does not even need a glove.' },
   darkray: { name: 'Dark Ray', el: 'dark', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'bolt', look: 'darkray', effect: 'weak', text: 'A black ray from the jewel in his crown. The target hits 25% softer for 3 turns.' },
+  // The two breakfasts
+  forkandknife: { name: 'Fork and Knife', el: 'plain', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'cutlery', text: 'First the fork, then the knife. Good manners matter, even in a battle.' },
+  pickleshot: { name: 'Pickle Shot', el: 'bloom', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'pickle', effect: 'weak', text: 'A whole jar of pickle slices. The target pulls a sour face and hits 25% softer for 3 turns.' },
+  sunnysideup: { name: 'Sunny Side Up', el: 'plain', kind: 'hit', cost: 35, power: 40, acc: 78, uses: 4, fx: 'sky', look: 'friedegg', effect: 'slow', text: 'A giant fried egg lands on the target. Covered in yolk, it moves at half speed for 3 turns.' },
+  secondbreakfast: { name: 'Second Breakfast', el: 'plain', kind: 'self', cost: 23, heal: 23, acc: 100, uses: 2, fx: 'aura', look: 'breakfast', text: 'Bread, egg and pickles once again. Restores 23% of its health.' },
+  flyingcutlery: { name: 'Flying Cutlery', el: 'psychic', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'spray', look: 'flycutlery', text: 'He only thinks of lunch, and the whole cutlery drawer comes flying.' },
+  cheesetangle: { name: 'Cheese Tangle', el: 'bloom', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'spray', look: 'cheese', effect: 'slow', text: 'Strings of smoked cheese wrap around the target and halve its speed for 3 turns.' },
+  mayosplat: { name: 'Mayo Splat', el: 'bloom', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'bolt', look: 'mayo', effect: 'weak', text: 'A big blob straight from his nose. The slippery target hits 25% softer for 3 turns.' },
+  brainfood: { name: 'Brain Food', el: 'psychic', kind: 'self', cost: 15, acc: 100, uses: 3, fx: 'aura', look: 'breakfast', effect: 'power', text: 'Nobody can think on an empty stomach. Hits 35% harder for 3 turns.' },
   // Wild: every Mok can learn these
   firstclaw:   { name: 'First Claw',    el: 'wild',  kind: 'hit',  cost: 14, power: 15, acc: 100, uses: 8, fx: 'melee', first: true, text: 'Always goes before normal moves.' },
   shouldercrash:{ name: 'Shoulder Crash', el: 'wild', kind: 'hit', cost: 20, power: 26, acc: 90, uses: 8,  fx: 'melee', text: 'Full body weight, no tricks.' },

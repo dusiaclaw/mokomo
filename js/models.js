@@ -725,6 +725,112 @@ function hose(r, parent, color, thick, name, n = 26, sides = 11) {
   };
 }
 
+// --- Helpers for the breakfast (sniadanko, breakfast): toast, eggs, pickles, cutlery ---
+/** The colours of the bread: crust (middle, light, dark), crumb (light, dark, holes, rim) and eyelids. Breakfast has been in the toaster for a while. */
+const BREAD = {
+  sniadanko: { crust: ['#a9622b', '#c07c3e', '#7d431b'], crumb: ['#d6ad7c', '#c39a68', '#93622f', '#c39a68'], lid: '#b97a45' },
+  breakfast: { crust: ['#7a4119', '#96592c', '#4e270f'], crumb: ['#b9793a', '#9a5d28', '#4a260f', '#6e3b17'], lid: '#96592c' },
+};
+const bark = (id, up) => { const [c, l, d] = BREAD[id].crust; return up > 0 ? mix(c, l, up * 0.7) : mix(c, d, -up * 0.7); };
+/** A flat shape with rounded edges: d2(x, y) is its outline, T half its thickness. */
+const slab = (d2, T, round, [x0, y0, x1, y1]) => { const f = (x, y, z) => { const a = d2(x, y) + round, c = Math.abs(z) - T + round; return Math.hypot(Math.max(a, 0), Math.max(c, 0)) + Math.min(Math.max(a, c), 0) - round; }; f.min = [x0, y0, -T]; f.max = [x1, y1, T]; return f; };
+/** A flat piece cut out along an outline of points, t half as thick, with a small bevel. */
+const plate2 = (pts, t, bevel) => { const g = toCreasedNormals(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 2 * (t - bevel), bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2 }).translate(0, 0, bevel - t), 0.5); g.deleteAttribute('uv'); return g; };
+/** The outline of a slice of bread. */
+const loaf = (() => {
+  const crown = egg([0, 1.55, 0], [0.55, 0.455, 9]), lobes = stick([-0.36, 1.63, 0], 0.245, [0.36, 1.63, 0], 0.245), join = (a, b, s) => { const h = Math.max(s - Math.abs(a - b), 0) / s; return Math.min(a, b) - h * h * s / 4; };
+  return (x, y) => { const qx = Math.abs(x) - 0.45, qy = Math.abs(y - 0.97) - 0.53, box = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 0.11; return join(join(box, lobes(x, y, 0), 0.06), crown(x, y, 0), 0.08); };
+})();
+/** The body: a crust, and on both sides the crumb with its little holes. */
+function toast(r, id) {
+  const b = r.joint(r.body, 0, 0, 0), T = 0.18, [light, dark, hole, rim] = BREAD[id].crumb, dry = { flatShading: false, vertexColors: true, roughness: 0.8, skin: { size: 1.6, scales: 0, relief: 0, crayon: 0.14, spots: 0 } };
+  r.add(b, once(id + '-crust', () => sculpt(slab(loaf, T, 0.06, [-0.63, 0.32, 0.63, 2.02]), 0.05, (x, y, z, up) => bark(id, up))), '#ffffff', [], [], [1, 1, 1], 0, dry);
+  r.add(b, once(id + '-crumb', () => {
+    const part = v => v - Math.floor(v), holes = Array.from({ length: 150 }, (_, i) => [(part(i * 0.7549 + 0.3) - 0.5) * 1.1, 0.41 + part(i * 0.5698 + 0.1) * 1.52, (i % 2 ? 1 : -1) * (T + 0.016), 0.01 + 0.017 * part(i * 0.367) ** 2, 0.8 + 0.5 * part(i * 0.217)]); // spread evenly, but not in rows
+    const near = (x, y, z) => { let d = 9; for (const [a, c, e, q, w] of holes) d = Math.min(d, Math.hypot((x - a) / w, (y - c) * w, z - e) - q); return d; };
+    const plain = slab((x, y) => loaf(x, y) + 0.058, T + 0.012, 0.045, [-0.6, 0.36, 0.6, 1.98]), f = (x, y, z) => { const p = plain(x, y, z); return p < -0.05 || p > 0.06 ? p : Math.max(p, -near(x, y, z)); }; f.min = plain.min; f.max = plain.max;
+    return sculpt(f, 0.029, (x, y, z) => mix(mix(light, dark, 0.5 + 0.5 * Math.sin(x * 9 + Math.sin(y * 7) * 2)).lerp(new THREE.Color(rim), 0.85 * (1 - span(-loaf(x, y), 0.07, 0.24))), hole, 1 - span(near(x, y, z), 0.002, 0.018)));
+  }), '#ffffff', [], [], [1, 1, 1], 0, dry);
+  return b;
+}
+/** Half a boiled egg as an eye: the yolk is the pupil and slides about, eyelids of bread close over it. rx, ry: half its size; yr: the yolk; home: where the yolk rests. */
+function eggEye(r, parent, id, [x, y, z], tilt, rx, ry, yr, home) {
+  const e = r.joint(parent, x, y, z + 0.045), T = 0.075, soft = { flatShading: false, roughness: 0.22 }; e.rotation.z = tilt;
+  const oval = egg([0, 0, 0], [rx, ry, 9]), line = (px, py) => oval(px / (1 - 0.13 * py / ry), py, 0);
+  r.tag(r.add(e, once(id + '-egg', () => { const g = sculpt(slab(line, T, 0.06, [-rx * 1.12, -ry, rx * 1.12, ry]), 0.032, () => '#ffffff'); g.deleteAttribute('color'); return g; }), '#fffdf6', [], [], [1, 1, 1], 0.1, soft), 'white');
+  const yolk = r.joint(e, home[0], home[1], T - 0.006); r.tag(r.add(yolk, once(id + '-yolk', () => tint(new THREE.SphereGeometry(1, 32, 20).rotateX(PI / 2).scale(yr, yr, 0.05), (px, py) => mix('#ffc42e', '#f3a413', span(Math.hypot(px, py) / yr, 0.45, 1)))), '#ffffff', [], [], [1, 1, 1], 0, { ...soft, vertexColors: true, roughness: 0.3 }), 'iris');
+  r.tag(r.add(yolk, new THREE.SphereGeometry(1, 12, 8), '#ffffff', [-yr * 0.32, yr * 0.38, 0.044], [], [yr * 0.17, yr * 0.13, 0.008], 1, soft), 'light');
+  const box = r.joint(e, 0, 0, 0); box.scale.set(rx * 1.14, ry * 1.07, T + 0.06); // inside, the lids are parts of a ball
+  const lids = [1, -1].map(up => { const j = r.joint(box, 0, 0, 0); r.tag(r.add(j, new THREE.SphereGeometry(1, 28, 10, 0, PI * 2, 0, PI / 2).scale(1, up, 1), BREAD[id].lid, [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.7 }), 'lid'); return j; });
+  return { e, yolk, home, lids, tilt, rx, ry, yr };
+}
+/** Two halves of a slice of pickle as a mouth. smile bends the cut, base: how far it is always open, hinge: opens like a beak instead of straight. */
+function pickleMouth(r, parent, id, { at: [x, y, z], R, smile = 0, roll = 0, base = 0, hinge = false }) {
+  const m = r.joint(parent, x, y, z + 0.05), T = 0.06, cut = px => smile * (px * px - R * R * 0.35), wet = { flatShading: false, vertexColors: true, roughness: 0.25 }; m.rotation.z = roll;
+  let hole = null;
+  if (!hinge) { hole = r.joint(m, 0, cut(0), -0.025); r.add(hole, new THREE.SphereGeometry(1, 28, 16), '#3a1512', [], [], [R * 0.8, R * 0.5, 0.03], 0, { flatShading: false, roughness: 0.6 }); r.add(hole, new THREE.SphereGeometry(1, 20, 12), '#e2707c', [0, -R * 0.24, 0.018], [], [R * 0.42, R * 0.2, 0.025], 0, { flatShading: false, roughness: 0.4 }); }
+  const halves = [1, -1].map(up => {
+    const j = r.joint(m, hinge ? -R * 0.95 : 0, 0, 0), g = r.joint(j, hinge ? R * 0.95 : 0, 0, 0), n = up > 0 ? '0' : '1';
+    r.add(g, once(id + '-pickle' + n, () => {
+      const half = (q, t, color) => { // from one end of the cut round to the other, and back along the cut
+        const line = px => cut(px) + (q < R ? up * 0.006 : 0); let lo = -0.6, hi = 1; for (let i = 0; i < 24; i++) { const c = (lo + hi) / 2; q * Math.sin(c) < line(q * Math.cos(c)) ? lo = c : hi = c; }
+        const from = up > 0 ? lo : PI - lo, to = up > 0 ? PI - lo : PI * 2 + lo, end = q * Math.cos(lo) * up, pts = [...Array.from({ length: 41 }, (_, i) => { const c = from + (to - from) * i / 40; return [q * Math.cos(c), q * Math.sin(c)]; }), ...Array.from({ length: 15 }, (_, i) => { const px = end * ((i + 1) / 8 - 1); return [px, line(px)]; })];
+        return tint(plate2(pts, t, 0.01), color);
+      };
+      return mergeGeometries([half(R, T - 0.008, (px, py, pz) => mix('#2f5a20', '#4c7a2c', (pz + T) / T / 2)), half(R - 0.024, T, (px, py) => mix('#c3d98a', '#e0ecb4', span(Math.hypot(px, py), R * 0.35, R * 0.85)))]);
+    }), '#ffffff', [], [], [1, 1, 1], 0, wet);
+    r.add(g, once(id + '-seeds' + n, () => mergeGeometries(Array.from({ length: 14 }, (_, i) => { const a = i < 10 ? i / 10 * PI * 2 + 0.2 : i / 4 * PI * 2 + 0.7, q = R * (i < 10 ? 0.52 : 0.2); return [a, q * Math.cos(a), q * Math.sin(a)]; }).filter(([, px, py]) => up * (py - cut(px)) > 0.028).map(([a, px, py]) => new THREE.SphereGeometry(1, 12, 8).scale(R * 0.14, R * 0.062, 0.012).rotateZ(a).translate(px, py, T)))), '#f3f1cd', [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.3 });
+    return { j, up };
+  });
+  r.lips.push(f => {
+    const o = base + f.open * (hinge ? 0.75 : 1);
+    halves.forEach(({ j, up }) => { if (hinge) j.rotation.z = up * 0.27 * o; else { j.position.y = up > 0 ? 0.05 * o : -0.17 * o; j.rotation.z = up * f.skew * 0.05; } });
+    if (hole) { hole.visible = o > 0.05; hole.position.y = cut(0) - 0.06 * o; hole.scale.set(1, Math.max(0.01, Math.min(1, o * 0.75)), 1); }
+    const w = 0.93 + 0.08 * f.wide; m.scale.set(w, 2 - w, 1); m.rotation.z = roll + f.skew * 0.06 + (f.corner < 0 ? f.corner * 0.05 : 0);
+  });
+  return m;
+}
+/** Short arms: the first hand holds a fork, the second a knife. Both stay upright, except when he stabs. */
+function cutleryArms(r, id, thick, { reach = 0, big = 1, lean: out = 0.1 } = {}) { // reach: longer arms, big: size of the cutlery, lean: how far it leans outwards
+  const metal = { flatShading: false, roughness: 0.26, metalness: 0.72 }, q = new THREE.Quaternion(), lean = new THREE.Quaternion(), turn = new THREE.Euler();
+  const fork = () => sculpt(melt(0.03, stick([0, -0.37, 0], 0.036, [0, 0.36, 0], 0.024), egg([0, 0.5, 0], [0.088, 0.12, 0.034]), ...[-0.069, -0.023, 0.023, 0.069].map(x => stick([x, 0.54, 0], 0.0165, [x, 0.84, 0], 0.013))), 0.016, () => '#ffffff');
+  const knife = () => { const right = new THREE.CatmullRomCurve3([[0.04, -0.36], [0.036, 0.1], [0.032, 0.2], [0.055, 0.27], [0.062, 0.4], [0.062, 0.6], [0.045, 0.76], [0.008, 0.86]].map(([x, y]) => V(x, y, 0)), false, 'catmullrom', 0.35).getPoints(40).map(p => [p.x, p.y]); return plate2([[-0.03, -0.395], [0.03, -0.395], ...right, [-0.03, 0.82], [-0.05, 0.7], [-0.055, 0.27], [-0.032, 0.2], [-0.036, 0.1], [-0.04, -0.36]], 0.016, 0.01); };
+  const hands = [-1, 1].map((s, i) => {
+    const a = r.joint(r.body, s * 0.55, 0.93, 0, r.arms), E = [s * (0.17 + reach * 0.7), -0.14, 0], H = [s * (0.21 + reach), -0.05, 0.19];
+    r.add(a, once(id + '-arm' + i, () => tint(tube([[-s * 0.06, 0.03, 0], [s * 0.08, -0.05, 0], E, [s * (0.21 + reach), -0.11, 0.1], H], u => thick * (1.05 - 0.12 * u), 24, 14), (x, y, z, up) => bark(id, up))), '#ffffff', [], [], [1, 1, 1], 0, COAT);
+    const h = r.joint(a, ...H); r.add(h, once(id + '-hand', () => sculpt(melt(0.03, egg([0, 0, 0], [thick * 1.3, thick * 1.35, thick * 1.35]), ...[-0.045, 0, 0.045].map(y => stick([-0.03, y, thick * 1.1], thick * 0.36, [0.03, y, thick * 1.1], thick * 0.36))), 0.026, (x, y, z, up) => bark(id, up))), '#ffffff', [], [], [1, 1, 1], 0, COAT);
+    const hold = r.joint(h, 0, 0, thick * 0.55), tool = r.add(hold, once(id + (i ? '-knife' : '-fork'), () => { const g = (i ? knife() : fork()).scale(1, 1, i ? 1 : 0.6); g.deleteAttribute('color'); return g; }), '#c9ced6', [], [], [big, big, big], 0, metal); tool.material.envMap = metalSky(); tool.material.envMapIntensity = 1.1;
+    r.limber(a, E, H, { out: s, hands: [h], idle: ['drawn', 'drawn', 'open', 'wave', 'down'] }); return { h, a, s, i, point: 0 };
+  });
+  r.ticks.push(k => {
+    const n = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0;
+    hands.forEach(o => {
+      const L = o.a.userData.limber, stab = n === 'lunge' && p > 0.18 && p < 0.7 && (o.i === r.fist || r.trick === 'cutlery') ? 1.45 : n === 'roll' ? 1.45 : n === 'cast' && p > 0.35 ? 0.9 : 0; o.point += (stab - o.point) * 0.35;
+      const clink = n === 'win' ? Math.sin(k * 14) * 0.25 : Math.max(0, Math.sin(k * 0.7 + o.i * 0.4) - 0.8) * Math.sin(k * 16) * 0.6; // now and then he waves the cutlery: when is there something to eat?
+      const high = big > 1 ? span(L.u.y * 0.33 + L.f.y * 0.21, -0.08, 0.2) : 0, away = out + high * 0.33 + (high ? Math.max(0, clink) : clink); // raised cutlery leans away from the hair
+      q.copy(L.S.quaternion).multiply(L.F.quaternion).invert(); o.h.quaternion.copy(q).multiply(lean.setFromEuler(turn.set(o.point + Math.sin(k * 1.5 + o.i) * 0.04, 0, -o.s * away)));
+    });
+  });
+}
+function toastLegs(r, id, thick) {
+  for (const s of [-1, 1]) r.add(r.joint(r.mount, s * 0.22, 0.4, 0, r.legs), once(id + '-leg', () => { const w = melt(0.05, stick([0, 0, 0], thick, [0, -0.3, 0], thick * 0.95), egg([0, -0.33, 0.045], [thick * 1.25, 0.085, thick * 1.25 + 0.05])); return sculpt(carve(0.02, w, (x, y) => -0.4 - y), 0.028, (x, y, z, up) => bark(id, up)); }), '#ffffff', [], [0, s * 0.12, 0], [1, 1, 1], 0, COAT);
+}
+/** What both have in common: sliding yolks, eyelids, and a slice of toast that sways, bows and jumps out of the toaster. */
+function breakfastLife(r, b, eyes) {
+  r.joint(b, 0, 0, 0, r.gaze).userData.toe = 0; // so that r.look says where to look
+  r.ticks.push((k, lift) => {
+    const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, l = r.look, lid = l.lid ?? 0.88; if (!r.act) r.trick = null;
+    const wob = a === 'hit' || a === 'lunge' ? Math.sin(p * 28) * (1 - p) : 0; b.rotation.set(0, 0, Math.sin(k * 1.3) * 0.025 + wob * 0.05); b.scale.set(1 - wob * 0.03, 1 + wob * 0.03, 1);
+    if (a === 'enter') b.scale.y *= 1 + Math.sin(p * PI) * 0.08;
+    const dizzy = a === 'aura' || (a === 'cast' && r.trick === 'flycutlery') ? 1 : 0;
+    eyes.forEach((o, i) => {
+      const X = o.rx - o.yr * 0.78, Y = o.ry - o.yr * 0.95, s = i ? -1 : 1, x = dizzy ? Math.cos(k * 9) * X * 0.8 : Math.max(-X, Math.min(X, o.home[0] + l.x * 0.13)), y = dizzy ? Math.sin(k * 9) * X * 0.8 : Math.max(-Y, Math.min(Y, o.home[1] + l.y * 0.2)); // the eyes roll when he thinks hard
+      o.yolk.position.x = x; o.yolk.position.y = y; const big = 1 + (a === 'dodge' || a === 'win' ? 0.08 : 0) + lift * 0.03; o.e.scale.set(big, big, 1); o.e.rotation.z = o.tilt + wob * 0.12 * s;
+      const shut = span(lid, 0.8, -0.35); o.lids.forEach((j, n) => { j.visible = shut > 0.12; j.rotation.x = n ? 1.35 - shut * 1.35 : -1.35 + shut * 1.35; }); if (shut > 0.12 && shut < 0.6) o.lids[1].visible = false;
+    });
+  });
+}
+
 const builders = {
   // Follows a child's pen drawing: small head on a huge round body, uneven ears, small eyes at different heights, W mouth, patches where they were drawn.
   // One smooth skin covers body, head and tail, and bones bend it. The two long front legs are the fists.
@@ -2322,6 +2428,49 @@ const builders = {
       fires.forEach((e, i) => { const want = e.size * (1 + lift * (e.crown ? 0.3 : 0.45) + (a === 'aura' ? 0.2 : 0)) * (a === 'faint' ? 1 - 0.75 * p : a === 'hit' ? 0.7 : 1); e.now += (want - e.now) * sm(10); e.live(k + i * 1.37, e.now); });
     });
     r.weight = 1.2; r.core = 0.95; r.mouth.set(0, 1.86, 0.3); r.rear = V(0, 0.55, -0.35);
+  },
+
+  // ---- Two Moki made of a real breakfast, after design sheets made from photos: sniadanko and, grown up, breakfast. The helpers are above the builders ----
+  sniadanko(r) {
+    const b = toast(r, 'sniadanko'), Z = 0.19;
+    const eyes = [-1, 1].map(s => eggEye(r, b, 'sniadanko', [s * 0.222, 1.46, Z], s * -0.05, 0.195, 0.28, 0.13, [0, -0.01]));
+    const mouth = pickleMouth(r, b, 'sniadanko', { at: [0.01, 0.83, Z], R: 0.305, smile: 0.9 });
+    cutleryArms(r, 'sniadanko', 0.06); toastLegs(r, 'sniadanko', 0.08);
+    breakfastLife(r, b, eyes, mouth);
+    r.weight = 0.9; r.mouth.set(0, 0.85, 0.5);
+  },
+  breakfast(r) {
+    const b = toast(r, 'breakfast'), Z = 0.19;
+    const eyes = [-1, 1].map(s => eggEye(r, b, 'breakfast', [s * 0.232, 1.565, Z], s * -0.11 + 0.03, 0.215, 0.285, 0.135, [-s * 0.01, -0.06]));
+    const mouth = pickleMouth(r, b, 'breakfast', { at: [-0.03, 0.79, Z], R: 0.325, roll: -0.62, base: 0.95, hinge: true });
+    // The nose: a blob of mayonnaise whose tip hangs down over the mouth
+    const nose = r.joint(b, 0.03, 1.27, Z + 0.06);
+    r.add(nose, once('breakfast-mayo', () => sculpt(melt(0.09, egg([0, -0.12, 0.05], [0.19, 0.125, 0.13]), egg([-0.12, -0.03, 0.05], [0.09, 0.07, 0.08]), egg([0.05, 0.03, 0.06], [0.1, 0.08, 0.09]), egg([0.14, -0.08, 0.05], [0.09, 0.08, 0.08]), rope([[0.03, -0.2, 0.08], [0.06, -0.29, 0.1], [0.11, -0.37, 0.1], [0.17, -0.43, 0.09]], u => 0.1 * (1 - u) ** 0.8 + 0.014, 24)), 0.024, (x, y, z, up) => up > 0 ? mix('#f7ecd2', '#fffaf0', up) : mix('#f7ecd2', '#dcc59c', -up * 0.8))), '#ffffff', [], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.2 });
+    // Hair: strings of smoked cheese. Every string is [where it starts, the points it runs through from there]
+    const hair = [
+      [[-0.2, 1.93, 0.1], [[0.2, 0.17, 0.05], [0.42, 0.3, 0.05], [0.66, 0.47, 0.02]]],
+      [[0.0, 1.98, 0.06], [[0.2, 0.06, 0.05], [0.37, 0.11, 0.03], [0.53, 0.24, 0]]],
+      [[-0.1, 1.9, 0.14], [[-0.03, 0.15, 0.05], [-0.1, 0.28, 0.03], [-0.23, 0.3, 0], [-0.34, 0.22, 0]]],
+      [[0.05, 1.98, 0.0], [[-0.25, 0.05, 0.04], [-0.48, 0.03, 0.05], [-0.72, 0.06, 0.03]]],
+      [[-0.1, 1.97, 0.1], [[-0.25, 0.0, 0.08], [-0.45, -0.15, 0.1], [-0.52, -0.42, 0.11], [-0.46, -0.72, 0.13]]],
+      [[0.08, 1.98, 0.05], [[0.25, 0.03, 0.05], [0.44, -0.07, 0.07], [0.54, -0.25, 0.08], [0.58, -0.46, 0.06]]],
+      [[0.05, 1.98, 0.08], [[-0.12, 0.05, 0.13], [-0.3, -0.05, 0.2], [-0.42, -0.2, 0.16]]],
+      [[-0.05, 1.98, -0.05], [[-0.08, 0.04, -0.13], [-0.13, -0.15, -0.2], [-0.12, -0.35, -0.19], [-0.18, -0.57, -0.18]]],
+      [[0.12, 1.96, -0.05], [[0.12, 0.03, -0.12], [0.22, -0.12, -0.19], [0.27, -0.42, -0.17]]],
+    ].map(([at, run], i) => {
+      const j = r.joint(b, ...at); r.add(j, once('breakfast-hair' + i, () => tint(tube([[0, -0.03, 0], ...run], u => 0.035 * (1 + 0.12 * Math.sin(u * 19 + i)) * blunt(u, 0.96), 24, 8), (x, y, z, up) => mix(mix('#e0a63f', '#f7d272', 0.5 + up * 0.5), '#b9772a', span(Math.hypot(x, y, z) / Math.hypot(...run.at(-1)), 0.86, 1) * 0.6))), '#ffffff', [], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.42 });
+      j.userData = { up: run.at(-1)[1] < 0 ? 1 : 0, side: Math.sign(run.at(-1)[0]) || 1 }; return j;
+    });
+    cutleryArms(r, 'breakfast', 0.074, { reach: 0.13, big: 1.22, lean: 0.2 }); toastLegs(r, 'breakfast', 0.1);
+    breakfastLife(r, b, eyes, mouth);
+    let wild = 0;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, goal = a === 'cast' || a === 'aura' ? 1 : a === 'hit' || a === 'win' ? 0.6 : lift * 0.5; wild += (goal - wild) * 0.14;
+      // The hair sways, and stands on end when he uses the power of his mind
+      hair.forEach((j, i) => { j.rotation.set(Math.sin(k * 1.7 + i * 1.3) * 0.05 + Math.sin(k * 19 + i * 2) * 0.05 * wild, 0, Math.sin(k * 1.4 + i * 2.1) * 0.035 + Math.sin(k * 23 + i) * 0.03 * wild); if (j.userData.up) { const v = 1 - wild * 1.7; j.scale.y = Math.abs(v) < 0.05 ? 0.05 : v; } }); // the hanging strings swing up, never sideways into the cutlery
+      const jelly = a === 'hit' || a === 'lunge' ? Math.sin(p * 30) * (1 - p) * 0.12 : Math.sin(k * 2.6) * 0.015; nose.scale.set(1 + jelly, 1 - jelly, 1 + jelly); nose.rotation.z = Math.sin(k * 1.9) * 0.05 + jelly;
+    });
+    r.weight = 1; r.mouth.set(0, 0.85, 0.5);
   },
 };
 
