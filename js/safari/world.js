@@ -7,7 +7,8 @@ import { t } from '../i18n.js';
 import { MOKI } from '../data.js';
 import { makePerson } from './person.js';
 import { buildLand, ground, steep, regionAt, inCrater, LADDER, SPRINGS } from './land.js';
-import { pickWild, wildLevel, trainersIn } from './rules.js';
+import { pickWild, wildLevel, trainersIn, mastersIn } from './rules.js';
+import { doorOf } from './temples.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AIR = { meadow: ['#d3ebf2', '#8ec9ec', '#3f8fd2', '#fff3d8', 2.7], beach: ['#dff3f4', '#7fd0ee', '#2c86cf', '#fff6dc', 3], volcano: ['#c98468', '#8a5560', '#38304a', '#ffc79a', 2.4] }; // haze, sky, top of the sky, sunlight and its strength
@@ -32,6 +33,7 @@ export class Safari {
     const p = this.pos = V(...(o.save.at ? [o.save.at[0], 0, o.save.at[1]] : [2.5, 0, 12])); p.y = ground(p.x, p.z); if (p.y < -0.3 || !this.land.open(p.x, p.z, 0.2)) this.toSpring(0);
     this.kid = makePerson(o.save.look); s.add(this.kid.root); this.face = Math.PI; this.yaw = Math.PI; this.pitch = 0.3; this.far = 7; this.vy = 0; this.speed = 0;
     this.people = trainersIn(o.pool).map(tr => this.stand(tr));
+    const open = mastersIn(o.pool); this.temples = this.land.temples.filter(s => open.includes(s.q)).map(s => { const tag = document.createElement('div'); tag.className = 'wildtag temple'; tag.dataset.el = s.q.el; tag.innerHTML = `<b>${t(s.q.temple)}</b>`; tag.classList.toggle('have', !!o.save.medals[s.q.el]); o.tags.append(tag); return { temple: s.q, x: s.x, y: s.y + 7, z: s.z, door: s.door, tag }; });
     this.follow(o.save.team[0]); this.region = regionAt(p.x, p.z); this.breathe(1); this.watch(); this.ready();
   }
   /** Draws everything once, very small, before the walk begins: otherwise the game stops for a moment whenever something comes into view for the first time. */
@@ -47,6 +49,8 @@ export class Safari {
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('wheel', wheel, { passive: true });
     this.unwatch = () => { b.removeEventListener('pointerdown', down); b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up); b.removeEventListener('wheel', wheel); };
   }
+  /** In front of the door of a temple, looking away from it. */
+  outside(q) { const [x, z] = doorOf(q, 7.4); this.pos.set(x, ground(x, z), z); this.yaw = this.face = q.turn; this.back = this.look = undefined; this.beside(); }
   toSpring(i) { const [x, z] = SPRINGS[i] || SPRINGS[0]; this.pos.set(x + 0.4, 0, z + 2.9); this.pos.y = ground(this.pos.x, this.pos.z); this.yaw = this.face = Math.PI; if (this.pal) this.beside(); }
   // ---------- the Mok that comes along ----------
   follow(cid) {
@@ -67,7 +71,7 @@ export class Safari {
   spawn() {
     for (let k = 0; k < 14; k++) {
       const a = rnd(0, 6.283), d = rnd(this.wild.length < 2 ? 15 : 22, 44), x = this.pos.x + Math.sin(a) * d, z = this.pos.z + Math.cos(a) * d, y = ground(x, z);
-      if (y < 0.45 || steep(x, z) > 0.7 || !this.land.open(x, z, 1.2) || SPRINGS.some(s => Math.hypot(s[0] - x, s[1] - z) < 9) || this.people.some(q => Math.hypot(q.x - x, q.z - z) < 7)) continue;
+      if (y < 0.45 || steep(x, z) > 0.7 || !this.land.open(x, z, 1.2) || SPRINGS.some(s => Math.hypot(s[0] - x, s[1] - z) < 9) || this.people.some(q => Math.hypot(q.x - x, q.z - z) < 7) || this.temples.some(q => Math.hypot(q.x - x, q.z - z) < 10)) continue;
       const region = regionAt(x, z), { save, pool } = this.o, cid = pickWild(region, pool, save.caught, this.wild.map(w => w.cid)); if (!cid) return;
       const lv = wildLevel(region, Math.max(...save.team.map(c => save.caught[c].lv)), cid), w = new Actor(this, cid, 2, 1.3 * Math.sqrt(MOKI[cid].size || 1)); w.place(x, y, z, rnd(0, 6.28));
       Object.assign(w, { lv, region, home: [x, z], mood: ['calm', 'calm', 'curious', 'shy'][Math.floor(rnd(0, 4))], goal: null, rest: rnd(0, 3), r: 0.6 });
@@ -101,6 +105,7 @@ export class Safari {
     for (const w of [...this.wild]) { this.roam(w, dt); if (!this.live) return; }
     if (this.wild.length < this.o.many && (this.wait = (this.wait || 0) - dt) < 0) { this.wait = 0.9; this.spawn(); }
     const r = regionAt(p.x, p.z); if (r !== this.region) { if ((this.other = (this.other || 0) + dt) > 0.6) { this.region = r; this.other = 0; this.o.on.region(r); } } else this.other = 0;
+    if (this.grace <= 0) for (const q of this.temples) if (Math.hypot(q.door[0] - p.x, q.door[1] - p.z) < 1.25) return this.o.on.temple(q.temple);
     const s = this.land.springs.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.9); if (s !== this.at) { this.at = s; if (s >= 0) this.o.on.spring(s); } this.o.on.step?.(dt, go);
   }
   /** Up the ladder by itself: from the foot to the edge, then one step onto the rim. */
@@ -116,7 +121,7 @@ export class Safari {
     if (this.detail.shadows) { const w = this.sun.shadow; w.autoUpdate = false; if (this.odd = !this.odd) w.needsUpdate = true; }
     const p = this.pos, busy = this.paused || !this.live; this.kid.root.position.copy(p); this.kid.root.rotation.y = this.face; this.kid.update(this.t, dt, { speed: busy ? 0 : this.speed, up: this.climb === undefined && p.y > ground(p.x, p.z) + 0.12, climb: this.climb !== undefined });
     for (const q of this.people) { const on = Math.hypot(p.x - q.x, p.z - q.z) < this.detail.people; q.kid.root.visible = on; if (on) { q.kid.root.rotation.y = q.face; q.kid.update(this.t + q.x, dt, { wave: q.far > 2.2 && q.far < 9 }); } }
-    if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; this.move(a, dt); }); this.land.update(this.t); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
+    if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; this.move(a, dt); }); this.land.update(this.t, p.x, p.z, this.detail.haze[1]); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
     if (this.region === 'volcano' && Math.random() < dt * 5) this.fx.burst(V(p.x + rnd(-12, 12), p.y + rnd(0, 1), p.z + rnd(-12, 12)), 'ember', { n: 1, speed: 0.5, size: 0.08, life: 2, grav: 0.7 });
     this.sun.target.position.copy(p); this.sun.position.set(p.x - 16, p.y + 30, p.z + 14); this.o.on.shown?.();
   }
@@ -132,12 +137,12 @@ export class Safari {
   views(w, h) {
     const c = this.cam, p = this.pos; this.look ??= p.clone(); this.look.lerp(p, 0.3); if (this.look.distanceTo(p) > 6) this.look.copy(p); const L = this.look, free = this.hill(L, this.land.sight(L.x, L.z, -Math.sin(this.yaw), -Math.cos(this.yaw), this.far * (w < h ? 1.25 : 1) * Math.cos(this.pitch))) / Math.cos(this.pitch), far = this.back = this.back === undefined || free < this.back ? free : this.back + (free - this.back) * 0.06, x = L.x - Math.sin(this.yaw) * Math.cos(this.pitch) * far, z = L.z - Math.cos(this.yaw) * Math.cos(this.pitch) * far, y = Math.max(L.y + 1.3 + Math.sin(this.pitch) * far, ground(x, z) + 0.7, 0.8);
     c.aspect = w / h; c.fov = w < h ? 62 : 50; c.position.set(x, y, z); c.lookAt(L.x, L.y + 1.45, L.z); this.sky.position.copy(c.position); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    const v = V(); for (const q of [...this.wild, ...this.people]) { v.copy(q.pos || q).setY((q.pos || q).y + 2.05); const d = v.distanceTo(c.position); v.project(c); const on = v.z < 1 && d < 34 && Math.abs(v.x) < 1.1; q.tag.hidden = !on; if (on) q.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) scale(${clamp(11 / d, 0.62, 1).toFixed(3)})`; }
+    const v = V(); for (const q of [...this.wild, ...this.people, ...this.temples]) { v.copy(q.pos || q).setY((q.pos || q).y + 2.05); const d = v.distanceTo(c.position); v.project(c); const on = v.z < 1 && d < (q.temple ? 48 : 34) && Math.abs(v.x) < 1.1; q.tag.hidden = !on; if (on) q.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${Math.max(q.temple ? (w < 760 ? 142 : 74) : -99, (1 - v.y) / 2 * h).toFixed(1)}px) scale(${clamp(11 / d, 0.62, 1).toFixed(3)})`; }
     return [{ cam: c, x: 0, y: 0, w, h }];
   }
   /** Back on the screen after a battle, with new page elements. */
-  resume(o) { Object.assign(this.o, o); this.wild.forEach(w => { this.o.tags.append(w.tag); this.label(w); }); this.people.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.badges[q.tr.el]); }); this.watch(); this.live = true; this.paused = false; this.grace = 2.5; }
-  dispose() { this.live = false; this.unwatch?.(); this.fx.clear(); [...this.wild, ...this.people].forEach(w => w.tag.remove()); this.a.forEach(a => a.rig.dispose()); this.people.forEach(q => q.kid.dispose()); this.kid.dispose(); this.scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); o.shadow?.map?.dispose(); }); }
+  resume(o) { Object.assign(this.o, o); this.wild.forEach(w => { this.o.tags.append(w.tag); this.label(w); }); this.people.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.badges[q.tr.el]); }); this.temples.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.medals[q.temple.el]); }); this.watch(); this.live = true; this.paused = false; this.grace = 2.5; }
+  dispose() { this.live = false; this.unwatch?.(); this.fx.clear(); [...this.wild, ...this.people, ...this.temples].forEach(w => w.tag.remove()); this.a.forEach(a => a.rig.dispose()); this.people.forEach(q => q.kid.dispose()); this.kid.dispose(); this.scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); o.shadow?.map?.dispose(); }); }
 }
 
 /** The dressing room: the player, and the first Mok once it is chosen, on a small round meadow. */

@@ -3,19 +3,23 @@ import { MOKI, MOVES, typesOf } from '../data.js';
 import { newBattle, resolveTurn, cpuPick } from '../rules.js';
 
 export const TEAM = 3, TOP = 20, UNLOCK = [1, 1, 5, 10], SLOTS = 8;
-export const STARTERS = ['mip', 'petarda', 'pucik']; // offered at the very first start of the game; Safari offers everybody in startersIn()
-// Who grows into whom, and at which level. A grown Mok is never met in the wild: the player has to raise it. New families only need a line here.
-export const GROWS = { komet: ['kotem', 8], sniadanko: ['breakfast', 10], algo: ['molg', 7], molg: ['golm', 13], kelan: ['deneliks', 9] };
-const YOUNG = Object.fromEntries(Object.entries(GROWS).map(([from, [to]]) => [to, from]));
+export const STARTERS = ['mip', 'petarda', 'pampuch']; // offered at the very first start of the game; Safari offers everybody in startersIn()
+// Who grows into whom, and at which level. A grown Mok is never met in the wild: the player has to raise it. New families only need a line here. With a list of Moki nobody knows beforehand which one it will be.
+export const GROWS = { pampuch: [['pucik', 'brawlorian'], 6], komet: ['kotem', 8], sniadanko: ['breakfast', 10], algo: ['molg', 7], molg: ['golm', 13], kelan: ['deneliks', 9] };
+/** Everybody a Mok can grow into. */
+export const formsOf = cid => [].concat(GROWS[cid]?.[0] ?? []);
+const YOUNG = Object.fromEntries(Object.keys(GROWS).flatMap(from => formsOf(from).map(to => [to, from])));
 /** The younger form of a Mok, or undefined. */
 export const youngOf = cid => YOUNG[cid];
 /** Is this one only there by growing? Not when its younger form is missing in the pool, for example because its box is hidden. */
 export const isGrown = (cid, pool) => cid in YOUNG && pool.includes(YOUNG[cid]);
 export const startersIn = pool => pool.filter(c => !isGrown(c, pool));
-/** May this Mok of a saved adventure grow now? Not while its grown form is there already. */
-export const canGrow = (s, cid, pool) => { const m = s.caught[cid], g = GROWS[cid]; return !!(m && !m.grown && g && m.lv >= g[1] && pool.includes(g[0]) && (!s.caught[g[0]] || s.caught[g[0]].grown)); };
-/** It grows: the new form takes its place with the same level. The old page stays in the book (grown: true), but nobody is there any more until the player catches another one. */
-export function grow(s, cid) { const m = s.caught[cid], [to] = GROWS[cid]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
+/** The forms it can still take: not those that are there already. */
+const freeForms = (s, cid, pool) => formsOf(cid).filter(to => pool.includes(to) && (!s.caught[to] || s.caught[to].grown));
+/** May this Mok of a saved adventure grow now? */
+export const canGrow = (s, cid, pool) => { const m = s.caught[cid]; return !!(m && !m.grown && GROWS[cid] && m.lv >= GROWS[cid][1] && freeForms(s, cid, pool).length); };
+/** It grows: the new form takes its place with the same level. The old page stays in the book (grown: true), but nobody is there any more until the player catches another one. Returns the new form. */
+export function grow(s, cid, pool = Object.keys(MOKI), rnd = Math.random) { const m = s.caught[cid], all = freeForms(s, cid, pool), to = all[Math.floor(rnd() * all.length)]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
 // Every type lives somewhere, so a new Mok finds its home by itself. lv: how strong the wild Moki are; arena: where the battles are fought; song: from js/audio.js.
 export const REGIONS = {
   meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', song: 'jaslo' },
@@ -91,6 +95,31 @@ export const trainersIn = pool => TRAINERS.filter(tr => teamOf(tr, pool).length)
 /** How many others still have to be beaten before this trainer fights. */
 export const waitsFor = (tr, badges, pool) => (tr.last ? trainersIn(pool).filter(o => !o.last && !badges[o.el]).length : 0);
 
+// ---------- the seven painters ----------
+// Each of them drew the first Moki of one type and lives in a temple on the island. Whoever wins all seven medals has finished the game.
+// at: the middle of the temple, turn: where its door looks; lv: their Moki, and also the level a team should have; force: worked out so that such a team wins about 6 of 10 battles (tests/safari.test.mjs); arena: where they fight. The last one waits for the other six medals.
+export const MASTERS = [
+  { el: 'bloom', name: 'Oliwka', temple: 'The Glass Garden', says: 'Long ago I dipped my brush in the morning dew and drew the very first Grass Moki.', at: [-64, 16], turn: 2.36, lv: 5, force: 1.12, arena: 'jaslo', look: { face: 5, height: 4, build: 6, hair: 5, hairColor: 2, skin: 0, shirt: 2, legs: 1, legsColor: 3, cap: 2, capColor: '#2f7a3f' } },
+  { el: 'brawl', name: 'Bursztyn', temple: 'The House of Strong Strokes', says: 'My brush is as strong as my fists. With it I drew the first Fighting Moki.', at: [38, -12], turn: 0, lv: 7, force: 0.89, arena: 'kyoto', look: { face: 2, height: 8, build: 9, hair: 0, hairColor: 5, skin: 2, shirt: 1, legs: 0, legsColor: 4, cap: 2, capColor: '#b5432b' } },
+  { el: 'fairy', name: 'Pastela', temple: 'The Fairy Tower', says: 'One night stardust fell into my paint. That is how I drew the first Fairy Moki.', at: [65, 23], turn: -2.58, lv: 9, force: 0.79, arena: 'mushroom', look: { face: 3, height: 6, build: 2, hair: 3, hairColor: '#f2a7c8', skin: 0, shirt: 5, legs: 1, legsColor: '#c78be0', cap: 2, capColor: '#ee7fa6' } },
+  { el: 'sky', name: 'Lazur', temple: 'The Windmill', says: 'I tied my paper to a kite and drew the first Flying Moki high up in the clouds.', at: [-17, 67], turn: 1.9, lv: 11, force: 0.69, arena: 'island', look: { face: 0, height: 9, build: 2, hair: 1, hairColor: 3, skin: 1, shirt: 3, legs: 0, legsColor: '#f3ead6', cap: 2, capColor: '#2f8fd0' } },
+  { el: 'psychic', name: 'Indygo', temple: 'The Star Observatory', says: 'I closed my eyes, and my pencil drew the first Psychic Moki all by itself.', at: [38, 47], turn: -1.15, lv: 13, force: 0.81, arena: 'lake', look: { face: 6, height: 7, build: 4, hair: 4, hairColor: 5, skin: 3, shirt: 4, legs: 0, legsColor: '#33307a', cap: 2, capColor: '#5b46b8' } },
+  { el: 'ghost', name: 'Grafit', temple: 'The Crooked House', says: 'My lamp went out, so I drew on in the dark. In the morning the first Ghost Moki looked at me from the paper.', at: [26, -62], turn: -0.14, lv: 15, force: 0.91, arena: 'ruins', look: { face: 4, height: 10, build: 0, hair: 3, hairColor: '#c9cdd6', skin: '#e8dcd6', shirt: '#4a4a58', legs: 0, legsColor: '#2c2c36', cap: 2, capColor: '#33333f' } },
+  { el: 'ember', name: 'Karmin', temple: 'The Temple of Fire', says: 'I paint with glowing coals. The first Fire Moki jumped out of my picture and lit the volcano.', at: [-38, -25], turn: -0.05, lv: 17, force: 0.73, arena: 'volcano', look: { face: 4, height: 8, build: 5, hair: 1, hairColor: 4, skin: 4, shirt: '#c22f2f', legs: 0, legsColor: '#3a2624', cap: 2, capColor: '#c22f2f' }, last: true },
+];
+export const mastersIn = pool => MASTERS.filter(q => teamOf(q, pool).length);
+export const medalsWon = (s, pool) => mastersIn(pool).filter(q => s.medals[q.el]).length;
+/** How many medals are still missing before this painter fights. */
+export const medalsMissing = (q, s, pool) => (q.last ? mastersIn(pool).filter(o => !o.last && !s.medals[o.el]).length : 0);
+/** The level a team should have; higher each time the painter has been beaten, like the levels of their Moki. */
+export const fairLevel = (q, won = 0) => Math.min(TOP - 1, q.lv + Math.min(6, won * 2));
+/** The level of a whole team: three places, an empty one counts as level 1. */
+export const teamLevel = s => { const all = s.team.map(c => s.caught[c].lv); while (all.length < TEAM) all.push(1); return all.reduce((a, b) => a + b, 0) / TEAM; };
+/** How strong a painter is against a team: clearly stronger while the team is too young, a little weaker when it has trained more than needed. */
+export const masterForce = (q, level, won = 0) => { const d = fairLevel(q, won) - level; return q.force * (d > 0 ? 1 + 0.1 * d : 1 + 0.03 * Math.max(-5, d)); };
+/** Painters always choose their attacks with care. */
+export const masterPick = st => cpuPick(st, 1);
+
 // ---------- catching ----------
 /** How likely it is to catch a wild Mok, 0 to 1. drawn: how good the drawing was, 0 to 1. */
 export function catchChance(f, mineLv, drawn) {
@@ -131,7 +160,7 @@ export function clean(s) {
   if (!Object.values(caught).some(m => !m.grown)) caught[STARTERS[0]] = newMok(3);
   let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c) && !caught[c].grown).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).filter(c => !caught[c].grown).slice(0, 1);
   return { name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
-    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
+    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), medals: Object.fromEntries(MASTERS.filter(q => whole(s.medals?.[q.el]?.n, 1, 999, 0)).map(q => [q.el, { n: s.medals[q.el].n, day: day(s.medals[q.el].day) }])), crowned: s.crowned === true, legend: s.legend === true, told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
 }
 const KEY = 'mokomo-safari-1';
 export function loadAll(store = localStorage) {
