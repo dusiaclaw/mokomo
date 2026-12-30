@@ -1,7 +1,7 @@
 // Attack effects: bursts, projectiles, rings, falling things. Everything removes itself when done.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rough, sculpt, melt, egg, stick, spun, PAW } from './models.js';
+import { rough, sculpt, melt, egg, stick, spun, PAW, henWhole } from './models.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PALETTE = {
@@ -47,6 +47,8 @@ const PALETTE = {
   flamesword: ['#c9f2ff', '#3fa4f2', '#1c62cf'], swordrain: ['#c9f2ff', '#3fa4f2', '#1c62cf'], nightgallop: ['#7fc4ff', '#2b3350', '#1c62cf'], neigh: ['#c9f2ff', '#3f7fe0', '#3a2f7a'], oath: ['#c9f2ff', '#3fa4f2', '#d9a04a'],
   bone: ['#fffdf4', '#e4dfd0', '#7fc4ff'], ghostclaws: ['#d6f1ff', '#58b0ff', '#2a6fe0'], blueflame: ['#c9f2ff', '#3fa4f2', '#1c62cf'], pile: ['#fffdf4', '#e4dfd0', '#cfc9ba'], lives: ['#eafaff', '#9fd6ff', '#5fb0f5'],
   hairball: ['#eaf8ff', '#a9d8ea', '#8f959c'], stare: ['#ffffff', '#a8e6f5', '#5aa8d8'], burp: ['#f0f59a', '#bfd04a', '#8fae3a'], stink: ['#d6e07a', '#a3bf3f', '#7b8f2e'], megastink: ['#e4e07a', '#9cbf3a', '#6f7f24'], paws: ['#ffe27a', '#f8b833', '#fff6c0'],
+  chocokiss: ['#ff6f9f', '#7a4526', '#ff4f7e'], lovenote: ['#ffffff', '#fff3f6', '#ffe9ef'], hazelnut: ['#c98a4a', '#8a5426', '#e6c08a'], quack: ['#ffe27a', '#ffffff', '#7fb4f5'],
+  bonbon: ['#c98048', '#f0b935', '#e4e9f0'], flock: ['#c98048', '#95522a', '#f1f5fa'], surpriseegg: ['#f0b935', '#ff6fa8', '#62d2e8'], wrapped: ['#f1f5fa', '#f0b935', '#5a62d8'],
   poisonray: ['#e9ff9a', '#8fd12e', '#9a54c8'], nosedive: ['#a95e47', '#87402e', '#5f4a9a'], powder: ['#cfe07a', '#a884c4', '#77717f'],
   injection: ['#dff8ff', '#7fd86a', '#ffffff'], pills: ['#ffffff', '#ffffff', '#fff2ea'], tea: ['#8fd36a', '#5fae4a', '#fff3d6'], reflexhammer: ['#ffd9a0', '#f0803c', '#c9d3dc'], lovespark: ['#ff7ab0', '#ffe04a', '#ff4f7e'], hug: ['#ff7ab0', '#ffe04a', '#ff4f7e'], thunderheart: ['#ffe04a', '#ff5a8c', '#ffb3cf'],
   venomclaws: ['#d8f26a', '#8fd12e', '#7a3fb0'], highthree: ['#ffe27a', '#ff7a1a', '#d92a1c'], pawprints: ['#ffe27a', '#ff7a1a', '#d92a1c'], pawstamp: ['#d8f26a', '#8fd12e', '#7a3fb0'],
@@ -157,7 +159,7 @@ const pawprint = mergeGeometries([new THREE.SphereGeometry(1, 18, 12).scale(0.62
 const fang = new THREE.ConeGeometry(0.17, 0.55, 14).translate(0, 0.275, 0);
 const GLOWS = ['electric', 'psychic', 'fairy'];
 /** Things with a shape are lit so that they look round; all other particles glow evenly. */
-const LIT = { pills: { roughness: 0.25, emissive: '#4a3a34', emissiveIntensity: 0.5, vertexColors: true }, lovespark: { roughness: 0.35, emissive: '#a03050', emissiveIntensity: 0.55 }, neigh: { roughness: 0.5, emissive: '#24489f', emissiveIntensity: 0.85, transparent: true, opacity: 0.88 }, wisps: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, blueflame: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, stare: { roughness: 0.15, emissive: '#3f8fb0', emissiveIntensity: 0.5 }, burp: { roughness: 0.4, emissive: '#5a6a10', emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }, paws: { roughness: 0.4, emissive: '#8a5a00', emissiveIntensity: 0.6 }, heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
+const LIT = { chocokiss: { roughness: 0.35, emissive: '#5a1a2a', emissiveIntensity: 0.4 }, lovenote: { roughness: 0.7, emissive: '#5a4a50', emissiveIntensity: 0.6, vertexColors: true, side: THREE.DoubleSide }, hazelnut: { roughness: 0.5, emissive: '#4a2a10', emissiveIntensity: 0.4 }, bonbon: { roughness: 0.2, metalness: 0.2, emissive: '#5a3010', emissiveIntensity: 0.45 }, surpriseegg: { roughness: 0.2, emissive: '#5a2a1a', emissiveIntensity: 0.45 }, pills: { roughness: 0.25, emissive: '#4a3a34', emissiveIntensity: 0.5, vertexColors: true }, lovespark: { roughness: 0.35, emissive: '#a03050', emissiveIntensity: 0.55 }, neigh: { roughness: 0.5, emissive: '#24489f', emissiveIntensity: 0.85, transparent: true, opacity: 0.88 }, wisps: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, blueflame: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, stare: { roughness: 0.15, emissive: '#3f8fb0', emissiveIntensity: 0.5 }, burp: { roughness: 0.4, emissive: '#5a6a10', emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }, paws: { roughness: 0.4, emissive: '#8a5a00', emissiveIntensity: 0.6 }, heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
   sword: { roughness: 0.6, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, dough: { roughness: 0.6, emissive: '#6b4417', emissiveIntensity: 0.45 },
   sprinkle: { roughness: 0.3, emissive: '#4a2a2a', emissiveIntensity: 0.45 }, pebble: { roughness: 0.9, flatShading: true, emissive: '#2a261f', emissiveIntensity: 0.5 }, candy: { roughness: 0.2, emissive: '#5a1a3a', emissiveIntensity: 0.4 }, banana: { roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.5, vertexColors: true }, bubble: { roughness: 0.05, emissive: '#6f9fb0', emissiveIntensity: 0.35, transparent: true, opacity: 0.5 }, snow: { roughness: 0.8, emissive: '#8fb4cc', emissiveIntensity: 0.45 }, care: { roughness: 0.3, emissive: '#2a5a2a', emissiveIntensity: 0.4 }, tunes: { roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.4 },
   acorn: { roughness: 0.45, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, coin: { roughness: 0.25, metalness: 0.3, emissive: '#8a5a00', emissiveIntensity: 0.6 },
@@ -187,7 +189,19 @@ const zed = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.6, 0.75], [0.62, 0.75
 const [pillA, pillB] = ['#e2453a', '#3f8fd6'].map(c => mergeGeometries([paintedPart(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 16, 1, true).translate(0, 0.35, 0), c), paintedPart(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.7, 0), c), paintedPart(new THREE.CylinderGeometry(0.4, 0.4, 0.7, 16, 1, true).translate(0, -0.35, 0), '#fff6e8'), paintedPart(new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(0, -0.7, 0), '#fff6e8')]));
 const pillC = mergeGeometries([paintedPart(new THREE.CylinderGeometry(0.72, 0.72, 0.3, 24), '#ffffff'), paintedPart(new THREE.BoxGeometry(1.2, 0.34, 0.07), '#c9d3dc')]);
 const teaLeaf = new THREE.SphereGeometry(1, 12, 8).scale(0.42, 0.95, 0.12);
+/** For the cadet: a note with a heart, a chocolate with a whole hazelnut on top, and the hazelnut itself. */
+const noteCard = mergeGeometries([paintedPart(new THREE.BoxGeometry(1.9, 1.15, 0.04), '#ffffff'), ...[1, -1].map(s => paintedPart(heart.clone().scale(0.36, 0.36, 0.12).translate(-0.45 * s, 0, s * 0.05), '#f0446f')), ...[1, -1].flatMap(s => [0.24, 0, -0.24].map((y, i) => paintedPart(new THREE.BoxGeometry(i === 2 ? 0.45 : 0.75, 0.07, 0.02).translate((i === 2 ? 0.27 : 0.42) * s, y, s * 0.03), '#5a6fc0')))]);
+const choco = spun([[0, -0.62, 0, 0], [0, -0.6, 0.6, 0.6], [0, -0.45, 0.8, 0.8], [0, -0.05, 0.78, 0.78], [0, 0.3, 0.58, 0.58], [0, 0.5, 0.38, 0.38], [0, 0.72, 0.33, 0.33], [0, 0.92, 0.17, 0.17], [0, 0.96, 0, 0]], 40, 32, (x, y, z) => (Math.sin(Math.atan2(z, x) * 7 + y * 6) > 0.72 && y < 0.45 ? '#8a5230' : '#4f2814'));
+const nut = spun([[0, -0.72, 0, 0], [0, -0.7, 0.32, 0.32], [0, -0.5, 0.62, 0.62], [0, -0.1, 0.76, 0.76], [0, 0.3, 0.6, 0.6], [0, 0.62, 0.24, 0.24], [0, 0.8, 0, 0]], 34, 28, (x, y, z) => (y < -0.45 ? '#e6cfa4' : Math.sin(Math.atan2(z, x) * 9) > 0.8 ? '#8f5524' : '#b8743a'));
+/** For the candy cat: a big wrapped candy (the ball and one twisted end) and the chicken, which is only made when it is needed. */
+const twist = (() => { const g = new THREE.CylinderGeometry(0.5, 0.09, 0.62, 48, 6, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = (y + 0.31) / 0.62, a = Math.atan2(z, x) + u * 0.5, q = Math.hypot(x, z) * (1 + 0.2 * u * Math.cos(a * 9)); p.setXYZ(i, Math.cos(a) * q, y + 0.31 + 0.05 * u * Math.cos(a * 9 + 1), Math.sin(a) * q); } g.computeVertexNormals(); return g.rotateZ(-Math.PI / 2); })(); // opens towards +x
+const candyBall = new THREE.SphereGeometry(1, 36, 24), eggSide = new THREE.SphereGeometry(1, 28, 28, -Math.PI / 2, Math.PI).scale(1, 1.32, 1);
+let hen; const henOf = () => { if (!hen) KEEP.add(hen = henWhole()); const m = new THREE.Mesh(hen, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.15, emissive: '#4a2a14', emissiveIntensity: 0.35, side: THREE.DoubleSide })); m.castShadow = true; return m; };
+const shinyFoil = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.25, emissive: color, emissiveIntensity: 0.22, side: THREE.DoubleSide, ...more });
+/** Puts stars on a ball with the half sizes [x, y, z]; pick chooses the directions. */
+const starry = (parent, [w, h, d], color, n, size, pick = () => true) => { for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, a = i * 2.39996, q = Math.sqrt(1 - y * y), v = V(Math.cos(a) * q, y, Math.sin(a) * q); if (!pick(v)) continue; const m = new THREE.Mesh(star, shinyFoil(color)); m.position.set(v.x * w, v.y * h, v.z * d); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(v.x / w, v.y / h, v.z / d).normalize()); m.rotateZ(i); m.scale.set(size, size, size * 0.25); parent.add(m); } };
 const GEO = {
+  chocokiss: heart, lovenote: noteCard, hazelnut: new THREE.TetrahedronGeometry(0.8), quack: teaLeaf, bonbon: candy, flock: teaLeaf, surpriseegg: [candy, star], wrapped: star,
   poisonray: new THREE.IcosahedronGeometry(0.8, 2), nosedive: teaLeaf, powder: new THREE.DodecahedronGeometry(0.55),
   injection: new THREE.SphereGeometry(0.7, 12, 8), pills: [pillA, pillB, pillC], tea: teaLeaf, reflexhammer: star, lovespark: [heart, flash], hug: [heart, flash], thunderheart: [heart, flash],
   venomclaws: new THREE.SphereGeometry(0.8, 14, 10).scale(0.8, 1.2, 0.8), highthree: tongue, pawprints: tongue, pawstamp: new THREE.SphereGeometry(0.85, 14, 10),
@@ -217,7 +231,7 @@ const threeprint = mergeGeometries([heart.clone().scale(0.44, 0.44, 0.2).rotateZ
 const ease01 = v => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
 BIG.thunderheart = [[heart, '#ff4f7e', [0, 0.4, 0], [1.55, 1.55, 1.5]], ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return [flash, '#ffe04a', [Math.cos(a) * 2.25, 0.4 + Math.sin(a) * 2.1, 0.1], [0.62, 0.62, 0.62], [0, 0, a - Math.PI / 2]]; })];
 
-const KEEP = new Set([teaLeaf, pillA, pillB, pillC, threeprint, bladeB, hiltB, ...Object.values(GEO).flat(), scratch, furball, fang, shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
+const KEEP = new Set([choco, nut, twist, candyBall, eggSide, star, teaLeaf, pillA, pillB, pillC, threeprint, bladeB, hiltB, ...Object.values(GEO).flat(), scratch, furball, fang, shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
 
 export class FX {
   static has(el) { return el in PALETTE && el in GEO; }
@@ -279,8 +293,9 @@ export class FX {
   }
 
   spray(from, to, el) {
-    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' || el === 'flycutlery' || el === 'burp' ? 26 : el === 'stink' || el === 'stare' ? 34 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
-    if (el === 'alarm' || el === 'hypno' || el === 'burp' || el === 'neigh') this.waves(from, to, el); if (el === 'stink' || el === 'megastink' || el === 'powder') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to); if (el === 'correfoc') return this.correfoc(from, to); if (el === 'pawprints') return this.pawprints(from, to); if (el === 'tramuntana') return this.tramuntana(from, to);
+    if (el === 'flock') return this.flock(from, to);
+    const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' || el === 'flycutlery' || el === 'burp' || el === 'quack' || el === 'lovenote' ? 26 : el === 'stink' || el === 'stare' ? 34 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
+    if (el === 'alarm' || el === 'hypno' || el === 'burp' || el === 'neigh' || el === 'quack') this.waves(from, to, el); if (el === 'stink' || el === 'megastink' || el === 'powder') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to); if (el === 'correfoc') return this.correfoc(from, to); if (el === 'pawprints') return this.pawprints(from, to); if (el === 'tramuntana') return this.tramuntana(from, to);
     const m = cloud(el, n);
     const ps = Array.from({ length: n }, () => { return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
     const side = V(dir.z, 0, -dir.x);
@@ -593,6 +608,7 @@ export class FX {
       const g = new THREE.Group(), N = 7, list = Array.from({ length: N }, (_, i) => { const m = this.swordOf(PALETTE.swordrain), j = new THREE.Group(); j.add(m); g.add(j); return { j, m, i }; }); g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
       return this.run(g, 1.75, (p, dt, s) => list.forEach(({ j, m, i }) => { const k = Math.max(0.001, Math.min(1, Math.max(0, s - i * 0.04) / 0.28) * Math.min(1, (1.75 - s) / 0.3)), e = Math.max(0, Math.min(1, (s - 0.55) / 0.4)), lean = e * e * (3 - 2 * e); j.rotation.y = i / N * Math.PI * 2 + s * 1.5; m.position.set(0, 0.15 + k * 0.75 + lean * 0.35, 1.75); m.rotation.x = -lean * 0.62; m.scale.setScalar(0.62 * k); m.tick(s + i); }));
     }
+    if (el === 'wrapped') return this.wrapped(at, big);
     if (el === 'tea') { // a big steaming cup in front of the Mok; tea leaves turn around it
       const g = new THREE.Group(), cup = new THREE.Group(), lit = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.3, emissive: color, emissiveIntensity: 0.2, side: THREE.DoubleSide, ...more }), part = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, lit(color)); m.position.set(x, y, z); m.castShadow = true; cup.add(m); return m; }, front = at.z > 0 ? -1 : 1;
       part(new THREE.LatheGeometry([[0, 0], [0.34, 0], [0.46, 0.12], [0.52, 0.4], [0.54, 0.75], [0.49, 0.75], [0.46, 0.4], [0, 0.3]].map(q => new THREE.Vector2(...q)), 36), '#fffaf0', 0, 0, 0); part(new THREE.TorusGeometry(0.21, 0.06, 10, 24), '#fffaf0', 0.68, 0.4, 0); part(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 30), '#a8b43c', 0, 0.63, 0); part(cross.clone().scale(0.2, 0.2, 0.2), '#4fae48', 0, 0.38, front * 0.52); g.add(cup);
@@ -644,6 +660,7 @@ export class FX {
     if (el === 'avalanche') return this.avalanche(to);
     if (el === 'swordrain') return this.swordrain(to);
     if (el === 'bonfire') return this.bonfire(to);
+    if (el === 'surpriseegg') return this.surprise(to);
     if (el === 'pawstamp') return this.pawstamp(to);
     if (el === 'reflexhammer') return this.hammer(to);
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
@@ -739,6 +756,65 @@ export class FX {
     });
   }
 
+  /** A giant candy in starry foil; both ends are twisted. */
+  candyOf(foil, ends, dots, w = 0.62, h = 0.5) {
+    const g = new THREE.Group(), ball = new THREE.Mesh(candyBall, shinyFoil(foil)); ball.scale.set(w, h, h); g.add(ball); starry(g, [w, h, h], dots, 26, h * 0.19, v => Math.abs(v.x) < 0.85);
+    g.tails = [-1, 1].map(s => { const j = new THREE.Group(), m = new THREE.Mesh(twist, shinyFoil(ends)); m.scale.setScalar(h * 1.35); j.position.x = s * w * 0.93; j.rotation.y = s > 0 ? 0 : Math.PI; j.add(m); g.add(j); return m; });
+    g.traverse(m => { m.castShadow = true; }); return g;
+  }
+  /** Candy Cannon: a giant candy tumbles over in a bow and bursts into sweets. */
+  bonbon(from, to) {
+    const g = new THREE.Group(), sweet = this.candyOf('#a65f33', '#d3d9e2', '#f0b935'); g.add(sweet); let trail = 0; this.burst(from, 'smoke', { n: 14, speed: 2, life: 0.5, size: 0.14, grav: 1 });
+    return this.run(g, 0.5, (p, dt, s) => {
+      g.position.lerpVectors(from, to, p); g.position.y += Math.sin(p * Math.PI) * 1.1; g.scale.setScalar(0.5 + Math.min(1, p * 3) * 0.6); sweet.rotation.set(s * 9, 0.5, s * 11); sweet.tails.forEach(m => { m.rotation.x = Math.sin(s * 40) * 0.3; });
+      if ((trail += dt) > 0.05) { trail = 0; this.burst(g.position, 'wrapped', { n: 3, speed: 0.8, life: 0.4, size: 0.07, up: 0.2, grav: -2 }); }
+    }).then(() => { if (this.alive) { this.burst(to, 'bonbon', { n: 40, speed: 6, life: 1.2, size: 0.2, up: 3, grav: -9 }); this.ring(to, '#f0b935', { r: 4, life: 0.6, y: 1 }); } });
+  }
+  /** Chocolate Kiss and Hazelnut Shot: a big chocolate that lands with a kiss, or a nut that bounces off. */
+  treat(from, to, el) {
+    const kiss = el === 'chocokiss', geo = kiss ? choco : nut, make = () => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: '#4a2410', emissiveIntensity: 0.35 })); m.castShadow = true; return m; }, m = make(), dir = Math.sign(to.z - from.z) || 1; let trail = 0;
+    return this.run(m, 0.5, (p, dt, s) => {
+      m.position.lerpVectors(from, to, kiss ? p : p * p * 0.4 + p * 0.6); m.position.y += Math.sin(p * Math.PI) * (kiss ? 1.2 : 0.15); m.scale.setScalar((0.35 + Math.min(1, p * 3) * 0.65) * (kiss ? 0.8 : 0.62)); m.rotation.set(dir * s * (kiss ? 12 : 26), 0, kiss ? s * 4 : 0.3);
+      if ((trail += dt) > 0.045) { trail = 0; this.burst(m.position, el, { n: 3, speed: 0.8, life: 0.45, size: 0.09, up: 0.3, grav: kiss ? 1 : -2 }); }
+    }).then(() => {
+      if (!this.alive) return; this.ring(to, PALETTE[el][0], { r: 4, life: 0.6, y: 1 }); this.burst(to, el, { n: 30, speed: 5, life: 1, size: kiss ? 0.17 : 0.13, up: 2, grav: kiss ? -1.5 : -8 });
+      if (kiss) { const g = new THREE.Group(); for (const [color, k, o] of [['#ff9fbd', 1.18, 0.5], ['#ff3f74', 1, 1]]) { const h = new THREE.Mesh(heart, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, fog: false })); h.scale.setScalar(k); h.userData.o = o; g.add(h); } g.position.set(to.x, to.y + 0.3, to.z - dir * 0.9); g.rotation.y = -dir * Math.PI / 2 + dir * 0.6; this.run(g, 0.95, (p, dt, s) => { const k = Math.min(1, s / 0.12); g.scale.setScalar(0.001 + 0.85 * k * (1 + 0.25 * Math.sin(s * 14) * (1 - p))); g.position.y = to.y + 0.3 + p * 0.9; g.children.forEach(h => { h.material.opacity = h.userData.o * Math.min(1, (1 - p) * 2.5); }); }); }
+      else { const n = make(); this.run(n, 1.1, (p, dt, s) => { const hop = s < 0.55 ? 1.2 + s * 3.4 - s * s * 8.2 : Math.abs(Math.sin((s - 0.55) * 7)) * 0.4 * (1 - p); n.position.set(to.x + s * 1.1, Math.max(0.42, 0.42 + hop), to.z - dir * (0.5 + s * 2.2)); n.rotation.set(-dir * s * 11, 0, 0.3); n.scale.setScalar(0.62 * Math.max(0.001, Math.min(1, (1 - p) * 5))); }); }
+    });
+  }
+  /** Chicken Alarm: the whole henhouse runs over, pecks the target from all sides and flutters off again. */
+  flock(from, to) {
+    const g = new THREE.Group(), dir = Math.sign(to.z - from.z) || 1, N = 9, list = Array.from({ length: N }, (_, i) => { const m = henOf(), a = i / N * Math.PI * 2 + 0.3; g.add(m); return { m, i, x: ((i * 4 % N) / (N - 1) - 0.5) * 2.6, ex: to.x + Math.sin(a) * 1.15, ez: to.z + Math.cos(a) * 1.15, a, t: (i * 5 % N) * 0.028, big: 1.75 + (i % 3) * 0.28, n: 0 }; });
+    return this.run(g, 1.9, (p, dt, s) => list.forEach(q => {
+      const u = Math.max(0, Math.min(1, (s - q.t) / 0.42)), off = Math.max(0, (s - 1.4 - q.t * 0.6) / 0.35), k = Math.max(0.001, Math.min(1, (s - q.t) / 0.08) * (1 - Math.min(1, off))), run = u < 1, w = s * 9 + q.i;
+      q.m.position.set(from.x + q.x + (q.ex - from.x - q.x) * u * u, run ? Math.abs(Math.sin(s * 26 + q.i)) * 0.2 : 0.02 + off * off * 2.4, from.z + dir * 0.5 + (q.ez - from.z - dir * 0.5) * u); q.m.scale.setScalar(q.big * k);
+      const beat = run ? 0 : Math.max(0, Math.sin(w * 2)); q.m.rotation.set(run ? 0.18 : beat * 0.75 - off * 0.5, run ? (dir > 0 ? 0 : Math.PI) + Math.sin(s * 13 + q.i) * 0.25 : q.a + Math.PI, run ? Math.sin(s * 26 + q.i) * 0.22 : Math.sin(off * 20) * 0.3, 'YXZ');
+      const n = run || off ? q.n : Math.floor(w / Math.PI); if (n !== q.n) { q.n = n; if (n % 2) this.burst(V(to.x + (q.ex - to.x) * 0.5, 0.75, to.z + (q.ez - to.z) * 0.5), 'flock', { n: 3, speed: 1.6, life: 0.8, size: 0.09, up: 1.6, grav: -2 }); }
+    }));
+  }
+  /** Surprise Egg: an egg in starry foil falls down and breaks in two. Sweets fly out, and a cross chicken. Resolves when it lands. */
+  surprise(to) {
+    const g = new THREE.Group(), shell = [-1, 1].map(s => { const j = new THREE.Group(), out = new THREE.Mesh(eggSide, shinyFoil('#d3d9e2')), inside = new THREE.Mesh(eggSide, shinyFoil('#6b3a1c', { roughness: 0.5, metalness: 0 })); inside.scale.setScalar(0.93); j.add(out, inside); starry(j, [1, 1.32, 1], '#2b2f86', 34, 0.15, v => v.z > 0.12); j.rotation.y = s * Math.PI / 2; const h = new THREE.Group(); h.add(j); h.traverse(m => { m.castShadow = true; }); g.add(h); return { h, s }; }), bird = henOf(); g.add(bird);
+    let landed, done = false; const T = 1.05, hit = new Promise(ok => { landed = ok; }), way = to.z > 0 ? Math.PI : 0;
+    const end = this.run(g, 2.75, (p, dt, s) => {
+      const f = Math.max(0, Math.min(1, (s / T - 0.3) / 0.7)), u = Math.max(0, s - T), off = Math.max(0.001, Math.min(1, (2.75 - s) / 0.3)), y = 11 - f * f * 9; g.position.set(to.x, 0, to.z);
+      shell.forEach(({ h, s: d }) => { h.position.set(d * u * 2.6, Math.max(0.55, y + u * 3.4 - u * u * 8.5), 0); h.rotation.set(u ? 0 : Math.sin(s * 7) * 0.12, u ? 0 : s * 1.5, u ? -d * Math.min(1.9, u * 3.2) : Math.sin(s * 9) * 0.12); h.scale.setScalar((0.3 + Math.min(1, s / 0.3) * 0.7) * off); });
+      const drop = Math.min(1, u / 0.75); bird.visible = u > 0; bird.position.set(0, 2.5 + Math.sin(drop * Math.PI) * 0.9 - drop * 0.25 + Math.abs(Math.sin(s * 11)) * 0.08, 0); bird.rotation.set(drop < 1 ? -0.2 : Math.max(0, Math.sin(s * 19)) * 0.8, way + Math.PI + Math.sin(s * 5) * 0.3, drop < 1 ? Math.sin(s * 34) * 0.2 : 0); bird.scale.setScalar(2.5 * Math.min(1, u / 0.12) * off + 0.001);
+      if (s >= T && !done) { done = true; landed(); }
+    });
+    return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
+      this.ring(to, '#f0b935', { r: 6, life: 0.8 }); this.ring(to, '#ff6fa8', { r: 4, life: 0.6 }); this.burst(V(to.x, 2, to.z), 'surpriseegg', { n: 80, speed: 6.5, life: 1.4, size: 0.22, up: 4, grav: -9 });
+    });
+  }
+  /** Candy Wrapper: starry foil closes around the Mok, both ends are twisted tight, and it comes off again in a shower of stars. */
+  wrapped(at, big) {
+    const g = new THREE.Group(), sweet = this.candyOf('#d3d9e2', '#a65f33', '#2b2f86', 1.25, 1.2); g.add(sweet); g.position.set(at.x, 1.2 * big, at.z); let done = false;
+    return this.run(g, 1.75, (p, dt, s) => {
+      const k = ease01(s / 0.32), pop = Math.max(0, (s - 1.4) / 0.3), wob = Math.sin(s * 24) * 0.07 * Math.max(0, 1 - Math.abs(s - 0.75) * 1.8); g.scale.setScalar(Math.max(0.001, big * (0.2 + 0.8 * k) * (1 + pop * 0.35))); sweet.rotation.set(wob, (at.z < 0 ? Math.PI : 0) + (1 - k) * 4, wob * 1.4);
+      sweet.tails.forEach((m, i) => { m.rotation.x = (i ? 1 : -1) * ease01((s - 0.3) / 0.45) * 5; }); sweet.traverse(m => { if (m.material) { m.material.transparent = pop > 0; m.material.opacity = 1 - Math.min(1, pop); } });
+      if (s > 1.4 && !done) { done = true; this.burst(V(at.x, 1.2 * big, at.z), 'wrapped', { n: 44, speed: 5, life: 0.9, size: 0.15, up: 2, grav: -5 }); }
+    });
+  }
   /** Hot paw prints: something invisible hops to the target, and every print it leaves catches fire. The last ones go around the target. */
   pawprints(from, to) {
     const g = new THREE.Group(), dir = Math.sign(to.z - from.z), far = Math.abs(to.z - from.z), N = 13, list = Array.from({ length: N }, (_, i) => {

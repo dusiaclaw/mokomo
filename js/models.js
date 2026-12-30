@@ -802,6 +802,90 @@ const slab = (d2, T, round, [x0, y0, x1, y1]) => { const f = (x, y, z) => { cons
 const plate2 = (pts, t, bevel) => { const g = toCreasedNormals(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 2 * (t - bevel), bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2 }).translate(0, 0, bevel - t), 0.5); g.deleteAttribute('uv'); return g; };
 // --- Helpers for the grandparents (tomoko, kasioko): a ghost body that bends, open hands, round glasses ---
 const SMOOTH = { flatShading: false, vertexColors: true, roughness: 0.45 }, shades = (base, light, dark) => (x, y, z, up) => up > 0 ? mix(base, light, up) : mix(base, dark, -up);
+// --- Helpers for the candy cat (kapitanmok): crumpled foil, stars that lie on a shape, and his chicken ---
+/** The fold of the foil at a point: [how far it lies from the edge of its fold, which fold it is (0 to 1), its slanting height]. */
+const fold = (x, y, z, size) => {
+  const X = x / size, Y = y / size, Z = z / size, gx = Math.floor(X), gy = Math.floor(Y), gz = Math.floor(Z), rnd = (a, b, c, k) => { const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + k * 53.3) * 43758.5453; return h - Math.floor(h); }; let d1 = 9, d2 = 9, who = 0, slant = 0;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+    const a = gx + i, b = gy + j, c = gz + k, px = X - a - rnd(a, b, c, 1), py = Y - b - rnd(a, b, c, 2), pz = Z - c - rnd(a, b, c, 3), d = Math.hypot(px, py, pz);
+    if (d < d1) { d2 = d1; d1 = d; who = rnd(a, b, c, 4); slant = px * (rnd(a, b, c, 5) - 0.5) + py * (rnd(a, b, c, 6) - 0.5) + pz * (rnd(a, b, c, 7) - 0.5); } else if (d < d2) d2 = d;
+  }
+  return [d2 - d1, who, slant * 2];
+};
+/** Crumples a shape like foil: flat slanting folds with creases between them. */
+const crumple = (f, deep = 0.012, fine = 1) => { const size = 0.125 / fine, g = (x, y, z) => { const d = f(x, y, z); if (Math.abs(d) > 0.07) return d; const [edge, , slant] = fold(x, y, z, size), k = Math.min(1, edge * 3.2); return d + deep * (slant * 1.5 * k + 0.5 * (1 - k)); }; g.min = f.min.map(v => v - deep); g.max = f.max.map(v => v + deep); return g; };
+/** Paints folded foil: every fold catches the light a little differently. */
+const foiled = (base, light, dark, fine = 1) => (x, y, z, up) => { const [edge, who] = fold(x, y, z, 0.125 / fine), k = up * 0.55 + (who - 0.55) * 1.1 - Math.max(0, 0.16 - edge) * 1.6; return k > 0 ? mix(base, light, k) : mix(base, dark, -k); };
+const STAR5 = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * PI * 2, q = i % 2 ? 0.43 : 1; return [Math.sin(a) * q, Math.cos(a) * q]; });
+/** Flat shapes that lie on the skin of f. list: [a point inside, direction outwards, size, turn, outline (a star if left out)]. */
+function stickers(f, list, lift = 0.006) {
+  const pos = [], nor = [], tri = [], e = 0.004, slope = p => V(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize();
+  for (const [from, dir, size, turn = 0, shape = STAR5] of list) {
+    const c = V(...skin(f, from, dir)), n = V(...dir).normalize().add(slope(c)).normalize(), x = V(0, 1, 0).cross(n).normalize(), y = n.clone().cross(x), o = pos.length / 3, N = shape.length, cs = Math.cos(turn), sn = Math.sin(turn);
+    for (const [px, py] of [[0, 0], ...shape.map(([u, v]) => [u / 2, v / 2]), ...shape]) {
+      const q = c.clone().addScaledVector(x, (px * cs - py * sn) * size).addScaledVector(y, (px * sn + py * cs) * size), s = q.clone().addScaledVector(n, -0.045);
+      if (f(s.x, s.y, s.z) < 0) q.set(...skin(f, s.toArray(), n.toArray())); for (let i = 0; i < 6; i++) q.addScaledVector(slope(q), -0.8 * f(q.x, q.y, q.z)); // bends around edges
+      const m = slope(q); pos.push(...q.addScaledVector(n, lift).toArray()); nor.push(...m.toArray());
+    }
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = o + 1 + i, b = o + 1 + j; tri.push(o, b, a, a, b, b + N, a, b + N, a + N); }
+  }
+  const g = new THREE.BufferGeometry(); g.setIndex(tri); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
+/** Lets every corner of a shape follow the first or the second bone: follow(x, y, z) is the share of the second. */
+const boned = (g, follow) => { const p = g.attributes.position, id = new Uint16Array(p.count * 4), w = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const k = follow(p.getX(i), p.getY(i), p.getZ(i)); id[i * 4 + 1] = 1; w[i * 4] = 1 - k; w[i * 4 + 1] = k; } g.setAttribute('skinIndex', new THREE.BufferAttribute(id, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); return g; };
+const FOIL = foiled('#c6ccd6', '#f6f9fd', '#7a8292', 1.05), COPPER = foiled('#95522a', '#c98048', '#5a2d12', 1.05), YOLK = shades('#e8b23a', '#ffd970', '#a8751a');
+/** The mouth of the candy cats: a thick cord of twisted brown foil. It is a big grin at rest, opens for shouting and hangs down when he is hit.
+    face(x, y) gives the front of the face, y0 the height of the middle of the grin, half its half width, size the thickness (1 = kapitanmok). */
+function cordMouth(r, parent, id, face, y0, half, size, look) {
+  const N = 44, S = 7, put = (side, geo) => ({ side, geo, m: r.add(parent, geo, '#ffffff', [], [], [1, 1, 1], 0, look) });
+  // Every corner of the cord remembers where it is along the mouth and how far from its middle line
+  const spots = [], tri = [], col = [], c = new THREE.Color();
+  for (let n = 0; n < 3; n++) for (let i = 0; i <= N; i++) for (let j = 0; j < S; j++) {
+    const u = i / N, thin = Math.sqrt(Math.max(0.03, Math.sin(Math.max(0.012, Math.min(0.988, u)) * PI))), w = u * 15 + n * PI * 2 / 3, a = j / S * PI * 2, q = 0.0225 * size * thin ** 0.8, k = 0.0165 * size * thin, ox = Math.cos(w) * k + Math.cos(a) * q, oz = Math.sin(w) * k + Math.sin(a) * q;
+    spots.push([u * 2 - 1, ox, oz]); c.set(COPPER(u * 0.5, n * 0.3, 0, Math.cos(a) * 0.7 + 0.15)); col.push(c.r, c.g, c.b);
+    if (i < N) { const o = (n * (N + 1) + i) * S, p = o + j, z = o + (j + 1) % S; tri.push(p, z, z + S, p, z + S, p + S); }
+  }
+  const lip = side => { const g = new THREE.BufferGeometry(); g.setIndex(tri); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(spots.length * 3), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.name = id + '-mouth'; return put(side, g); }, both = [lip(1), lip(-1)];
+  const M = 5, inside = new THREE.BufferGeometry(), it = []; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const o = i * (M + 1) + j, q = o + M + 1; it.push(o, o + 1, q + 1, o, q + 1, q); }
+  inside.setIndex(it); inside.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * (M + 1) * 3), 3)); const hole = r.add(parent, inside, '#3a120c', [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.6 }); for (const m of [hole, ...both.map(b => b.m)]) m.frustumCulled = false;
+  r.lips.push(f => {
+    const sad = r.act && f.corner < 0, bend = sad ? Math.max(-0.8, f.corner * 0.8) : Math.max(0.5, Math.min(1.12, 0.74 + f.corner * 0.33)), open = r.act ? Math.min(1, f.open * 1.15) : Math.max(0, f.open - 0.3) * 0.7, wide = half * (0.86 + 0.14 * Math.min(1, f.wide) - open * 0.1), k = r.now || 0;
+    const line = (t, side) => { const round = Math.max(0, 1 - t * t) ** 0.6, x = wide * Math.sin(t * 1.25) / Math.sin(1.25), y = y0 + half * (bend > 0 ? 0.42 * (1 - bend) + 0.78 * bend * t * t : 0.42 - 0.1 * bend + 0.55 * bend * t * t) + side * size * (0.009 * round + open * (side > 0 ? (sad ? 0.03 : 0.075) : sad ? 0.055 : 0.03) * round) + (r.act ? Math.sin(k * 23 + t * 4) * 0.003 : Math.sin(k * 1.4) * 0.004 * t); return [x, y]; };
+    for (const { side, geo } of both) {
+      const a = geo.attributes.position.array, mid = Array.from({ length: N + 1 }, (_, i) => { const t = i / N * 2 - 1, [x, y] = line(t, side), [x1, y1] = line(t + 0.02, side), [x2, y2] = line(t - 0.02, side), l = Math.hypot(x1 - x2, y1 - y2) || 1; return [x, y, face(x, y) + 0.016 * size, -(y1 - y2) / l, (x1 - x2) / l]; });
+      spots.forEach(([t, ox, oz], n) => { const m = mid[Math.round((t + 1) / 2 * N)]; a[n * 3] = m[0] + m[3] * ox; a[n * 3 + 1] = m[1] + m[4] * ox; a[n * 3 + 2] = m[2] + oz; }); geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+    }
+    const a = inside.attributes.position.array; let o = 0; hole.visible = open > 0.04; if (hole.visible) { for (let i = 0; i <= N; i++) { const t = (i / N * 2 - 1) * 0.97, u = line(t, 1), l = line(t, -1); for (let j = 0; j <= M; j++) { const y = u[1] + (l[1] - u[1]) * j / M; a[o++] = u[0]; a[o++] = y; a[o++] = face(u[0], y) + 0.012; } } inside.attributes.position.needsUpdate = true; inside.computeVertexNormals(); }
+  });
+}
+/** Reads the front of a face from a small table, which is much faster than feeling for the skin every time. f is the smooth shape, moved: where its own origin lies in the head. */
+const faceTable = (f, [x0, x1], [y0, y1], dy) => { const X = 20, Y = 14, t = Array.from({ length: X + 1 }, (_, i) => Array.from({ length: Y + 1 }, (_, j) => skin(f, [x0 + (x1 - x0) * i / X, y0 + (y1 - y0) * j / Y, 0], [0, 0, 1])[2])); return (x, y) => { const a = Math.max(0, Math.min(X - 0.001, (x - x0) / (x1 - x0) * X)), b = Math.max(0, Math.min(Y - 0.001, (y + dy - y0) / (y1 - y0) * Y)), i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j; return (t[i][j] * (1 - p) + t[i + 1][j] * p) * (1 - q) + (t[i][j + 1] * (1 - p) + t[i + 1][j + 1] * p) * q; }; };
+/** The head of the candy cats: silver foil with blue stars, two pointed ears, golden-brown eyes and the mouth of twisted foil. Measured on kapitanmok, whose head sits at 1.84; low is the height of the joint there, stem his neck. */
+function candyHead(r, head, id, low, stem, more, foil, plain) {
+  r.head = head; const ears = [-1, 1].flatMap(s => [[0.085, 1.985], [0.135, 1.97], [0.185, 1.925]].map(([x, y]) => stick([s * x, y, -0.005], 0.045, [s * 0.205, 2.118, -0.01], 0.009)));
+  const smooth = melt(0.05, egg([0, 1.838, 0], [0.232, 0.222, 0.19]), stick([0, 1.7, 0], 0.13, [0, 1.58, 0], 0.066), stick(...stem), ...ears), skull = crumple(smooth, 0.014, 1.05);
+  r.add(head, once(id + '-head', () => sculpt(skull, 0.0265, FOIL).translate(0, -low, 0)), '#ffffff', [], [], [1, 1, 1], 0, foil);
+  r.add(head, once(id + '-navy-head', () => stickers(skull, [[-0.55, 0.62, 1], [0.05, 0.75, 1], [0.6, 0.5, 1], [1, 0.05, 0.75], [-1, 0.05, 0.75], [-0.8, -0.5, 0.8], [0.75, -0.55, 0.85], [1, 0.5, 0], [-1, 0.45, -0.1], [1, -0.35, -0.2], [-1, -0.4, -0.15], [0.5, 0.45, -1], [-0.1, 0.5, -1], [-0.65, 0.3, -1], [0.75, -0.05, -1], [0.1, 0, -1], [-0.45, -0.25, -1], [0.4, -0.5, -1], [-0.05, -0.75, -1]].map((d, i) => [[0, 1.83, 0], d, 0.036, Math.sin(i * 2.1) * 0.5]).concat([[[0.17, 2.03, 0], [0.1, 0, 1], 0.027, 0.3]], more)).translate(0, -low, 0)), '#2b2f86', [], [], [1, 1, 1], 0, plain);
+  for (const s of [-1, 1]) { const x = s * 0.079, y = 1.885, e = r.joint(head, x, y - low, skin(skull, [x, y, 0], [0, 0, 1])[2] - 0.012); e.scale.set(1, 1.32, 0.9); e.rotation.y = s * 0.16; r.livelyEye(e, 0, 0, 0, 0.053, ['#ffd968', '#d98f22'], '#8a4a24', 0, -s * 0.12, '#b06a34', 0, { pupil: '#170d08', rim: '#4a2410', big: 1.1 }); }
+  cordMouth(r, head, id, faceTable(smooth, [-0.21, 0.21], [1.665, 1.9], low), 1.668 - low, 0.196, 1.02, foil);
+}
+const HEN_NECK = [0, 0.235, 0.065];
+/** The pieces of the little chicken, facing +z with its feet on the ground: body, head (seen from the neck), one wing (seen from its joint) and legs. */
+const henParts = cell => {
+  const comb = melt(0.012, egg([0, 0.362, 0.125], [0.011, 0.022, 0.017]), egg([0, 0.372, 0.1], [0.012, 0.027, 0.018]), egg([0, 0.36, 0.073], [0.011, 0.022, 0.017])), wattle = egg([0, 0.272, 0.148], [0.012, 0.021, 0.012]), red = shades('#a83a24', '#d4603c', '#6d2012');
+  const body = crumple(melt(0.045, egg([0, 0.165, 0], [0.088, 0.086, 0.115]), stick([0, 0.19, 0.05], 0.066, [0, 0.25, 0.075], 0.048), ...[[0, 0.325, -0.165], [0, 0.275, -0.2], [0, 0.225, -0.195]].map(p => stick([0, 0.19, -0.075], 0.045, p, 0.021))), 0.006, 2.6), skull = melt(0.02, stick([0, 0.22, 0.06], 0.047, [0, 0.3, 0.095], 0.043), egg([0, 0.313, 0.103], [0.043, 0.044, 0.048]));
+  const head = melt(0.008, skull, comb, wattle), beak = new THREE.ConeGeometry(0.018, 0.052, 12).rotateX(PI / 2).translate(0, 0.308, 0.168); beak.deleteAttribute('uv');
+  const face = sculpt(head, cell * 0.8, (x, y, z, up) => (Math.min(comb(x, y, z), wattle(x, y, z)) < skull(x, y, z) ? red : COPPER)(x, y, z, up));
+  return {
+    body: sculpt(body, cell, (x, y, z, up) => (Math.hypot(x, (y - 0.15) * 0.85, z - 0.125) < 0.062 ? FOIL : COPPER)(x, y, z, up)),
+    head: mergeGeometries([face, tint(beak, YOLK)]).translate(...HEN_NECK.map(v => -v)),
+    wing: sculpt(crumple(melt(0.02, egg([0.008, -0.022, -0.035], [0.02, 0.045, 0.062]), stick([0.008, -0.025, -0.05], 0.022, [0.012, -0.005, -0.118], 0.01)), 0.004, 3), cell * 0.85, FOIL),
+    legs: mergeGeometries([-1, 1].flatMap(s => [[[s * 0.036, 0.1, 0], [s * 0.036, 0.05, 0.002], [s * 0.036, 0.008, 0.004]], ...[-0.55, 0, 0.55, PI].map(a => [[s * 0.036, 0.012, 0.004], [s * 0.036 + Math.sin(a) * 0.02, 0.009, 0.004 + Math.cos(a) * 0.02], [s * 0.036 + Math.sin(a) * 0.045, 0.006, 0.004 + Math.cos(a) * 0.045]])].map(p => { const g = tint(tube(p, u => 0.0085 * (1 - u * 0.3), 5, 7), YOLK); g.deleteAttribute('uv'); return g; }))),
+  };
+};
+/** The whole chicken in one piece, for the attacks in fx.js. */
+export const henWhole = () => { const p = henParts(0.021), w = [-1, 1].map(s => { const g = p.wing.clone(); if (s < 0) { g.scale(-1, 1, 1); g.setIndex([...g.index.array].reverse()); } return g.translate(s * 0.08, 0.195, 0.03); }), eyes = [-1, 1].map(s => { const g = tint(new THREE.SphereGeometry(0.009, 8, 6).translate(s * 0.04, 0.322, 0.122), () => '#15120f'); g.deleteAttribute('uv'); return g; }); return mergeGeometries([p.body, p.head.translate(...HEN_NECK), ...w, p.legs, ...eyes]); };
+
 /** Value at y in a list of [y, value, value, ...] that runs from high to low. */
 const along = (list, y) => { let i = 1; while (i < list.length - 1 && list[i][0] > y) i++; const a = list[i - 1], b = list[i], k = Math.max(0, Math.min(1, (a[0] - y) / (a[0] - b[0]))); return a.map((v, n) => v + (b[n] - v) * k); };
 /** Joins painted shapes into one body that follows a spine of four bones, bent around the heights in at. */
@@ -2703,6 +2787,158 @@ const builders = {
     openArms(r, b, 'kasioko', skinTone, [[[-0.175, 1.12, 0.01], [-0.268, 1.2, 0.015], [-0.352, 1.29, 0.02], 0.42], [[0.215, 1.165, 0.01], [0.33, 1.275, 0.015], [0.42, 1.395, 0.02], 0.55]], ['drawn', 'drawn', 'drawn', 'wave', 'drawn', 'open']);
     r.ticks.push((k, lift) => { const h = head.rotation; locks.forEach((l, i) => { l.rotation.set(-h.x * 0.8 + Math.sin(k * 1.5 + i) * 0.015 + lift * 0.1, -h.y * 0.6, -h.z * 0.8 + Math.sin(k * 1.3 + i * 1.7) * 0.016 + (i ? (i - 1.5) * 0.16 * lift : 0)); }); });
     r.float = true; r.weight = 0.8; r.core = 1; r.mouth.set(0, 1.66, 0.35); r.rear = V(0, 0.6, -0.4);
+  },
+  // The young candy cat, still on four legs, with a tiny duck on his shoulders; after the handmade figure. He grows into kapitanmok
+  kadetmok(r) {
+    const foil = { flatShading: false, vertexColors: true, roughness: 0.27, metalness: 0.6, skin: { size: 1, scales: 0, relief: 0, crayon: 0.05, spots: 0 } }, plain = { flatShading: false, roughness: 0.34, metalness: 0.3 }, navy = '#2b2f86', gold = '#f0b935', black = '#1d1e22';
+    for (const m of [r.mat('#ffffff', 0, foil), r.mat(navy, 0, plain), r.mat(gold, 0.12, plain)]) { m.envMap = metalSky(); m.envMapIntensity = 0.85; }
+    const put = (parent, geo, at, turn, size) => r.add(parent, geo, '#ffffff', at, turn, size, 0, foil), stars = (parent, geo, color = gold) => r.add(parent, geo, color, [], [], [1, 1, 1], color === gold ? 0.12 : 0, plain);
+    // Everything but the hind legs turns around the hips, so that he can try to stand up
+    const HIP = [0, 0.46, -0.29], rear = r.joint(r.body, ...HIP), b = r.joint(rear, 0, -HIP[1], -HIP[2]);
+
+    // A chunky, crooked body, traced from the figure: [forwards, up]
+    const EDGE = [[0.38, 0.77], [0.41, 0.66], [0.38, 0.54], [0.3, 0.47], [0.16, 0.41], [0.02, 0.345], [-0.14, 0.35], [-0.3, 0.41], [-0.42, 0.49], [-0.45, 0.62], [-0.4, 0.76], [-0.3, 0.865], [-0.14, 0.895], [0.05, 0.89], [0.2, 0.9], [0.31, 0.86]];
+    const outline = flatShape(EDGE), slabby = (x, y, z) => { const T = 0.215 - 0.06 * span(y, 0.62, 0.9) - 0.03 * span(-y, -0.5, -0.34), a = outline(z, y) + 0.16, c = Math.abs(x) - T + 0.16; return Math.min(Math.max(a, c), 0) + Math.hypot(Math.max(a, 0), Math.max(c, 0)) - 0.16; }; slabby.min = [-0.23, 0.31, -0.49]; slabby.max = [0.23, 0.94, 0.45];
+    const NECK = [0, 1.13, 0.375], trunk = crumple(melt(0.055, slabby, stick([0, 0.82, 0.24], 0.1, [NECK[0], NECK[1] + 0.03, NECK[2]], 0.082)), 0.014, 1.05);
+    put(b, once('kadetmok-body', () => sculpt(trunk, 0.0305, FOIL)));
+    const dots = [[0.29, 0.66], [0.17, 0.71], [0.05, 0.68], [-0.07, 0.76], [-0.14, 0.67], [-0.28, 0.7], [-0.4, 0.63], [0.2, 0.57], [0.07, 0.54], [-0.05, 0.59], [-0.16, 0.52], [-0.27, 0.56], [-0.38, 0.5], [0.01, 0.41], [0.42, 0.63], [0.12, 0.82], [0.26, 0.79]], patch = [[-0.9, -0.5], [0.1, -0.95], [0.9, -0.2], [0.5, 0.8], [-0.6, 0.7]];
+    stars(b, once('kadetmok-navy-body', () => stickers(trunk, [...[-1, 1].flatMap(s => [...dots.map(([z, y], i) => [[0, y, z * 0.86], [s, 0, 0], 0.036, Math.sin(i * 2.3 + s) * 0.5]), [[0, 0.8, -0.24], [s, 0.2, 0], 0.062, 0.3, patch], [[0, 0.41, -0.12], [s, -0.2, 0], 0.055, 1.4, patch], [[0, 1.02, 0.32], [s, 0, 0], 0.034, 0.4 * s]]), [[0.07, 0.68, 0.3], [0, 0, 1], 0.036, 0.2], [[-0.08, 0.58, 0.3], [0, 0, 1], 0.036, 0.6], [[0.01, 1.0, 0.31], [0, 0, 1], 0.036, 0.3], [[0, 0.6, -0.3], [0.35, 0, -1], 0.036, 0.3], [[0, 0.72, -0.25], [-0.4, 0, -1], 0.036, -0.4], [[0, 0.5, -0.3], [-0.3, 0, -1], 0.034, 0.7], [[0, 0.8, -0.1], [0.1, 1, 0], 0.036, 0.5], [[0, 1.04, 0.33], [0, 0, -1], 0.032, 0.2]])), navy);
+    const neck = r.joint(b, ...NECK); neck.scale.setScalar(1.18); candyHead(r, neck, 'kadetmok', 1.62, [[0, 1.66, 0], 0.08, [0, 1.6, -0.02], 0.074], [], foil, plain);
+
+    // Four thin rods for legs: black in front, starry brown behind
+    const legs = [[0.115, 0.54, 0.25, 0.035, 0.03], [0.12, 0.5, -0.28, 0.045, -0.04]].flatMap(([x, y, z, dx, dz], n) => [-1, 1].map(s => {
+      const j = n ? r.joint(r.mount, s * x, y, z, r.legs) : r.joint(b, s * x, y, z, r.legs), l = r.joint(j, 0, 0, 0), end = [s * dx, -y + 0.004, dz], bone = stick([0, 0, 0], 0.041, end, 0.041), tag = (n ? 'b' : 'f') + (s > 0 ? 1 : 0);
+      const rod = () => tube([[-s * 0.03, 0.01, 0], end.map(v => v * 0.35), end.map(v => v * 0.7), end], u => (0.042 + 0.003 * Math.sin(u * 9)) * blunt(u, 0.985) * blunt(1 - u, 0.94), 20, 14);
+      if (n) put(l, once('kadetmok-leg-' + tag, () => tint(rod(), COPPER))); else r.add(l, once('kadetmok-leg-' + tag, rod), black, [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.3 });
+      stars(l, once('kadetmok-gold-' + tag, () => stickers(bone, [[0.42, s, 0.2], [0.8, s, -0.1], [0.55, 0.1, 1], [0.88, -0.1, 1], [0.6, 0.2, -1], [0.45, -s, 0]].map(([u, dx2, dz2], i) => [end.map(v => v * u), [dx2, 0, dz2], 0.026, i]), 0.006))); return l;
+    }));
+
+    // A short pointed tail of twisted foil
+    const tail = r.joint(b, 0, 0.78, -0.33), wag = r.joint(tail, 0, 0, 0, r.tail);
+    put(wag, once('kadetmok-tail', () => mergeGeometries([0, 1, 2].map(n => { const g = tint(tube(Array.from({ length: 19 }, (_, i) => { const u = i / 18, w = u * 13 + n * PI * 2 / 3, k = 0.027 * (1 - u); return [Math.cos(w) * k + 0.02 * Math.sin(u * 5), 0.2 * u ** 1.4 + Math.sin(w) * k, 0.03 - 0.38 * u]; }), u => 0.038 * (1 - u * 0.85) * blunt(u, 0.95), 36, 8), (x, y, z, up) => (Math.sin(z * 34 + n * 2) > 0.92 ? YOLK : COPPER)(x, y, z, up)); g.deleteAttribute('uv'); return g; }))));
+
+    // Bacinka, the duck: one piece of plain foil with a blue beak that can open
+    const SEAT = [0, 0.885, -0.05], duck = r.joint(b, ...SEAT), TOP = [0, 0.15, 0.045];
+    put(duck, once('kadetmok-duck-body', () => sculpt(crumple(melt(0.035, stick([0, 0.045, 0.02], 0.064, [0, 0.052, -0.12], 0.05), stick([0, 0.05, -0.12], 0.04, [0, 0.085, -0.31], 0.01), stick([0, 0.05, 0.025], 0.055, [0, 0.17, 0.045], 0.037)), 0.004, 2), 0.0145, FOIL)));
+    const crest = r.joint(duck, ...TOP), at = q => q.map((v, i) => v - TOP[i]); put(crest, once('kadetmok-duck-head', () => sculpt(crumple(melt(0.025, stick([0, 0.14, 0.045], 0.037, [0, 0.2, 0.05], 0.036), egg([0, 0.232, 0.06], [0.047, 0.045, 0.055])), 0.004, 2.6), 0.0125, FOIL).translate(...TOP.map(v => -v))));
+    const bill = up => once('kadetmok-duck-bill-' + up, () => { const g = new THREE.SphereGeometry(1, 16, 10); g.scale(0.024, 0.0085, 0.043).translate(0, 0, 0.032); return g; }), beakTop = r.joint(crest, ...at([0, 0.229, 0.1])), beakLow = r.joint(crest, ...at([0, 0.219, 0.1])); for (const [j, n] of [[beakTop, 1], [beakLow, 0]]) r.add(j, bill(n), navy, [], [], [1, 1, 1], 0, plain);
+    for (const s of [-1, 1]) r.add(crest, new THREE.SphereGeometry(0.0085, 10, 8), '#15120f', at([s * 0.037, 0.245, 0.083]), [], [1, 1, 1], 0, { flatShading: false, roughness: 0.15 });
+
+    duck.scale.setScalar(1.32);
+    let last = null, tilt = 0, speed = 0, fuss = 0;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.05, k - last)), soft = q => first ? 1 : 1 - Math.exp(-dt * q); last = k; if (!r.act) r.trick = null;
+      // Every now and then he tries to stand up like a captain, wobbles, and drops back on all fours
+      const c = ((k % 11) + 11) % 11, free = !r.act && !r.pace && r.steer === undefined, win = a === 'win' ? (r.act.t % 2.2) / 2.2 : -1, up = free && c > 7 && c < 9.3 ? 1 : win >= 0 && win < 0.72 ? 1 : 0;
+      const want = up ? 0.72 + Math.sin(k * 9) * 0.09 : a === 'cast' ? (p < 0.42 ? 0.3 : -0.06) : a === 'aura' ? 0.45 * Math.sin(p * PI) : a === 'lunge' ? 0.35 * Math.sin(span(p, 0.2, 0.6) * PI) : a === 'enter' ? 0.2 * (1 - p) : Math.max(0, lift) * 0.3;
+      if (first) tilt = 0; else { speed += ((want - tilt) * (want > tilt ? 60 : 130) - speed * (want > tilt ? 11 : 9)) * dt; tilt += speed * dt; if (tilt < -0.07) { tilt = -0.07; speed *= -0.35; } }
+      rear.rotation.set(-tilt, 0, up ? Math.sin(k * 7) * 0.05 : 0); r.head.rotation.x += tilt * 0.55;
+      legs.forEach((l, i) => { const s = i % 2 ? 1 : -1, front = i < 2; l.rotation.x = front ? -tilt * 0.5 + (tilt > 0.3 ? Math.sin(k * 13 + i * PI) * 0.4 * (tilt - 0.2) : 0) : 0; l.rotation.z = front ? s * tilt * 0.25 : s * tilt * 0.12; if (free && i === (Math.floor(k / 11) & 1) && c > 3 && c < 4.6) l.rotation.x -= Math.sin((c - 3) / 1.6 * PI) * (0.55 + Math.sin(k * 10) * 0.12); }); // greets with one leg
+      wag.rotation.y += Math.sin(k * 9) * (0.12 + lift * 0.3); wag.rotation.x += tilt * 0.4;
+      // Bacinka holds on, looks around and always has something to say
+      const quack = r.trick === 'quack' && a === 'cast' ? Math.abs(Math.sin(p * PI * 3)) : a === 'hit' || a === 'win' ? Math.abs(Math.sin(k * 11)) : free && Math.sin(k * 0.7) > 0.8 ? Math.max(0, Math.sin(k * 14)) : 0; fuss += ((a && a !== 'cast' ? 1 : r.pace ? 0.6 : Math.min(1, tilt * 1.4)) - fuss) * soft(8);
+      duck.position.set(0, SEAT[1] + fuss * Math.abs(Math.sin(k * 12)) * 0.03, SEAT[2] - tilt * 0.05); duck.rotation.set(tilt * 0.75 - (r.trick === 'quack' && a ? 0.25 * Math.sin(p * PI) : 0), Math.sin(k * 0.6) * 0.25 * (1 - fuss), Math.sin(k * 2.7) * 0.05 + fuss * Math.sin(k * 12) * 0.1);
+      crest.rotation.set(-quack * 0.35 + Math.sin(k * 1.9) * 0.07, Math.sin(k * 0.83) * 0.7 * (1 - fuss), Math.sin(k * 1.1) * 0.08); beakTop.rotation.x = -quack * 0.35; beakLow.rotation.x = quack * 0.5;
+    });
+    r.weight = 0.8; r.core = 0.7; r.mouth.set(0, 1.2, 0.85); r.rear = V(0, 0.65, -0.6);
+  },
+  // A cat captain folded from starry candy wrappers, with a starred mantle and a chicken on his arm; after a design sheet made from the handmade figure
+  kapitanmok(r) {
+    const foil = { flatShading: false, vertexColors: true, roughness: 0.27, metalness: 0.6, skin: { size: 1, scales: 0, relief: 0, crayon: 0.05, spots: 0 } }, plain = { flatShading: false, roughness: 0.34, metalness: 0.3 }, navy = '#2b2f86', gold = '#f0b935', black = '#1d1e22';
+    for (const m of [r.mat('#ffffff', 0, foil), r.mat(navy, 0, plain), r.mat(gold, 0.12, plain)]) { m.envMap = metalSky(); m.envMapIntensity = 0.85; }
+    const put = (parent, geo, at, turn, size) => r.add(parent, geo, '#ffffff', at, turn, size, 0, foil), stars = (parent, geo, color = gold) => r.add(parent, geo, color, [], [], [1, 1, 1], color === gold ? 0.12 : 0, plain);
+    const b = r.joint(r.body, 0, 0, 0), flat = k => f => { const g = (x, y, z) => f(x, y, z * k) / (1 + (k - 1) * 0.5); g.min = [f.min[0], f.min[1], f.min[2]]; g.max = f.max; return g; };
+    const cut = (f, side) => { const g = (x, y, z) => Math.max(f(x, y, z), side(x, y, z)); g.min = f.min; g.max = f.max; return g; };
+
+    // The body: a slim folded strip, silver above and starry brown below
+    const strip = crumple(wedge([-0.005, 0.9, 0.03], [0.088, 0.082], [0.072, 0.066], 0.43, 0.035), 0.011, 1.2);
+    put(b, once('kapitanmok-body', () => sculpt(strip, 0.024, (x, y, z, up) => (y - x * 0.7 > 0.79 ? FOIL : COPPER)(x, y, z, up))));
+
+    // A stiff piece over the shoulders and two wide flat sleeves, silver inside
+    const drape = crumple(melt(0.02, flat(1.05)(stick([-0.17, 1.312, 0], 0.092, [0.17, 1.292, 0], 0.097)), wedge([-0.006, 1.275, 0.03], [0.078, 0.082], [0.098, 0.098], 0.15, 0.03)), 0.012, 1.05);
+    put(b, once('kapitanmok-shoulders', () => sculpt(drape, 0.027, COPPER)));
+    const SH = [-0.17, 1.312, 0], SR = [0.17, 1.292, 0], EL = [-0.25, 0, 0], HL = [-0.51, 0.004, 0], ER = [0.19, -0.035, 0], HR = [0.285, -0.385, 0], outR = V(HR[0] - ER[0], HR[1] - ER[1], 0).normalize();
+    const follow = (E, H) => { const e = V(...E), n = e.clone().normalize().add(V(...H).sub(e).normalize()).normalize(); return (x, y, z) => ease(span((x - e.x) * n.x + (y - e.y) * n.y + (z - e.z) * n.z, -0.08, 0.08)); };
+    const sleeve = (outer, inner, end, k) => { const f = crumple(outer, 0.012, 1.05), h = hollow(cut(f, end), 0.012, inner); return { f, geo: () => sculpt(h, 0.02, (x, y, z, up) => (inner(x, y, z) < 0.011 ? FOIL : COPPER)(x, y, z, up), (x, y, z) => { const w = k(x, y, z); return [1 - w, w, 0, 0]; }) }; };
+    const kL = follow(EL, HL), kR = follow(ER, HR);
+    const L = sleeve(flat(1.12)(stick([0.03, 0, 0], 0.09, [-0.6, 0.004, 0], 0.084)), flat(1.12)(stick([-0.38, 0.004, 0], 0.05, [-0.75, 0.004, 0], 0.062)), x => HL[0] - x, kL);
+    const R = sleeve(flat(1.12)(melt(0.04, stick([-0.03, 0.005, 0], 0.095, ER, 0.088), stick(ER, 0.088, [0.31, -0.48, 0], 0.09))), flat(1.12)(stick([0.264, -0.29, 0], 0.052, [0.345, -0.6, 0], 0.068)), (x, y) => (x - HR[0]) * outR.x + (y - HR[1]) * outR.y, kR);
+    const onL = [[-0.03, 0.025], [-0.11, -0.035], [-0.18, 0.03], [-0.26, -0.03], [-0.33, 0.025], [-0.4, -0.032], [-0.46, 0.028]], onR = [[0.05, 0.035], [0.1, -0.04], [0.17, 0.0], [0.22, -0.08], [0.2, -0.15], [0.26, -0.21], [0.23, -0.27], [0.28, -0.33]];
+    const both = (list, s, deep = 0) => list.flatMap(([x, y], i) => [1, -1].map(z => [[x + (z < 0 ? 0.03 : 0), y, deep], [0, 0, z], s * (0.9 + 0.2 * Math.sin(i * 3.1) ** 2), Math.sin(i * 2.3 + z) * 0.45]));
+    stars(b, once('kapitanmok-gold-shoulders', () => stickers(drape, [...both([[-0.13, 1.345], [-0.12, 1.262], [0.13, 1.33], [0.12, 1.235]], 0.035), ...[[-0.035, 1.37], [0.035, 1.3], [-0.03, 1.2]].flatMap(([x, y]) => [[[x, y, 0.05], [0, 0, 1], 0.036, x * 9], [[x, y, 0], [0, 0, -1], 0.036, x * 5]])])));
+    stars(b, once('kapitanmok-gold-strip', () => stickers(strip, [[[0.02, 0.73, 0.03], [0, 0, 1], 0.036, 0.1], [[-0.03, 0.62, 0.03], [0, 0, 1], 0.034, -0.3], [[-0.02, 0.7, 0.03], [0, 0, -1], 0.036, 0.4], [[0.03, 0.58, 0.03], [0, 0, -1], 0.034, -0.2], [[0, 0.66, 0.03], [1, 0, 0], 0.034, 0.3], [[0, 0.62, 0.03], [-1, 0, 0], 0.034, 0.1]])));
+    for (const [n, S, W, E, H, list, k, i, idle] of [['l', SH, L, EL, HL, onL, kL, 0, ['drawn']], ['r', SR, R, ER, HR, onR, kR, 1, ['drawn', 'down', 'wave', 'open', 'hip']]]) {
+      const a = r.joint(b, ...S, r.arms); put(a, once('kapitanmok-sleeve-' + n, W.geo)); stars(a, once('kapitanmok-gold-' + n, () => boned(stickers(W.f, both(list, 0.034)), k))); r.limber(a, E, H, { out: i ? 1 : -1, idle });
+    }
+
+    // The mantle: a crooked sheet of silver foil with blue stars. It is only held at the shoulders, hangs free of his back and flies up like a superhero's
+    const TOP = 1.475, LONG = 1.11, ROWS = 34, line = Array.from({ length: ROWS + 1 }, () => [0, 0, 0]); let blow = 0.2, before = null;
+    const LEFT = [[1.475, -0.15], [1.3, -0.17], [1.15, -0.175], [1.03, -0.255], [0.928, -0.35], [0.8, -0.34], [0.628, -0.275], [0.474, -0.15], [0.365, -0.04]], RIGHT = [[1.475, 0.125], [1.39, 0.14], [1.17, 0.19], [1.1, 0.262], [1.02, 0.225], [0.9, 0.285], [0.674, 0.312], [0.512, 0.215], [0.365, 0.05]];
+    const edge = (list, y) => { const n = Math.max(1, list.findIndex(q => q[0] <= y + 1e-6)), [y0, x0] = list[n - 1], [y1, x1] = list[n]; return x0 + (x1 - x0) * (y0 - y) / (y0 - y1); }, across = (u, v) => { const y = TOP - u * LONG; return edge(LEFT, y) * (1 - v) + edge(RIGHT, y) * v; };
+    const swing = (k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, dt = before === null ? 0 : Math.max(0, Math.min(0.1, k - before)); before = k;
+      const gust = 0.14 + 0.2 * Math.max(0, Math.sin(k * 0.7)) + 0.07 * Math.sin(k * 1.9), want = a === 'faint' ? 0 : a === 'lunge' || a === 'dodge' ? 1.15 : a === 'aura' || a === 'win' ? 0.95 : a === 'cast' ? 0.3 + 0.75 * Math.sin(p * PI) : a ? 0.7 : r.steer !== undefined ? 1.2 : r.pace ? 0.5 + 0.5 * Math.min(1, r.pace) : gust + lift * 0.6;
+      blow += (want - blow) * (1 - Math.exp(-dt * (want > blow ? 7 : 3))); let y = TOP, z = -0.1;
+      for (let i = 0; i <= ROWS; i++) { const u = i / ROWS, free = ease(span(u, 0.06, 0.3)); line[i] = [y, z, Math.min(1.7, free * (0.1 + blow * (0.55 + 0.45 * u)) + Math.sin(k * (2.6 + blow * 0.6) - u * 5) * (0.05 + 0.2 * blow) * free * u)]; y -= Math.cos(line[i][2]) * LONG / ROWS; z -= Math.sin(line[i][2]) * LONG / ROWS; }
+    };
+    const GX = 30, GY = 44, bumps = Array.from({ length: (GX + 1) * (GY + 1) }, (_, n) => { const [e, , slant] = fold((n % (GX + 1)) / GX * 0.8 - 0.4, Math.floor(n / (GX + 1)) / GY * LONG, 0.3, 0.13), k = Math.min(1, e * 3.2); return slant * 1.5 * k + 0.5 * (1 - k); }); // the creases of the foil, worked out once
+    const bump = (u, x) => { const a = Math.max(0, Math.min(GX - 0.001, (x + 0.4) / 0.8 * GX)), c = Math.max(0, Math.min(GY - 0.001, u * GY)), i = Math.floor(a), j = Math.floor(c), p = a - i, q = c - j, o = j * (GX + 1) + i, w = o + GX + 1; return (bumps[o] * (1 - p) + bumps[o + 1] * p) * (1 - q) + (bumps[w] * (1 - p) + bumps[w + 1] * p) * q; };
+    const cape = (u, x, k, off) => {
+      const f = Math.max(0, Math.min(1, u)) * ROWS, i = Math.min(ROWS - 1, Math.floor(f)), q = f - i, [y, z, t] = line[i].map((n, j) => n + (line[i + 1][j] - n) * q), free = span(u, 0.08, 0.5);
+      const d = off + free * (0.02 * Math.cos(x * 21 + 0.5) + 0.013 * Math.sin(k * 3.1 - u * 6 + x * 9) * (0.5 + blow) - 0.35 * x * x) + 0.026 * bump(u, x); // folds, ripples and the creases of foil
+      return [x, y + Math.sin(t) * d, z - Math.cos(t) * d];
+    };
+    swing(0, 0); r.ticks.push(swing);
+    for (const [n, side] of [['back', 1], ['front', -1]]) {
+      const x = (u, v) => across(u, side > 0 ? 1 - v : v), look = (u, v) => FOIL(x(u, v), TOP - u * LONG, 0, 0.3);
+      cloth3d(r, b, ROWS, 24, (u, v, k) => cape(u, x(u, v), k, side * 0.006), look, foil).geometry.name = 'kapitanmok-cape-' + n;
+    }
+    // Its stars and patches are drawn on the foil, so they bend with it. [across, height, size, turn, outline]
+    const quad = (...p) => p, FRONT = [[-0.2, 1.06], [-0.14, 0.93], [-0.24, 0.86], [-0.17, 0.75], [-0.12, 0.61], [0.15, 1.05], [0.13, 0.9], [0.22, 0.83], [0.15, 0.71], [0.18, 0.58], [0.0, 0.43], [-0.2, 0.57], [-0.11, 1.41], [0.09, 1.42]].map(([x, y], i) => [x, y, 0.04, Math.sin(i * 2.7) * 0.5]).concat([[-0.27, 0.72, 0.055, 0.25, quad([-0.8, -0.7], [0.1, -0.95], [0.75, 0.2], [0.35, 0.95], [-0.6, 0.7])], [0.25, 0.71, 0.055, -0.3, quad([-0.9, -0.1], [0.3, -0.9], [0.8, -0.3], [0.6, 0.85])]]);
+    const BACK = [[-0.1, 1.2], [0.08, 1.18], [-0.01, 1.08], [-0.12, 1.02], [0.15, 1.06], [-0.24, 0.94], [-0.06, 0.93], [0.09, 0.93], [0.22, 0.95], [-0.27, 0.8], [-0.14, 0.81], [0.01, 0.79], [0.16, 0.8], [-0.2, 0.67], [-0.05, 0.66], [0.09, 0.65], [0.24, 0.67], [-0.1, 0.53], [0.05, 0.52], [0.0, 0.42]].map(([x, y], i) => [x, y, 0.042, Math.sin(i * 1.9) * 0.4]);
+    for (const [n, side, list] of [['back', 1, BACK], ['front', -1, FRONT]]) {
+      const at = [], fan = []; for (const [x, y, size, turn, shape = STAR5] of list) { const o = at.length, N = shape.length, c = Math.cos(turn), d = Math.sin(turn); for (const [p, q] of [[0, 0], ...shape]) at.push([(TOP - y - (p * d + q * c) * size) / LONG, x + (p * c - q * d) * size]); for (let e = 0; e < N; e++) { const one = o + 1 + e, two = o + 1 + (e + 1) % N; fan.push(o, ...(side > 0 ? [one, two] : [two, one])); } }
+      const g = new THREE.BufferGeometry(), dot = new Float32Array(at.length * 3); g.setIndex(fan); g.setAttribute('position', new THREE.BufferAttribute(dot, 3)); g.name = 'kapitanmok-navy-cape-' + n;
+      const draw = k => { at.forEach(([u, x], i) => dot.set(cape(u, x, k, side * 0.0135), i * 3)); g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }; draw(0); r.ticks.push(draw); stars(b, g, navy).frustumCulled = false;
+    }
+
+    // Such wide sleeves would hide his face: they are raised to the sides, never in front of it
+    const own = r.gesture; r.gesture = (i, L, k, run, lift) => {
+      const n = r.act?.name, w = Math.sin(k * 8 + i * 2) * 0.12, h = n === 'win' ? Math.abs(Math.sin(r.act.t * 4.6)) : 0;
+      if (n === 'aura') return [[1, 0.1, 0.1], [0.85, 0.6 + w, 0.15], 10]; if (n === 'win') return [[1, h * 0.35, 0.1], [0.9, 0.15 + h * 0.75, 0.15], 16];
+      if (n === 'hit' || n === 'enter') return [[1, 0.2, 0.25], [0.8, 0.55 + w, 0.3], 22]; if (!n && lift > 0.25 && run <= 0.05 && r.steer === undefined) return [[1, 0.1 + lift * 0.15, 0.1], [0.8, 0.5 + w * 2, 0.15], 10];
+      return own.call(r, i, L, k, run, lift);
+    };
+
+    // The head, on a thin neck
+    candyHead(r, r.joint(b, 0, 1.45, 0), 'kapitanmok', 1.45, [[0, 1.6, 0], 0.064, [0, 1.34, 0], 0.062], [[[0.01, 1.52, 0], [0, 0, 1], 0.033, 0.2], [[-0.02, 1.5, 0], [0, 0, -1], 0.033, 0.2]], foil, plain);
+
+    // Two thin black legs that meet in front of the body, and long flat feet turned outwards
+    const HIP = [0.052, 0.535, 0.085], foot = once('kapitanmok-foot', () => sculpt(crumple(melt(0.03, egg([0, 0.034, 0.07], [0.052, 0.034, 0.125]), stick([0, 0.026, 0.14], 0.03, [0, 0.013, 0.31], 0.006)), 0.006, 2), 0.0165, FOIL));
+    for (const s of [-1, 1]) {
+      const l = r.joint(r.mount, s * HIP[0], HIP[1], HIP[2], r.legs), end = [s * 0.1, -0.49, -0.1], bone = stick([0, 0, 0], 0.041, end, 0.037);
+      r.add(l, once('kapitanmok-leg' + s, () => tube([[-s * 0.045, 0.012, 0.006], [0, 0.004, 0.01], [s * 0.022, -0.1, -0.018], [s * 0.06, -0.29, -0.058], end], u => 0.039 * blunt(1 - u, 0.94), 20, 14)), black, [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.3 });
+      stars(l, once('kapitanmok-gold-leg' + s, () => stickers(bone, [[0.3, 0.1, 1], [0.74, -0.2, 1], [0.5, s, 0.1], [0.4, 0.2, -1], [0.8, -0.2, -1]].map(([u, x, z], i) => [end.map(v => v * u), [x, 0, z], 0.026, i]), 0.005)));
+      put(l, foot, [end[0], -HIP[1], end[2] - 0.01], [0, s * 1.08, 0]);
+    }
+
+    // Bacimok, the chicken. It keeps its balance on the arm, whatever the arm does
+    const bird = r.joint(b, 0, 0, 0), piece = n => once('kapitanmok-hen-' + n, () => henParts(0.0145)[n]); put(bird, piece('body')); put(bird, piece('legs')); const crest = r.joint(bird, ...HEN_NECK); put(crest, piece('head'));
+    for (const s of [-1, 1]) { r.add(crest, new THREE.SphereGeometry(0.0125, 12, 8), '#f6e7c0', [s * 0.036, 0.084, 0.054], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.3 }); r.add(crest, new THREE.SphereGeometry(0.0085, 10, 8), '#15120f', [s * 0.0425, 0.085, 0.0575], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.15 }); }
+    const wings = [-1, 1].map(s => { const j = r.joint(bird, s * 0.08, 0.195, 0.03), m = r.joint(j, 0, 0, 0); m.scale.x = s; put(m, piece('wing')); return j; });
+    const arm = r.arms[0].userData.limber, up = V(), at = V(), seat = V(), upper = V(...EL).length(), lower = V(...HL).distanceTo(V(...EL)); let last = null, yaw = 1.25, flap = 0, beat = 0;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.1, k - last)), soft = q => first ? 1 : 1 - Math.exp(-dt * q); last = k; if (!r.act) r.trick = null;
+      const y = arm.f.y, far = 0.38 + 0.62 * Math.max(0, y) ** 2 - 0.3 * Math.max(0, -y); up.set(0, 1, 0).addScaledVector(arm.f, -y); const thin = up.length(); if (thin > 0.01) up.divideScalar(thin);
+      at.set(...SH).addScaledVector(arm.u, upper).addScaledVector(arm.f, lower * far).addScaledVector(up, 0.083 * Math.min(1, thin * 1.6)); if (first) seat.copy(at); const gap = seat.distanceTo(at); seat.lerp(at, soft(26));
+      const wild = Math.min(1, gap * 7) + (a === 'hit' || a === 'win' || a === 'aura' || a === 'faint' ? 0.9 : 0) + (r.trick === 'flock' && a ? 1 : 0) + (r.pace ? 0.35 : 0) + lift * 0.4; beat += (Math.min(1, wild) - beat) * soft(9); flap += dt * (6 + beat * 26);
+      const slot = Math.floor(k / 2.9), h = Math.abs(Math.sin(slot * 12.9)), want = a || r.pace || r.steer !== undefined ? 0.15 : h < 0.55 ? 1.25 : h < 0.8 ? 0.5 : 2.1; yaw += (want - yaw) * soft(6);
+      const hop = Math.max(0, Math.sin(k * 0.9 + 1) - 0.93) * 0.9, call = r.trick === 'flock' && a === 'cast' ? Math.sin(p * PI) : 0, peck = a || h > 0.42 ? 0 : Math.max(0, Math.sin(k * 7)) ** 3;
+      bird.position.copy(seat); bird.position.y += hop + beat * Math.abs(Math.sin(flap * 0.5)) * 0.045; bird.rotation.set(-call * 0.45 + peck * 0.35 - Math.min(0.4, gap), yaw, Math.sin(k * 2.3) * 0.04);
+      crest.rotation.set(-call * 0.5 + peck * 0.6 + Math.max(0, Math.sin(k * 3.1)) ** 6 * 0.25, Math.round(Math.sin(k * 1.3) * 1.4) * 0.35 * (1 - call), 0); // chickens turn their heads in jerks
+      wings.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.set(0, 0, s * (0.08 + beat * (0.75 + Math.sin(flap) * 0.75) + Math.max(0, Math.sin(k * 0.8) - 0.9) * 4 * Math.abs(Math.sin(k * 14)))); });
+    });
+    r.weight = 1.1; r.core = 1; r.mouth.set(0, 1.74, 0.4); r.rear = V(0, 0.65, -0.35);
   },
   // A slim poison bird with very long wings, built straight from the drawing
   erem(r) {

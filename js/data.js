@@ -178,6 +178,16 @@ export const MOVES = {
   fireshield: { name: 'Fire Shield', el: 'ember', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'firering', effect: 'guard', first: true, text: 'Goes first. A ring of fire stops 65% of the damage this turn.' },
   firepunch: { name: 'Fire Punch', el: 'ember', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'firepunch', text: 'A fist in flames. It does not even need a glove.' },
   darkray: { name: 'Dark Ray', el: 'dark', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'bolt', look: 'darkray', effect: 'weak', text: 'A black ray from the jewel in his crown. The target hits 25% softer for 3 turns.' },
+  // The candy cat and his chicken
+  candycannon: { name: 'Candy Cannon', el: 'fairy', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'bolt', look: 'bonbon', text: 'A candy as big as a pumpkin. Unwrapping it takes about one second.' },
+  chickenalarm: { name: 'Chicken Alarm', el: 'fairy', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'flock', effect: 'weak', text: 'One loud cluck and the whole henhouse comes running. The pecked target hits 25% softer for 3 turns.' },
+  surpriseegg: { name: 'Surprise Egg', el: 'steel', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'sky', look: 'surpriseegg', text: 'A giant egg in shiny foil. What is inside? Sweets, and a very cross chicken.' },
+  candywrapper: { name: 'Candy Wrapper', el: 'steel', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'wrapped', effect: 'guard', first: true, text: 'Goes first. Wrapped up like a candy, it blocks 65% of the damage this turn.' },
+  // The cadet and his duck
+  chocokiss: { name: 'Chocolate Kiss', el: 'steel', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'bolt', look: 'chocokiss', text: 'A chocolate as big as a football. It lands with a loud smack: mwah!' },
+  lovenote: { name: 'Love Note', el: 'steel', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'lovenote', effect: 'weak', text: 'Little notes from the chocolate wrappers, full of sweet words. The blushing target hits 25% softer for 3 turns.' },
+  hazelnutshot: { name: 'Hazelnut Shot', el: 'steel', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'bolt', look: 'hazelnut', text: 'The best part of the chocolate is a whole hazelnut. It is also the hardest.' },
+  quackattack: { name: 'Quack Attack', el: 'steel', kind: 'hit', cost: 20, power: 25, acc: 92, uses: 8, fx: 'spray', look: 'quack', text: 'Quack, quack, QUACK! So loud that you can see it.' },
   // The poison bird
   poisonray: { name: 'Poison Ray', el: 'poison', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'bolt', look: 'poisonray', text: 'A green ray straight from the tip of his beak. Do not stand in the way!' },
   nosedive: { name: 'Nosedive', el: 'sky', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'nosedive', text: 'Up into the clouds, wings in, and down like an arrow.' },

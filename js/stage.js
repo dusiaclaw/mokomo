@@ -267,6 +267,8 @@ export class Stage {
     if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); if (ev.el === 'megastink' || ev.el === 'neigh') this.kick(0.4); if (ev.el === 'mud') setTimeout(() => { if (this.scene) this.fx.puddle(SPOT[you]); }, 330); return this.wait(0.5); }
     if (['glove', 'plunger', 'boomerang', 'rainbow', 'unseen', 'hairball', 'bone'].includes(ev.el)) return this.fx.fly(from, target, ev.el);
     if (ev.el === 'injection') return this.fx.injection(from, target);
+    if (ev.el === 'chocokiss' || ev.el === 'hazelnut') return this.fx.treat(from, target, ev.el);
+    if (ev.el === 'bonbon') return this.fx.bonbon(from, target);
     if (ev.el === 'mayo') return this.fx.blob(from, target);
     if (ev.el === 'darkray' || ev.el === 'poisonray') return this.fx.ray(from, target, ev.el);
     if (ev.el === 'petard') { const flown = this.fx.petard(from, target); flown.then(() => { if (this.scene) sfx.thud(0.8); }); return flown; }

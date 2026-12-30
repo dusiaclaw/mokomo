@@ -554,6 +554,23 @@ export const PL = {
   'A big blob straight from his nose. The slippery target hits 25% softer for 3 turns.': 'Wielki kleks prosto z jego nosa. Śliski cel przez 3 tury bije o 25% słabiej.',
   'Brain Food': 'Paliwo dla Mózgu',
   'Nobody can think on an empty stomach. Hits 35% harder for 3 turns.': 'Z pustym brzuchem nie da się myśleć. Przez 3 tury bije o 35% mocniej.',
+  // Kadetmok, texts
+  'The Candy Cadet': 'Cukierkowy kadet', 'A small cat on four thin legs, folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and a short pointed tail. The tiny silver duck Bacinka sits on his shoulders.': 'Mały kot na czterech cienkich nogach, złożony ze srebrnych papierków po cukierkach w niebieskie gwiazdki. Ma złotobrązowe oczy, skręcone brązowe usta w wielkim uśmiechu i krótki spiczasty ogon. Na jego ramionach siedzi maleńka srebrna kaczka Bacinka.',
+  'One day he wants to be a captain like Kapitanmok, but first he has to learn how to stand on two legs. Until then his duck Bacinka tells him which way to go.': 'Chce kiedyś zostać kapitanem jak Kapitanmok, ale najpierw musi nauczyć się stać na dwóch nogach. Na razie kaczka Bacinka mówi mu, dokąd iść.',
+  'There is a sweet little note hidden in every fold of his foil. He has read them all.': 'W każdej fałdce jego folii schowany jest słodki liścik. Przeczytał już wszystkie.',
+  // Kapitanmok
+  'Candy Cannon': 'Cukierkowa Armata', 'A candy as big as a pumpkin. Unwrapping it takes about one second.': 'Cukierek wielki jak dynia. Rozpakowuje się go mniej więcej sekundę.',
+  'Chicken Alarm': 'Kurzy Alarm', 'One loud cluck and the whole henhouse comes running. The pecked target hits 25% softer for 3 turns.': 'Jedno głośne „ko, ko, ko!” i przybiega cały kurnik. Podziobany cel przez 3 tury bije o 25% słabiej.',
+  'Surprise Egg': 'Jajko z Niespodzianką', 'A giant egg in shiny foil. What is inside? Sweets, and a very cross chicken.': 'Olbrzymie jajko w błyszczącej folii. Co jest w środku? Słodycze i bardzo obrażona kurka.',
+  'Candy Wrapper': 'W Papierku', 'Goes first. Wrapped up like a candy, it blocks 65% of the damage this turn.': 'Działa jako pierwsze. Zawinięty jak cukierek, blokuje 65% obrażeń w tej turze.',
+  'The Candy Captain': 'Cukierkowy kapitan', 'A metal cat folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and wide brown sleeves with golden stars. A mantle of starry foil flies behind him, and the little chicken Bacimok sits on his arm.': 'Metalowy kot złożony ze srebrnych papierków po cukierkach w niebieskie gwiazdki. Ma złotobrązowe oczy, skręcone brązowe usta w wielkim uśmiechu i szerokie brązowe rękawy w złote gwiazdki. Za nim powiewa płaszcz z folii w gwiazdki, a na jego ręce siedzi mała kurka Bacimok.',
+  'He never goes anywhere without his chicken Bacimok. He gives the orders, and Bacimok decides whether they are any good.': 'Nigdzie nie rusza się bez swojej kurki Bacimok. On wydaje rozkazy, a Bacimok decyduje, czy są coś warte.',
+  'He rustles when he sneaks up on somebody. That is why it has never worked.': 'Kiedy się skrada, szeleści. Dlatego jeszcze nigdy mu się to nie udało.',
+  // Kadetmok
+  'Chocolate Kiss': 'Czekoladowy Całus', 'A chocolate as big as a football. It lands with a loud smack: mwah!': 'Czekoladka wielka jak piłka. Ląduje z głośnym cmoknięciem: cmok!',
+  'Love Note': 'Liścik z Papierka', 'Little notes from the chocolate wrappers, full of sweet words. The blushing target hits 25% softer for 3 turns.': 'Małe liściki z papierków po czekoladkach, pełne słodkich słówek. Zarumieniony cel przez 3 tury bije o 25% słabiej.',
+  'Hazelnut Shot': 'Orzechowy Strzał', 'The best part of the chocolate is a whole hazelnut. It is also the hardest.': 'W czekoladce najlepszy jest cały orzech laskowy. I najtwardszy.',
+  'Quack Attack': 'Kwa, Kwa, Kwa!', 'Quack, quack, QUACK! So loud that you can see it.': 'Kwa, kwa, KWA! Tak głośno, że aż to widać.',
   // Erem
   'Poison Ray': 'Trujący Promień', 'A green ray straight from the tip of his beak. Do not stand in the way!': 'Zielony promień prosto z czubka dzioba. Lepiej nie stać mu na drodze!',
   'Nosedive': 'Pikowanie', 'Up into the clouds, wings in, and down like an arrow.': 'Hop w chmury, skrzydła do tyłu i w dół jak strzała.',

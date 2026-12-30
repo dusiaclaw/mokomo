@@ -775,6 +775,57 @@ export const MOKI = {
       ]
     }
   },
+  "kadetmok": {
+    "name": "Kadetmok",
+    "by": ["c4"],
+    "el": "steel",
+    "title": "The Candy Cadet",
+    "height": "0.6 m",
+    "weight": "3 kg",
+    "look": "A small cat on four thin legs, folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and a short pointed tail. The tiny silver duck Bacinka sits on his shoulders.",
+    "text": "One day he wants to be a captain like Kapitanmok, but first he has to learn how to stand on two legs. Until then his duck Bacinka tells him which way to go.",
+    "fact": "There is a sweet little note hidden in every fold of his foil. He has read them all.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/kadetmok.webp",
+    "gift": {"spd":8},
+    "extra": "heartkisses",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":24,"def":18,"spd":22,"luk":14},
+      "moves": [
+        {"id":"chocokiss","p":0,"a":0,"u":0},
+        {"id":"lovenote","p":0,"a":0,"u":0},
+        {"id":"hazelnutshot","p":0,"a":0,"u":0},
+        {"id":"quackattack","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "kapitanmok": {
+    "name": "Kapitanmok",
+    "by": ["c4"],
+    "el": "fairy",
+    "el2": "steel",
+    "title": "The Candy Captain",
+    "height": "1.3 m",
+    "weight": "7 kg",
+    "look": "A metal cat folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and wide brown sleeves with golden stars. A mantle of starry foil flies behind him, and the little chicken Bacimok sits on his arm.",
+    "text": "He never goes anywhere without his chicken Bacimok. He gives the orders, and Bacimok decides whether they are any good.",
+    "fact": "He rustles when he sneaks up on somebody. That is why it has never worked.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/kapitanmok.webp",
+    "gift": {"def":8},
+    "extra": "sweetblaster",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":24,"def":22,"spd":14,"luk":16},
+      "moves": [
+        {"id":"candycannon","p":0,"a":0,"u":0},
+        {"id":"chickenalarm","p":0,"a":0,"u":0},
+        {"id":"surpriseegg","p":0,"a":0,"u":0},
+        {"id":"candywrapper","p":0,"a":0,"u":0}
+      ]
+    }
+  },
   "erem": {
     "name": "Erem",
     "by": ["c2"],
