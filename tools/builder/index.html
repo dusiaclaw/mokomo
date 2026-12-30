@@ -50,12 +50,19 @@
 #page input[type=number]{font:inherit;font-size:17px;font-weight:700;color:var(--sand);background:#172126;border:2px solid var(--line);border-radius:9px;padding:4px 9px;width:100%;height:38px}
 .fight{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;min-height:0}
 .state{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:800;font-size:14px;margin-right:5px}.state.draft{background:#4b5a61;color:#ffd98f}.state.final{background:#2f5b3a;color:#c9f5b8}
+/* Sizes: --u pixels per unit of the 3D world, --s the size of the Mok, --n Moki in a row */
+#page .sizes .headline{flex-wrap:wrap}.views{display:flex;gap:16px}.views label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--dim);white-space:nowrap}#page .views select{width:auto}
+.lineup{overflow-x:auto}.lineup .row{display:grid;grid-template-columns:repeat(var(--n),minmax(58px,1fr));padding-bottom:14px}
+.figure{display:grid;justify-items:center;min-width:0;padding:0 3px;line-height:1.25}.figure.new output{color:var(--torch)}
+.spot{justify-self:stretch;margin:0 -3px 6px;height:calc((var(--top) + var(--low))*var(--u,0px));position:relative;background:linear-gradient(var(--line),var(--line)) 0 calc(var(--top)*var(--u,0px))/100% 2px no-repeat,repeating-linear-gradient(to top,transparent 0 calc(.5*var(--u,0px) - 1px),#ffffff17 calc(.5*var(--u,0px) - 1px) calc(.5*var(--u,0px))) 0 100%/100% calc(var(--top)*var(--u,0px)) no-repeat}
+.spot img{position:absolute;left:50%;max-width:none;transform:translateX(-50%);width:calc(var(--w)*var(--s)*var(--u,0px));height:calc(var(--h)*var(--s)*var(--u,0px));bottom:calc((var(--low) + var(--b)*var(--s))*var(--u,0px));pointer-events:none}
+.figure b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.figure span{font-size:14px;color:var(--dim)}.figure.new span{color:var(--torch)}.figure input{width:100%;max-width:150px;min-width:0;height:24px;margin:0}.figure output{font-size:16px}
 /* New attacks */
 /* List of all Moki, win rates, pop-ups */
 #page .lock{font-size:15px;opacity:.55}#page .lock:hover,#page .lock[aria-pressed=true]{opacity:1}#page .lock[aria-pressed=true]{background:#5a4a22;border-radius:7px}#page .card .x:disabled{opacity:.25}.entry small{font-size:14px;font-weight:700;color:var(--torch)}
 #balance{color:var(--torch);white-space:nowrap}.notice.planned{width:min(820px,calc(100vw - 32px))}.plan{display:grid;gap:5px;max-height:min(52vh,520px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .plan>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:0 9px;background:var(--slab2);border-radius:9px;padding:4px 11px 5px 5px}.plan img{grid-row:1/3;width:44px;height:38px;object-fit:contain}.plan b{font-size:18px}.plan span{grid-column:2/-1;font-size:15px;color:var(--dim);line-height:1.2}
-.home #undo,.home #build{display:none}.home #foot>div{min-height:56px}
+.atlist #undo,.atlist #build{display:none}.atlist #foot>div{min-height:56px}
 .listing{display:flex;flex-direction:column;min-height:0}#page .listing .headline .tip{margin:0 0 0 6px}
 .entries{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
 .entry{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;border:0;border-left:7px solid var(--el);border-radius:12px;background:var(--slab2);padding:5px 14px 5px 6px}.entry:hover{background:#40565f}
@@ -96,7 +103,7 @@
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header id="top"><h1>Moki-Builder</h1><button class="verno" id="ver"></button>
-  <nav aria-label="Tabs"><button data-tab="moki">Moki</button><button data-tab="attacks">New attacks</button></nav>
+  <nav aria-label="Tabs"><button data-tab="moki">Moki</button><button data-tab="sizes">Sizes</button><button data-tab="attacks">New attacks</button></nav>
   <div class="lang" role="group" aria-label="Language / Język"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div></header>
 <main id="page"></main>
 <button class="btn main" id="stop"></button>

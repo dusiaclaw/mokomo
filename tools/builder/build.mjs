@@ -3,7 +3,7 @@
 // node tools/builder/build.mjs build        reads the change from standard input and prints the result; with `live` behind it also a line { step, at } for every step, at = 0 to 1
 import { readFile, writeFile } from 'node:fs/promises'; import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url'; import path from 'node:path';
-import { problems, mokiFile, moveProblems, dropProblems, moveOf, movesFile } from './check.mjs';
+import { problems, heightAt, mokiFile, moveProblems, dropProblems, moveOf, movesFile } from './check.mjs';
 import { MOKI } from '../../js/moki.js'; import { MOVES } from '../../js/data.js'; import { OWN_MOVES } from '../../js/ownmoves.js'; import { PARTS } from '../../js/parts.js';
 import { STORED, SOURCE } from '../../js/stored.js'; import { paintKey } from '../../js/fingerprint.js'; import { storedFile } from '../moki-files/stored.mjs';
 
@@ -85,7 +85,19 @@ async function balanced(list) {
   return { all: done, ...await save(FILES[0], text, before, `Moki-Builder: balance of ${names.length} Moki (${names.join(', ')})`, list[0].id) };
 }
 
-async function change(order) { tell('check', 0.03); const s = await state(); return s.blocked ? { ok: false, problems: [s.blocked] } : order.attack ? attack(order.attack) : order.all ? balanced(order.all) : build(order); }
+/** New sizes for many Moki at once (tab "Sizes"): { id: size }. The height in metres changes along with it. */
+async function sized(list) {
+  const next = { ...MOKI }, before = await readFile(path.join(ROOT, FILES[0]), 'utf8'), what = [];
+  for (const [id, size] of Object.entries(list)) {
+    const old = Object.hasOwn(MOKI, id) ? MOKI[id] : {}, wrong = problems(id, { ...old, ...old.build, size, ...(old.height && { height: heightAt(old, size) }) }, MOKI); if (wrong.length) return { ok: false, problems: wrong.map(w => (old.name ? `${old.name}: ${w}` : w)) };
+    const { size: was = 1, paint, keep, build, ...rest } = old; if (size === was) continue;
+    next[id] = { ...rest, height: heightAt(old, size), ...(size !== 1 && { size }), ...(paint && { paint }), ...(keep && { keep }), build }; what.push(`${old.name} ${Math.round(was * 100)}% to ${Math.round(size * 100)}%${next[id].height === old.height ? '' : `, ${old.height} to ${next[id].height}`}`);
+  }
+  if (!what.length) return { ok: false, problems: ['Nothing has changed.'] };
+  return save(FILES[0], mokiFile(next), before, `Moki-Builder: sizes (${what.join('; ')})`);
+}
+
+async function change(order) { tell('check', 0.03); const s = await state(); return s.blocked ? { ok: false, problems: [s.blocked] } : order.attack ? attack(order.attack) : order.all ? balanced(order.all) : order.sizes ? sized(order.sizes) : build(order); }
 
 let input = ''; if (process.argv[2] === 'build') for await (const part of process.stdin.setEncoding('utf8')) input += part;
 console.log(JSON.stringify(process.argv[2] === 'build' ? await change(JSON.parse(input)) : await state()));

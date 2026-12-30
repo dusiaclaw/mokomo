@@ -1,4 +1,4 @@
-// The Moki-Builder page. Tab "Moki": a list of all Moki with their win rates; choose one, change its looks, stats and attacks, press Build. Tab "New attacks": attacks.js.
+// The Moki-Builder page. Tab "Moki": a list of all Moki with their win rates; choose one, change its looks, stats and attacks, press Build. Tab "Sizes": sizes.js. Tab "New attacks": attacks.js.
 import { MOKI, MOVES, ELEMENTS, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '/js/data.js';
 import { moveCost, canUpgrade, upgraded } from '/js/rules.js';
 import { Stage } from '/js/stage.js';
@@ -8,13 +8,14 @@ import { repaint } from '/js/paint.js';
 import { partsOf } from '/js/parts.js';
 import { CHANGES } from './changelog.js';
 import { changeList } from '/js/changelist.js';
-import { problems, canLearn, canBorrow, TYPES, SIZE, MIN_POINTS } from './check.mjs';
+import { problems, heightAt, canLearn, canBorrow, TYPES, SIZE, MIN_POINTS } from './check.mjs';
 import { setLang, getLang, PL } from '/js/i18n.js';
 import { OWN_MOVES } from '/js/ownmoves.js';
 import { STORED } from '/js/stored.js';
 import { paintKey } from '/js/fingerprint.js';
 import { say, sayLines } from './polish.js';
 import { attacks, statusChip } from './attacks.js';
+import { sizes as lineup } from './sizes.js';
 import * as win from './winrate.js';
 import { recommend, balance, fits, off, GOAL } from './advice.js';
 
@@ -36,17 +37,18 @@ const told = () => {
   if (note.tell) return note.tell();
   if (!note.good) return sayLines(note.text); const { name, commit, winrate: w, kind } = note, again = say('Reload the game to see it.');
   if (kind === 'all') return `${say('{0} Moki are built and saved ({1}).', name, commit)} ${again}`;
+  if (kind === 'sizes') return `${say('The new sizes are saved ({0}).', commit)} ${again}`;
   if (kind === 'gone') return say('{0} is deleted ({1}).', name, commit);
   if (kind) return `${say('{0} is saved ({1}).', name, commit)} ${say(kind === 'draft' ? 'Moki of its type can choose it now, in the tab Moki. It is still a draft: Claude can finish it when you ask.' : 'Moki of its type can choose it now, in the tab Moki.')}`;
   return [say('{0} is built and saved ({1}). It wins {2}% of test battles.', name, commit, w), say(w > GOAL[1] ? 'That is strong: try “Recommended”.' : w < GOAL[0] ? 'That is a little weak: try “Recommended”.' : 'Nicely balanced.'), again].join(' ');
 };
 function status() {
-  const forge = tab === 'attacks', list = !forge && home, ch = forge ? attacks.changed() : changed(), bad = forge ? (ch ? attacks.problems() : []) : problems(id, e, MOKI, say);
+  const forge = tab === 'attacks', row = tab === 'sizes', list = tab === 'moki' && home, ch = forge ? attacks.changed() : row ? lineup.changed() : changed(), bad = forge ? (ch ? attacks.problems() : []) : row ? [] : problems(id, e, MOKI, say);
   if (list && $('#balance')) $('#balance').disabled = busy || !!blocked;
   undo.disabled = busy || !ch; undo.textContent = say('Undo my changes');
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
-  go.textContent = say('Build'); document.body.classList.toggle('home', list); showWin();
-  const idle = forge ? 'Make a new attack or open one of yours, then press Build.' : 'Change the looks, stats or attacks, then press Build.';
+  go.textContent = say('Build'); document.body.classList.toggle('atlist', list); showWin();
+  const idle = forge ? 'Make a new attack or open one of yours, then press Build.' : row ? 'Move the sliders until the sizes fit together, then press Build.' : 'Change the looks, stats or attacks, then press Build.';
   const [text, cls] = blocked ? [sayLines(blocked), 'err'] : note ? [told(), note.good ? 'good' : 'err'] : list ? [say('Choose a Mok to change it.'), ''] : bad.length ? [bad.join('\n'), 'err'] : ch ? [say('Ready to build.'), ''] : [say(idle), ''];
   msg.textContent = text; msg.className = cls;
 }
@@ -213,11 +215,12 @@ function numbers() {
 }
 function draw(focus) {
   e.keep = e.moves.map(m => m.id).filter(k => e.keep.includes(k)); // an attack that is gone is not locked any more
-  document.querySelectorAll('[data-tab]').forEach(b => { b.textContent = say(b.dataset.tab === 'moki' ? 'Moki' : 'New attacks'); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-tab]').forEach(b => { b.textContent = say({ moki: 'Moki', sizes: 'Sizes', attacks: 'New attacks' }[b.dataset.tab]); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (tab === 'attacks') {
     drawn = null; attacks.lang = getLang();
     return attacks.draw(page, { chip, busy: () => busy, touched: () => { if (attacks.changed()) note = null; status(); }, remove: bad => { if (bad) { note = { good: false, text: bad.join('\n') }; status(); } else send(attacks.order(true)); }, preview });
   }
+  if (tab === 'sizes') { drawn = null; stage.hide(); lineup.draw(page, { stage, busy: () => busy, touched: () => { note = null; status(); } }); return status(); }
   if (home) { list(); if (focus) $(focus)?.focus(); return; }
   const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra, MOKI[id].also).filter(x => !e.moves.some(m => m.id === x));
   const types = (sel, list) => list.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${say(ELEMENTS[t].name)}</option>`).join('');
@@ -263,7 +266,7 @@ function draw(focus) {
   if (drawn === id) page.querySelectorAll('.slides').forEach((l, i) => { l.scrollTop = slid[i]; }); else $('.bench [aria-pressed=true]').scrollIntoView({ block: 'nearest' });
   drawn = id; scrollTo(0, y); if (focus) $(focus)?.focus({ preventScroll: true }); status();
 }
-undo.onclick = () => { if (tab === 'attacks') attacks.undo(); else e = fresh(id); note = null; draw(); };
+undo.onclick = () => { if (tab === 'attacks') attacks.undo(); else if (tab === 'sizes') lineup.undo(); else e = fresh(id); note = null; draw(); };
 /** Takes over what was built, so that the page does not have to start again. */
 function takeOver(r, order) {
   if (order.attack) {
@@ -273,6 +276,7 @@ function takeOver(r, order) {
     attacks.open(m ? k : null); win.restart(); return rateThem();
   }
   if (order.all) { for (const [k, m] of Object.entries(r.all)) MOKI[k].build = m.build; e = fresh(id); return rateThem(); } // the rates of the plan are known already
+  if (order.sizes) { for (const [k, v] of Object.entries(order.sizes)) { const tall = heightAt(MOKI[k], v); if (k === id) { if (e.size === (MOKI[k].size || 1)) e.size = v; if (e.height === MOKI[k].height) e.height = tall; } MOKI[k].height = tall; if (v === 1) delete MOKI[k].size; else MOKI[k].size = v; } return lineup.undo(); } // the win rates stay the same
   const m = MOKI[id], repainted = paintKey(m.paint) !== paintKey(r.mok.paint);
   for (const k of Object.keys(m)) delete m[k]; Object.assign(m, r.mok);
   if (repainted) { thumbs[id] = 'data:image/webp;base64,' + order.picture; if (STORED[id]) STORED[id][1] = paintKey(m.paint); }
@@ -281,7 +285,7 @@ function takeOver(r, order) {
 /** Sends a change to the build program, which answers with a line for every step and then the result. */
 async function send(order) {
   const { attack } = order, name = order.all ? order.all.length : attack?.drop ? say(MOVES[attack.id].name) : attack ? attack.form[getLang() === 'pl' ? 'namePl' : 'name'].trim() || attack.form.name.trim() || attack.form.namePl.trim() : e.name;
-  busy = true; note = null; status(); const bar = progress(order.all ? say('Building {0} Moki…', name) : say('Building {0}…', name)); bar.at('check', 0.02);
+  busy = true; note = null; status(); const bar = progress(order.sizes ? say('Building the new sizes…') : order.all ? say('Building {0} Moki…', name) : say('Building {0}…', name)); bar.at('check', 0.02);
   let r; try {
     const read = (await fetch('/api/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) })).body.pipeThrough(new TextDecoderStream()).getReader(); let rest = '';
     for (;;) { const { value, done } = await read.read(); const lines = (rest + (value || '')).split('\n'); rest = done ? '' : lines.pop(); for (const l of lines) if (l) { const x = JSON.parse(l); if (x.step) bar.at(x.step, x.at); else r = x; } if (done) break; }
@@ -290,11 +294,11 @@ async function send(order) {
   if (r.ok) { takeOver(r, order); bar.at('done', 1); await new Promise(ok => setTimeout(ok, 500)); }
   busy = false; bar.close();
   if (!r.ok) { note = { good: false, text: (r.problems || ['That did not work.']).join('\n') }; return status(); }
-  note = { good: true, name, commit: r.commit, winrate: r.winrate, kind: order.all ? 'all' : attack ? attack.drop ? 'gone' : attack.form.status : '' }; draw();
+  note = { good: true, name, commit: r.commit, winrate: r.winrate, kind: order.sizes ? 'sizes' : order.all ? 'all' : attack ? attack.drop ? 'gone' : attack.form.status : '' }; draw();
 }
 /** The small picture of the Mok in its new colours, for the file img/moki/<id>.webp. */
 function picture() { const m = MOKI[id], was = m.paint; m.paint = e.paint; try { return stage.portraits([id])[id].split(',')[1]; } finally { m.paint = was; } }
-go.onclick = () => send(tab === 'attacks' ? attacks.order() : { id, ...e, ...(paintKey(e.paint) !== paintKey(MOKI[id].paint) && { picture: picture() }) });
+go.onclick = () => send(tab === 'attacks' ? attacks.order() : tab === 'sizes' ? lineup.order() : { id, ...e, ...(paintKey(e.paint) !== paintKey(MOKI[id].paint) && { picture: picture() }) });
 document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { if (busy) return; if (tab === b.dataset.tab) { if (tab === 'moki' && !home) goHome(); return; } tab = b.dataset.tab; note = null; draw(); }; }); // what was changed in the other tab stays
 $('#ver').textContent = 'v' + CHANGES[0][0]; 
 // The language is remembered; the first time it follows the browser

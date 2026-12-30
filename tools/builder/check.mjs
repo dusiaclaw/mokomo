@@ -7,6 +7,8 @@ import { ANIMATIONS } from '../../js/looks.js';
 
 export { TYPES };
 export const SIZE = { min: 0.6, max: 1.4, step: 0.05 }; // how big a Mok may be, 1 = as its 3D model was built
+/** The height in metres that fits a Mok at another size: it grows and shrinks along with it. */
+export const heightAt = (m, size) => `${Math.max(0.1, parseFloat(m.height) * size / (m.size || 1)).toFixed(1)} m`;
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
 export const canLearn = (el, el2, extra, also) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra || id === also); // also: a few Moki borrow a second attack
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
