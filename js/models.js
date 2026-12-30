@@ -871,18 +871,27 @@ function candyHead(r, head, id, low, stem, more, foil, plain) {
 }
 const HEN_NECK = [0, 0.235, 0.065];
 /** The pieces of the little chicken, facing +z with its feet on the ground: body, head (seen from the neck), one wing (seen from its joint) and legs. */
-const henParts = cell => {
+const henLeg = s => mergeGeometries([[[s * 0.036, 0.1, 0], [s * 0.036, 0.05, 0.002], [s * 0.036, 0.008, 0.004]], ...[-0.55, 0, 0.55, PI].map(a => [[s * 0.036, 0.012, 0.004], [s * 0.036 + Math.sin(a) * 0.02, 0.009, 0.004 + Math.cos(a) * 0.02], [s * 0.036 + Math.sin(a) * 0.045, 0.006, 0.004 + Math.cos(a) * 0.045]])].map(p => { const g = tint(tube(p, u => 0.0085 * (1 - u * 0.3), 5, 7), YOLK); g.deleteAttribute('uv'); return g; }));
+/** Paint for a shape that is built small and shown big: the folds of the foil stay small. */
+const finer = (paint, k) => (x, y, z, up) => paint(x * k, y * k, z * k, up);
+/** fine: how much finer the foil is crumpled, for the big bacimok. */
+const henParts = (cell, fine = 1) => {
+  const FOIL2 = finer(FOIL, fine), COPPER2 = finer(COPPER, fine), deep = fine > 1 ? 0.65 : 1, folds = fine > 1 ? fine * 0.4 : 1;
   const comb = melt(0.012, egg([0, 0.362, 0.125], [0.011, 0.022, 0.017]), egg([0, 0.372, 0.1], [0.012, 0.027, 0.018]), egg([0, 0.36, 0.073], [0.011, 0.022, 0.017])), wattle = egg([0, 0.272, 0.148], [0.012, 0.021, 0.012]), red = shades('#a83a24', '#d4603c', '#6d2012');
-  const body = crumple(melt(0.045, egg([0, 0.165, 0], [0.088, 0.086, 0.115]), stick([0, 0.19, 0.05], 0.066, [0, 0.25, 0.075], 0.048), ...[[0, 0.325, -0.165], [0, 0.275, -0.2], [0, 0.225, -0.195]].map(p => stick([0, 0.19, -0.075], 0.045, p, 0.021))), 0.006, 2.6), skull = melt(0.02, stick([0, 0.22, 0.06], 0.047, [0, 0.3, 0.095], 0.043), egg([0, 0.313, 0.103], [0.043, 0.044, 0.048]));
+  const body = crumple(melt(0.045, egg([0, 0.165, 0], [0.088, 0.086, 0.115]), stick([0, 0.19, 0.05], 0.066, [0, 0.25, 0.075], 0.048), ...[[0, 0.325, -0.165], [0, 0.275, -0.2], [0, 0.225, -0.195]].map(p => stick([0, 0.19, -0.075], 0.045, p, 0.021))), 0.006 * deep, 2.6 * folds), skull = melt(0.02, stick([0, 0.22, 0.06], 0.047, [0, 0.3, 0.095], 0.043), egg([0, 0.313, 0.103], [0.043, 0.044, 0.048]));
   const head = melt(0.008, skull, comb, wattle), beak = new THREE.ConeGeometry(0.018, 0.052, 12).rotateX(PI / 2).translate(0, 0.308, 0.168); beak.deleteAttribute('uv');
-  const face = sculpt(head, cell * 0.8, (x, y, z, up) => (Math.min(comb(x, y, z), wattle(x, y, z)) < skull(x, y, z) ? red : COPPER)(x, y, z, up));
+  const face = sculpt(head, cell * 0.8, (x, y, z, up) => (Math.min(comb(x, y, z), wattle(x, y, z)) < skull(x, y, z) ? red : COPPER2)(x, y, z, up));
   return {
-    body: sculpt(body, cell, (x, y, z, up) => (Math.hypot(x, (y - 0.15) * 0.85, z - 0.125) < 0.062 ? FOIL : COPPER)(x, y, z, up)),
+    body: sculpt(body, cell, (x, y, z, up) => (Math.hypot(x, (y - 0.15) * 0.85, z - 0.125) < 0.062 ? FOIL2 : COPPER2)(x, y, z, up)),
     head: mergeGeometries([face, tint(beak, YOLK)]).translate(...HEN_NECK.map(v => -v)),
-    wing: sculpt(crumple(melt(0.02, egg([0.008, -0.022, -0.035], [0.02, 0.045, 0.062]), stick([0.008, -0.025, -0.05], 0.022, [0.012, -0.005, -0.118], 0.01)), 0.004, 3), cell * 0.85, FOIL),
-    legs: mergeGeometries([-1, 1].flatMap(s => [[[s * 0.036, 0.1, 0], [s * 0.036, 0.05, 0.002], [s * 0.036, 0.008, 0.004]], ...[-0.55, 0, 0.55, PI].map(a => [[s * 0.036, 0.012, 0.004], [s * 0.036 + Math.sin(a) * 0.02, 0.009, 0.004 + Math.cos(a) * 0.02], [s * 0.036 + Math.sin(a) * 0.045, 0.006, 0.004 + Math.cos(a) * 0.045]])].map(p => { const g = tint(tube(p, u => 0.0085 * (1 - u * 0.3), 5, 7), YOLK); g.deleteAttribute('uv'); return g; }))),
+    wing: sculpt(crumple(melt(0.02, egg([0.008, -0.022, -0.035], [0.02, 0.045, 0.062]), stick([0.008, -0.025, -0.05], 0.022, [0.012, -0.005, -0.118], 0.01)), 0.004 * deep, 3 * folds), cell * 0.85, FOIL2),
+    legs: mergeGeometries([-1, 1].map(henLeg)), face: face.clone().translate(...HEN_NECK.map(v => -v)), shape: body,
   };
 };
+/** The duck of plain foil: bacinka, small on the shoulders of kadetmok or as a Mok of her own. TOP is where her head is joined on. */
+const DUCK_TOP = [0, 0.15, 0.045], duckBody = (cell, fine = 1) => sculpt(crumple(melt(0.035, stick([0, 0.045, 0.02], 0.064, [0, 0.052, -0.12], 0.05), stick([0, 0.05, -0.12], 0.04, [0, 0.085, -0.31], 0.01), stick([0, 0.05, 0.025], 0.055, [0, 0.17, 0.045], 0.037)), fine > 1 ? 0.0055 : 0.004, fine > 1 ? 2.7 : 2), cell, finer(FOIL, fine > 1 ? 2 : 1));
+const duckHead = (cell, fine = 1) => sculpt(crumple(melt(0.025, stick([0, 0.14, 0.045], 0.037, [0, 0.2, 0.05], 0.036), egg([0, 0.232, 0.06], [0.047, 0.045, 0.055])), 0.004, fine > 1 ? 3 : 2.6), cell, finer(FOIL, fine > 1 ? 2 : 1)).translate(...DUCK_TOP.map(v => -v));
+const duckBill = () => { const g = new THREE.SphereGeometry(1, 16, 10); g.scale(0.024, 0.0085, 0.043).translate(0, 0, 0.032); return g; };
 /** The whole chicken in one piece, for the attacks in fx.js. */
 export const henWhole = () => { const p = henParts(0.021), w = [-1, 1].map(s => { const g = p.wing.clone(); if (s < 0) { g.scale(-1, 1, 1); g.setIndex([...g.index.array].reverse()); } return g.translate(s * 0.08, 0.195, 0.03); }), eyes = [-1, 1].map(s => { const g = tint(new THREE.SphereGeometry(0.009, 8, 6).translate(s * 0.04, 0.322, 0.122), () => '#15120f'); g.deleteAttribute('uv'); return g; }); return mergeGeometries([p.body, p.head.translate(...HEN_NECK), ...w, p.legs, ...eyes]); };
 
@@ -2788,6 +2797,57 @@ const builders = {
     r.ticks.push((k, lift) => { const h = head.rotation; locks.forEach((l, i) => { l.rotation.set(-h.x * 0.8 + Math.sin(k * 1.5 + i) * 0.015 + lift * 0.1, -h.y * 0.6, -h.z * 0.8 + Math.sin(k * 1.3 + i * 1.7) * 0.016 + (i ? (i - 1.5) * 0.16 * lift : 0)); }); });
     r.float = true; r.weight = 0.8; r.core = 1; r.mouth.set(0, 1.66, 0.35); r.rear = V(0, 0.6, -0.4);
   },
+  // Bacinka, the silver duck from the shoulders of kadetmok, as a Mok of her own: the same shape, but bigger, with moving eyes and feet to walk on. She grows into bacimok
+  bacinka(r) {
+    const foil = { flatShading: false, vertexColors: true, roughness: 0.27, metalness: 0.6, skin: { size: 1, scales: 0, relief: 0, crayon: 0.05, spots: 0 } }, plain = { flatShading: false, roughness: 0.34, metalness: 0.3 }, navy = '#2b2f86', K = 4.5, UP = 0.062;
+    for (const m of [r.mat('#ffffff', 0, foil), r.mat(navy, 0, plain)]) { m.envMap = metalSky(); m.envMapIntensity = 0.85; }
+    const big = r.joint(r.body, 0, 0, 0), HIP = [0, UP + 0.045, -0.045]; big.scale.setScalar(K); const hop = r.joint(big, 0, 0, 0), b = r.joint(hop, ...HIP), all = r.joint(b, 0, UP - HIP[1], -HIP[2]);
+    r.add(all, once('bacinka-body', () => duckBody(0.0088, K)), '#ffffff', [], [], [1, 1, 1], 0, foil);
+    const neck = r.joint(all, ...DUCK_TOP), crest = r.joint(neck, 0, 0, 0), at = q => q.map((v, i) => v - DUCK_TOP[i]); r.head = neck; r.add(crest, once('bacinka-head', () => duckHead(0.0078, K)), '#ffffff', [], [], [1, 1, 1], 0, foil);
+    for (const [y, open, n] of [[0.2285, -0.3, 1], [0.2195, 0.6, 0]]) { const j = r.joint(crest, ...at([0, y, 0.1]), r.jaws); j.userData.open = open; r.add(j, once('bacinka-bill-' + n, duckBill), navy, [], [], [1, 1, 1], 0, plain); }
+    for (const s of [-1, 1]) { const e = r.joint(crest, ...at([s * 0.029, 0.25, 0.085])); e.rotation.y = s * 0.5; r.livelyEye(e, 0, 0, 0, 0.0175, ['#ffd968', '#d98f22'], '#aeb6c4', 0, -s * 0.36, '#fdfaf2', 0, { pupil: '#170d08', rim: '#4a2410', big: 1.15 }); }
+    const legs = [-1, 1].map(s => { const l = r.joint(r.joint(hop, s * 0.034, UP + 0.012, -0.045, r.legs), 0, 0, 0); r.add(l, once('bacinka-leg' + s, () => { const g = sculpt(melt(0.007, stick([0, 0, 0], 0.0115, [s * 0.006, -UP + 0.002, 0], 0.01), ...[-0.62, 0, 0.62].map(a => stick([s * 0.006, -UP - 0.004, 0], 0.0085, [s * 0.006 + Math.sin(a) * 0.062, -UP - 0.0055, Math.cos(a) * 0.062], 0.007)), ...[-0.31, 0.31].flatMap(a => [0.024, 0.04].map((q, i) => egg([s * 0.006 + Math.sin(a) * q, -UP - 0.006, Math.cos(a) * q], [0.013 + i * 0.003, 0.0062, 0.016])))), 0.0056, () => '#ffffff'); g.deleteAttribute('color'); return g; }), navy, [], [], [1, 1, 1], 0, plain); return l; });
+
+    let last = null, high = 0, busy = 0;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.1, k - last)), soft = q => first ? 1 : 1 - Math.exp(-dt * q); last = k; if (!r.act) r.trick = null;
+      const c = ((k % 12) + 12) % 12, free = !a && !r.pace && r.steer === undefined, loud = a === 'cast' ? Math.sin(p * PI) : 0, quack = r.trick === 'quack' && a === 'cast' ? Math.abs(Math.sin(p * PI * 3)) : a === 'win' ? Math.abs(Math.sin(k * 9)) : 0;
+      const wag = free && c > 4 && c < 5.6 ? Math.sin(k * 26) * Math.sin((c - 4) / 1.6 * PI) : 0, stretch = free && c > 8 && c < 10 ? Math.sin((c - 8) / 2 * PI) : 0; // shakes her tail, and stretches to see further
+      const want = a === 'win' ? Math.abs(Math.sin(r.act.t * 6)) * 0.09 : a === 'aura' ? Math.sin(p * PI) * 0.05 : lift * 0.03; high += (want - high) * soft(16); busy += ((r.pace || (a === 'win' ? 0.8 : 0)) - busy) * soft(8);
+      hop.position.y = high; b.rotation.set(-loud * 0.22 - stretch * 0.12 + (a === 'lunge' ? 0.35 * Math.sin(p * PI) : 0), wag * 0.16, Math.sin(k * 11) * 0.13 * busy + Math.sin(k * 1.6) * 0.03); // waddles from side to side
+      crest.position.y = stretch * 0.022 + loud * 0.012; crest.rotation.set(-quack * 0.32 - loud * 0.1 + Math.sin(k * 2.2) * 0.05, free ? Math.sin(k * 0.8) * 0.45 : 0, Math.sin(k * 1.1) * 0.09 - Math.sin(k * 11) * 0.1 * busy);
+      r.jaws.forEach(j => { j.rotation.x += quack * j.userData.open; }); legs.forEach((l, i) => { l.rotation.x = high * 7 * (i ? 1 : -0.6); });
+    });
+    r.weight = 0.7; r.core = 0.55; r.mouth.set(0, 1.35, 0.7); r.rear = V(0, 0.75, -1.2);
+  },
+  // Bacimok, the chicken from the arm of kapitanmok, as a Mok of her own: the same shape, but bigger, with golden stars, moving eyes and a beak that opens. A little of a flier
+  bacimok(r) {
+    const foil = { flatShading: false, vertexColors: true, roughness: 0.27, metalness: 0.6, skin: { size: 1, scales: 0, relief: 0, crayon: 0.05, spots: 0 } }, plain = { flatShading: false, roughness: 0.34, metalness: 0.3 }, gold = '#f0b935', K = 4.4;
+    for (const m of [r.mat('#ffffff', 0, foil), r.mat(gold, 0.12, plain)]) { m.envMap = metalSky(); m.envMapIntensity = 0.85; }
+    let made = null; const parts = () => made ??= henParts(0.0088, K), put = (parent, name, make) => r.add(parent, once('bacimok-' + name, make), '#ffffff', [], [], [1, 1, 1], 0, foil);
+    const big = r.joint(r.body, 0, 0, 0), HIP = [0, 0.115, 0]; big.scale.setScalar(K); const hop = r.joint(big, 0, 0, 0), b = r.joint(hop, ...HIP), all = r.joint(b, 0, -HIP[1], 0);
+    put(all, 'body', () => parts().body);
+    r.add(all, once('bacimok-gold', () => stickers(parts().shape, [-1, 1].flatMap(s => [[0.2, 0.045], [0.115, 0.03], [0.1, -0.05], [0.235, -0.13], [0.285, -0.165], [0.225, 0.075]].map(([y, z], i) => [[0, y, z], [s, 0.1, 0], 0.0145, i * 1.3 + s])).concat([[[0, 0.2, -0.04], [0, 1, 0], 0.0145, 0.4], [[0, 0.17, -0.08], [0.2, 0, -1], 0.0145, 0.9]]), 0.0022)), gold, [], [], [1, 1, 1], 0.12, plain);
+    const neck = r.joint(all, ...HEN_NECK), crest = r.joint(neck, 0, 0, 0), at = q => q.map((v, i) => v - HEN_NECK[i]); r.head = neck; put(crest, 'face', () => parts().face);
+    for (const [y, open, n] of [[0.311, -0.25, 1], [0.303, 0.65, 0]]) { const j = r.joint(crest, ...at([0, y, 0.138]), r.jaws); j.userData.open = open; put(j, 'beak-' + n, () => { const g = tint(new THREE.ConeGeometry(0.0185, n ? 0.058 : 0.046, 14).rotateX(PI / 2).scale(1, 0.5, 1).translate(0, 0, n ? 0.029 : 0.023), YOLK); g.deleteAttribute('uv'); return g; }); }
+    for (const s of [-1, 1]) { const e = r.joint(crest, ...at([s * 0.0285, 0.323, 0.124])); e.rotation.y = s * 0.55; r.livelyEye(e, 0, 0, 0, 0.0165, ['#ffd968', '#d98f22'], '#8a4a24', 0, -s * 0.4, '#f6e7c0', 0, { pupil: '#170d08', rim: '#4a2410', big: 1.15 }); }
+    const wings = [-1, 1].map(s => { const j = r.joint(all, s * 0.076, 0.2, 0.03), m = r.joint(j, 0, 0, 0); m.scale.set(s * 1.35, 1.35, 1.35); put(m, 'wing', () => parts().wing); return j; });
+    const legs = [-1, 1].map(s => { const l = r.joint(r.joint(hop, 0, 0.1, 0, r.legs), 0, 0, 0); put(l, 'leg' + s, () => henLeg(s).translate(0, -0.1, 0)); return l; });
+
+    let last = null, high = 0, beat = 0, flap = 0, bow = 0;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.1, k - last)), soft = q => first ? 1 : 1 - Math.exp(-dt * q); last = k; if (!r.act) r.trick = null;
+      // Waiting, she pecks, and now and then she flutters up into the air, very proud of it
+      const c = ((k % 13) + 13) % 13, free = !a && !r.pace && r.steer === undefined, fly = free && c > 7 && c < 10 ? Math.sin((c - 7) / 3 * PI) : 0, peck = free && c > 2 && c < 5 ? Math.min(1, (c - 2) * 3, (5 - c) * 3) : 0, call = a === 'cast' ? Math.sin(p * PI) : 0;
+      const want = a === 'win' ? 0.07 + Math.abs(Math.sin(r.act.t * 5)) * 0.05 : a === 'aura' ? Math.sin(p * PI) * 0.08 : a === 'lunge' ? Math.sin(p * PI) * 0.07 : fly * 0.1 + lift * 0.04; high += (want - high) * soft(10); bow += (peck - bow) * soft(9);
+      const wild = Math.max(Math.min(1, high * 18), call * 0.8, a === 'hit' || a === 'dodge' ? 1 : 0, (r.pace || 0) * 0.6, r.steer !== undefined ? 0.25 : 0, a === 'faint' ? 1 - p : 0); beat += (wild - beat) * soft(10); flap += dt * (5 + beat * 27);
+      hop.position.y = high + Math.sin(flap) * 0.006 * beat; b.rotation.set(bow * 0.85 - call * 0.35 - high * 1.5, 0, Math.sin(k * 11) * 0.09 * (r.pace || 0));
+      crest.rotation.set(bow * (0.35 + Math.max(0, Math.sin(k * 9)) ** 3 * 0.45) - call * 0.3, free && !bow ? Math.round(Math.sin(k * 1.3) * 1.4) * 0.32 : 0, 0); // chickens turn their heads in jerks
+      r.jaws.forEach(j => { j.rotation.x += (call * Math.abs(Math.sin(k * 16)) + (a === 'win' ? 0.5 * Math.abs(Math.sin(k * 10)) : 0)) * j.userData.open; });
+      wings.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.set(0, 0, s * (0.08 + beat * (0.95 + Math.sin(flap) * 0.85))); }); legs.forEach((l, i) => { l.rotation.x = Math.min(1, high * 9) * (0.45 + Math.sin(k * 14 + i * PI) * 0.35); });
+    });
+    r.weight = 0.75; r.core = 0.8; r.mouth.set(0, 1.35, 0.85); r.rear = V(0, 0.9, -0.75);
+  },
   // The young candy cat, still on four legs, with a tiny duck on his shoulders; after the handmade figure. He grows into kapitanmok
   kadetmok(r) {
     const foil = { flatShading: false, vertexColors: true, roughness: 0.27, metalness: 0.6, skin: { size: 1, scales: 0, relief: 0, crayon: 0.05, spots: 0 } }, plain = { flatShading: false, roughness: 0.34, metalness: 0.3 }, navy = '#2b2f86', gold = '#f0b935', black = '#1d1e22';
@@ -2818,10 +2878,10 @@ const builders = {
     put(wag, once('kadetmok-tail', () => mergeGeometries([0, 1, 2].map(n => { const g = tint(tube(Array.from({ length: 19 }, (_, i) => { const u = i / 18, w = u * 13 + n * PI * 2 / 3, k = 0.027 * (1 - u); return [Math.cos(w) * k + 0.02 * Math.sin(u * 5), 0.2 * u ** 1.4 + Math.sin(w) * k, 0.03 - 0.38 * u]; }), u => 0.038 * (1 - u * 0.85) * blunt(u, 0.95), 36, 8), (x, y, z, up) => (Math.sin(z * 34 + n * 2) > 0.92 ? YOLK : COPPER)(x, y, z, up)); g.deleteAttribute('uv'); return g; }))));
 
     // Bacinka, the duck: one piece of plain foil with a blue beak that can open
-    const SEAT = [0, 0.885, -0.05], duck = r.joint(b, ...SEAT), TOP = [0, 0.15, 0.045];
-    put(duck, once('kadetmok-duck-body', () => sculpt(crumple(melt(0.035, stick([0, 0.045, 0.02], 0.064, [0, 0.052, -0.12], 0.05), stick([0, 0.05, -0.12], 0.04, [0, 0.085, -0.31], 0.01), stick([0, 0.05, 0.025], 0.055, [0, 0.17, 0.045], 0.037)), 0.004, 2), 0.0145, FOIL)));
-    const crest = r.joint(duck, ...TOP), at = q => q.map((v, i) => v - TOP[i]); put(crest, once('kadetmok-duck-head', () => sculpt(crumple(melt(0.025, stick([0, 0.14, 0.045], 0.037, [0, 0.2, 0.05], 0.036), egg([0, 0.232, 0.06], [0.047, 0.045, 0.055])), 0.004, 2.6), 0.0125, FOIL).translate(...TOP.map(v => -v))));
-    const bill = up => once('kadetmok-duck-bill-' + up, () => { const g = new THREE.SphereGeometry(1, 16, 10); g.scale(0.024, 0.0085, 0.043).translate(0, 0, 0.032); return g; }), beakTop = r.joint(crest, ...at([0, 0.229, 0.1])), beakLow = r.joint(crest, ...at([0, 0.219, 0.1])); for (const [j, n] of [[beakTop, 1], [beakLow, 0]]) r.add(j, bill(n), navy, [], [], [1, 1, 1], 0, plain);
+    const SEAT = [0, 0.885, -0.05], duck = r.joint(b, ...SEAT), TOP = DUCK_TOP;
+    put(duck, once('kadetmok-duck-body', () => duckBody(0.0145)));
+    const crest = r.joint(duck, ...TOP), at = q => q.map((v, i) => v - TOP[i]); put(crest, once('kadetmok-duck-head', () => duckHead(0.0125)));
+    const bill = up => once('kadetmok-duck-bill-' + up, duckBill), beakTop = r.joint(crest, ...at([0, 0.229, 0.1])), beakLow = r.joint(crest, ...at([0, 0.219, 0.1])); for (const [j, n] of [[beakTop, 1], [beakLow, 0]]) r.add(j, bill(n), navy, [], [], [1, 1, 1], 0, plain);
     for (const s of [-1, 1]) r.add(crest, new THREE.SphereGeometry(0.0085, 10, 8), '#15120f', at([s * 0.037, 0.245, 0.083]), [], [1, 1, 1], 0, { flatShading: false, roughness: 0.15 });
 
     duck.scale.setScalar(1.32);

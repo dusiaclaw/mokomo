@@ -554,6 +554,14 @@ export const PL = {
   'A big blob straight from his nose. The slippery target hits 25% softer for 3 turns.': 'Wielki kleks prosto z jego nosa. Śliski cel przez 3 tury bije o 25% słabiej.',
   'Brain Food': 'Paliwo dla Mózgu',
   'Nobody can think on an empty stomach. Hits 35% harder for 3 turns.': 'Z pustym brzuchem nie da się myśleć. Przez 3 tury bije o 35% mocniej.',
+  // Bacinka and Bacimok
+  'The Silver Duckling': 'Srebrne kaczątko', 'The Three-Second Flier': 'Lotniczka na trzy sekundy',
+  'A tiny duck folded from plain silver foil. She has a dark blue beak, blue feet, golden-brown eyes and a long pointed tail.': 'Maleńka kaczka złożona z gładkiej srebrnej folii. Ma granatowy dziób, niebieskie łapki, złotobrązowe oczy i długi spiczasty ogon.',
+  'She usually rides on the shoulders of Kadetmok and tells him which way to go. Now she wants to see the world on her own two feet.': 'Zwykle siedzi na ramionach Kadetmoka i mówi mu, dokąd iść. Teraz chce zobaczyć świat na własnych nogach.',
+  'Her quack sounds like somebody crumpling a candy wrapper.': 'Jej kwakanie brzmi tak, jakby ktoś zgniatał papierek po cukierku.',
+  'A small chicken folded from brown foil with golden stars. She has a silver chest, silver wings, a red comb and a tail like a fan.': 'Mała kurka złożona z brązowej folii w złote gwiazdki. Ma srebrną pierś, srebrne skrzydła, czerwony grzebień i ogon jak wachlarz.',
+  'When Kapitanmok has a day off, Bacimok goes on adventures of her own. She can fly, but only for about three seconds.': 'Kiedy Kapitanmok ma wolne, Bacimok wyrusza na własne przygody. Umie latać, ale tylko przez jakieś trzy sekundy.',
+  'She has laid a chocolate egg only once. Kapitanmok ate it before anybody could check.': 'Tylko raz zniosła czekoladowe jajko. Kapitanmok zjadł je, zanim ktokolwiek zdążył to sprawdzić.',
   // Kadetmok, texts
   'The Candy Cadet': 'Cukierkowy kadet', 'A small cat on four thin legs, folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and a short pointed tail. The tiny silver duck Bacinka sits on his shoulders.': 'Mały kot na czterech cienkich nogach, złożony ze srebrnych papierków po cukierkach w niebieskie gwiazdki. Ma złotobrązowe oczy, skręcone brązowe usta w wielkim uśmiechu i krótki spiczasty ogon. Na jego ramionach siedzi maleńka srebrna kaczka Bacinka.',
   'One day he wants to be a captain like Kapitanmok, but first he has to learn how to stand on two legs. Until then his duck Bacinka tells him which way to go.': 'Chce kiedyś zostać kapitanem jak Kapitanmok, ale najpierw musi nauczyć się stać na dwóch nogach. Na razie kaczka Bacinka mówi mu, dokąd iść.',

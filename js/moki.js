@@ -775,6 +775,58 @@ export const MOKI = {
       ]
     }
   },
+  "bacinka": {
+    "name": "Bacinka",
+    "by": ["c4"],
+    "el": "steel",
+    "title": "The Silver Duckling",
+    "height": "0.3 m",
+    "weight": "1 kg",
+    "look": "A tiny duck folded from plain silver foil. She has a dark blue beak, blue feet, golden-brown eyes and a long pointed tail.",
+    "text": "She usually rides on the shoulders of Kadetmok and tells him which way to go. Now she wants to see the world on her own two feet.",
+    "fact": "Her quack sounds like somebody crumpling a candy wrapper.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/bacinka.webp",
+    "gift": {"spd":8},
+    "extra": "chickenalarm",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":22,"def":18,"spd":22,"luk":14},
+      "moves": [
+        {"id":"quackattack","p":0,"a":0,"u":0},
+        {"id":"lovenote","p":0,"a":0,"u":0},
+        {"id":"hazelnutshot","p":0,"a":0,"u":0},
+        {"id":"chocokiss","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "bacimok": {
+    "name": "Bacimok",
+    "by": ["c4"],
+    "el": "steel",
+    "el2": "sky",
+    "title": "The Three-Second Flier",
+    "height": "0.5 m",
+    "weight": "2 kg",
+    "look": "A small chicken folded from brown foil with golden stars. She has a silver chest, silver wings, a red comb and a tail like a fan.",
+    "text": "When Kapitanmok has a day off, Bacimok goes on adventures of her own. She can fly, but only for about three seconds.",
+    "fact": "She has laid a chocolate egg only once. Kapitanmok ate it before anybody could check.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/bacimok.webp",
+    "gift": {"spd":8},
+    "extra": "chickenalarm",
+    "also": "candycannon",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":24,"def":18,"spd":22,"luk":14},
+      "moves": [
+        {"id":"chickenalarm","p":0,"a":0,"u":0},
+        {"id":"surpriseegg","p":0,"a":0,"u":0},
+        {"id":"candycannon","p":0,"a":0,"u":0},
+        {"id":"candywrapper","p":0,"a":0,"u":0}
+      ]
+    }
+  },
   "kadetmok": {
     "name": "Kadetmok",
     "by": ["c4"],
