@@ -87,16 +87,17 @@ function playPart(s, at) {
   song.parts = [...song.parts.slice(-1), { src, at, from }]; song.until = s + to - from;
 }
 
-/** Plays song `id`. startAt is a time on the shared clock; clock() returns the shared time now (milliseconds). */
-export function startMusic(id, startAt, clock) {
+/** Plays song `id`. startAt is a time on the shared clock; clock() returns the shared time now (milliseconds). pool: at its end another song of this list follows, otherwise it repeats. */
+export function startMusic(id, startAt, clock, pool = null) {
   stopMusic(); if (!ctx) return;
-  const mine = song = { id, track: TRACKS[id], startAt, clock, parts: [], until: null, buffer: null, out: ctx.createGain() };
+  const mine = song = { id, pool, track: TRACKS[id], startAt, clock, parts: [], until: null, buffer: null, out: ctx.createGain() };
   mine.out.connect(musicBus);
   const tick = () => {
     if (song !== mine || !mine.buffer || ctx.state !== 'running') return;
     const now = (song.clock() - song.startAt) / 1000 + (ctx.outputLatency || ctx.baseLatency || 0);
     if (song.until !== null && song.until < now) song.until = null; // was paused: join in at the right place
     if (song.until === null) { const s = Math.max(0, now + 0.12); if (s - now < 1.5) playPart(s, ctx.currentTime + s - now); }
+    else if (song.pool) { if (song.until - now < 0.2) rotateMusic(song.pool); }
     else if (song.until - now < 1.5) playPart(song.until, ctx.currentTime + song.until - now);
   };
   loadTrack(id).then(b => { mine.buffer = b; tick(); });
@@ -110,6 +111,23 @@ export function stopMusic() {
   old.parts.forEach(p => { try { p.src.stop(end); } catch { /* already ended */ } });
   setTimeout(() => old.out.disconnect(), 1200);
 }
+
+// Changing songs, for everything that is played again and again: the games and Safari
+export const ARENA_SONGS = Object.keys(TRACKS).filter(id => id !== 'home' && id !== 'lobby');
+const HEARD = 'mokomo-heard', FRESH = 5; // the songs in the order they were heard, newest last, also after a restart
+let heard = []; try { const h = JSON.parse(localStorage.getItem(HEARD)); if (Array.isArray(h)) heard = h.filter(id => ARENA_SONGS.includes(id)); } catch { /* nothing saved */ }
+/** The song to play now: `first` unless it was one of the last few, otherwise the one from the pool that was not heard for the longest time. */
+export function nextSong(pool, first = null) {
+  let id = first; if (!first || heard.slice(-FRESH).includes(first)) { const age = Math.min(...pool.map(x => heard.indexOf(x))), old = pool.filter(x => heard.indexOf(x) === age); id = old[Math.floor(Math.random() * old.length)]; }
+  heard = [...heard.filter(x => x !== id), id]; try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch { /* private mode */ }
+  return id;
+}
+const localTime = () => performance.now();
+export function rotateMusic(pool = ARENA_SONGS, first = null) { startMusic(nextSong(pool, first), localTime(), localTime, pool); }
+/** Stops the music and remembers the place, for goOnMusic. */
+export function holdMusic() { const held = song && { id: song.id, secs: (song.clock() - song.startAt) / 1000 }; stopMusic(); return held; }
+/** Goes on with a song that was held, or takes the next one when most of it has been heard. */
+export function goOnMusic(held, pool, first = null) { if (held && held.secs < 90) startMusic(held.id, localTime() - Math.max(0, held.secs) * 1000, localTime, pool); else rotateMusic(pool, held ? null : first); }
 
 // Songs of the pages: 'home' or 'lobby'. Each goes on where it was left. null = none (a battle has its own).
 let menu = null;

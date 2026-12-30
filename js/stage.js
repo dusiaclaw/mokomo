@@ -183,6 +183,18 @@ export class Stage {
   }
   /** How big the Mok on one side is (field size in js/moki.js). */
   sizeOf(side) { return this.m?.[side]?.root.scale.x ?? 1; }
+  /** Height and half the width of a Mok, measured once. */
+  bulk(m) { if (!m.bulk) { const b = new THREE.Box3(), one = new THREE.Box3(), v = V(0, 0, 0); m.root.updateWorldMatrix(true, true); m.root.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); b.union(one.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }); b.getSize(v); const s = m.root.scale.x || 1; m.bulk = { h: Math.min(3.4, Math.max(1.6, v.y / s)), w: Math.min(1.5, Math.max(0.7, v.x / s / 2)) }; } return m.bulk; }
+  /** From p, looking at l: are both Moki above the buttons, inside the picture and not behind the signs with their names? */
+  bothSeen(p, l, fov) {
+    const eye = this.eye ??= new THREE.PerspectiveCamera(), v = V(0, 0, 0), up = this.h - this.bottom; eye.fov = fov; eye.aspect = this.w / this.h; eye.position.copy(p); eye.lookAt(l); eye.updateProjectionMatrix(); eye.updateMatrixWorld();
+    return this.m.every((m, i) => {
+      const { h, w } = this.bulk(m), z = this.sizeOf(i), at = { l: 1e9, r: -1e9, t: 1e9, b: -1e9 }, c = Math.cos(Math.atan2(p.x, p.z)), s = Math.sin(Math.atan2(p.x, p.z));
+      for (const side of [-1, 1]) for (const y of [0, h * z]) { v.set(side * w * z * c, y, SPOT[i].z - side * w * z * s).project(eye); const x = (v.x + 1) / 2 * this.w, q = (1 - v.y) / 2 * this.h - this.bottom / 2; at.l = Math.min(at.l, x); at.r = Math.max(at.r, x); at.t = Math.min(at.t, q); at.b = Math.max(at.b, q); }
+      if (at.l < 4 || at.r > this.w - 4 || at.t < 4 || at.b > up - 8) return false; const g = this.signs?.[i];
+      return !g?.width || at.r < g.left || at.l > g.right || at.b < g.top || at.t > g.bottom;
+    });
+  }
   aim(dt) {
     this.shotT += dt;
     const t = this.shotT, tall = this.w / this.h < 0.8, calm = this.reduced.matches ? 0 : 1;
@@ -191,7 +203,8 @@ export class Stage {
     switch (this.shot) {
       case 'choose': { // behind my Mok, looking at the opponent, drifting gently from side to side
         const a = 0.42 + Math.sin(t * 0.32) * 0.17 * calm, d = 10.6 * back;
-        p = V(Math.sin(a) * d * 0.72, 3.5 + Math.sin(t * 0.21) * 0.25 * calm + (tall ? 1.1 : 0), Math.cos(a) * d * 0.94); l = V(tall ? (this.folk[1] ? -0.35 : -0.95) : -0.25, 1.15, -0.9); break;
+        p = V(Math.sin(a) * d * 0.72, 3.5 + Math.sin(t * 0.21) * 0.25 * calm + (tall ? 1.1 : 0), Math.cos(a) * d * 0.94); l = V(tall ? (this.folk[1] ? -0.35 : -0.95) : -0.25, 1.15, -0.9);
+        for (let i = 0; i < 40 && !this.bothSeen(p, l, f); i++) { if (i < 24) { p.x *= 1.02; p.z *= 1.02; p.y += 0.09; } else f += 1; } break; // step back until both Moki are in the picture
       }
       case 'orbit': { const a = this.spinBy + t * 0.24 * calm; p = V(Math.sin(a) * 11.5 * back, 4.2 + Math.sin(t * 0.2), Math.cos(a) * 11.5 * back); l = V(0, 1, 0); k = 1.8; break; }
       case 'view': { // wide enough for the part of the screen above the buttons

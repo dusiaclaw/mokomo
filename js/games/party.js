@@ -11,8 +11,8 @@ import { songPage, trackPage, songName } from './choose.js';
 import { showResults } from './results.js';
 import { clipOn } from './clips.js';
 import { t } from '../i18n.js';
-import { MOKI, ARENAS } from '../data.js';
-import { sfx, startMusic, stopMusic, menuMusic } from '../audio.js';
+import { MOKI, ARENAS, typesOf } from '../data.js';
+import { sfx, rotateMusic, ARENA_SONGS, stopMusic, menuMusic } from '../audio.js';
 
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle');
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -87,6 +87,8 @@ function choices() {
 }
 const levelOf = (g, s) => s[g.keep || 'levels'] ?? s.levels; // the math levels are kept apart from the dance levels
 const levelNow = (g, s, i, solo) => (levelOf(g, s)[i] === g.alonely && !solo ? 3 : levelOf(g, s)[i]);
+/** The window with one Mok: the chosen one, or the one that is pointed at. */
+const shows = id => `<img src="${ui.thumbs()[id] || ''}" alt=""><div><b>${MOKI[id].name}</b><span>${typesOf(MOKI[id]).map(ui.elChip).join(' ')}</span></div>`;
 const levelBar = (g, s, i, solo = false) => `<div class="seg" role="group" aria-label="${t('Difficulty')}">${g.levels.map((l, k) => (k === g.alonely && !solo ? '' : `<button data-level="${i},${k}" aria-pressed="${levelNow(g, s, i, solo) === k}">${t(l)}</button>`)).join('')}</div>`;
 export const leaveSetup = () => { game = null; picking = false; };
 /** Games with songs or circuits ask for one first. */
@@ -101,7 +103,7 @@ function drawSetup() {
   const solo = !!g.solo && (s.solo || !!g.one), one = s.alone || solo;
   const keys = i => { const act = g.pad !== 'arrows'; return touch || g.pad === 'none' ? '' : one ? `${inWords(0, act)} ${t('or')} ${inWords(1, act)}` : inWords(i, act); };
   const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
-    <div class="mine"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b></div>
+    <div class="mine" data-mine="${i}">${shows(s.cids[i])}</div>
     <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${all.map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
     ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
   page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Games')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
@@ -113,6 +115,11 @@ function drawSetup() {
   each('alone', v => { if (g.solo) s.solo = v === '2'; if (v !== '2') s.alone = v === '1'; }); each('song', v => { s.song = v; }); each('track', v => { s.track = v; }); each('long', v => { s.long = +v; });
   each('level', v => { const [i, k] = v.split(',').map(Number); levelOf(g, s)[i] = k; });
   each('face', v => { const [i, id] = v.split(','); s.cids[i] = id; sfx.cry(id); });
+  page.querySelectorAll('.side').forEach(side => { // pointing at a Mok, or walking there with the keys, shows it large; leaving brings back the chosen one
+    const box = $('.mine', side), i = +box.dataset.mine; let seen = s.cids[i]; const look = id => { if (id === seen) return; seen = id; box.innerHTML = shows(id); box.classList.toggle('peek', id !== s.cids[i]); };
+    side.querySelectorAll('[data-face]').forEach(b => { const id = b.dataset.face.split(',')[1]; b.onpointerenter = e => { if (e.pointerType !== 'touch') look(id); }; b.onfocus = () => look(id); });
+    $('.faces', side).onpointerleave = $('.faces', side).onfocusout = () => look(s.cids[i]);
+  });
   $('#all').onclick = () => { sfx.tap(); game = null; drawGames(); };
   $('#begin').onclick = () => { if (g.cup) { sfx.count(true); cup = { games: draw(s.long), at: 0, wins: [0, 0], log: [] }; cupOpen = true; game = null; drawCup(); scrollTo(0, 0); } else pickOrPlay(g, s); };
 }
@@ -138,7 +145,7 @@ class Match {
     $('#snd', screen).onclick = () => { this.hold(); ui.askSound(screen, () => this.go()); }; $('#quit', screen).onclick = () => this.askLeave();
     this.esc = e => { if (e.key === 'Escape' && !$('dialog[open]')) this.askLeave(); }; addEventListener('keydown', this.esc);
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
-    if (!g.songs) { menuMusic(null); startMusic(g.tracks ? s.track || 'stadium' : g.arena, performance.now(), () => performance.now()); } else menuMusic(null);
+    if (!g.songs) { menuMusic(null); rotateMusic(ARENA_SONGS, g.tracks ? s.track || 'stadium' : g.arena); } else menuMusic(null);
   }
   hold() { this.world.paused = true; this.world.onPause?.(true); }
   go() { if (this.open) { this.world.paused = false; this.world.onPause?.(false); } }

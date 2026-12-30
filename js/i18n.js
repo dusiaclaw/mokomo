@@ -661,6 +661,8 @@ export const PL = {
   'Save as a file': 'Zapisz jako plik',
   'New adventure': 'Nowa przygoda',
   'Load a file': 'Wczytaj plik',
+  'Details': 'Szczegóły', 'Your adventure': 'Twoja przygoda', 'It saves itself all the time. A file takes it to another computer.': 'Zapisuje się sama przez cały czas. Plik przeniesie ją na inny komputer.',
+  'All {0} places for adventures are taken. Delete one first: Leave, then Delete.': 'Wszystkie {0} miejsc na przygody jest zajętych. Najpierw usuń jedną: Wyjdź, potem Usuń.',
   'Every adventure is saved by itself in this browser. A file takes it to another computer.': 'Każda przygoda zapisuje się sama w tej przeglądarce. Plik pozwala przenieść ją na inny komputer.',
   'This file is not a Safari adventure.': 'Ten plik to nie jest przygoda Safari.',
   'The adventure of {0} has been loaded.': 'Przygoda wczytana: {0}.',

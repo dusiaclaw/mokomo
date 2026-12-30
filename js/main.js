@@ -85,10 +85,18 @@ function dialog(parent, html, wire) {
 }
 /** The buttons that open the sound settings say so when everything is off. */
 const soundWord = () => t(volume.on ? 'Sound' : 'Sound off'), soundName = () => { $('#sound').textContent = soundWord(); const b = $('#snd'); if (b) b.textContent = soundWord(); };
-function askSound(parent, after) {
-  dialog(parent, `<h2>${t('Sound')}</h2><button type="button" class="switch" role="switch" aria-checked="${volume.on}" id="allsound">${t('All sounds')}</button>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"${volume.on ? '' : ' disabled'}></label>`).join('')}<button class="btn main">${t('Done')}</button>`,
-    d => { d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; });
-      const all = $('#allsound', d); all.onclick = () => { volume.on = save.sound = !volume.on; applyVolume(); store(); all.setAttribute('aria-checked', volume.on); d.querySelectorAll('[data-v]').forEach(x => { x.disabled = !volume.on; }); soundName(); sfx.tap(); }; if (after) d.addEventListener('close', after); });
+/** The switch and the sliders for the sound, and what makes them work: also for other windows. */
+const soundRows = () => `<button type="button" class="switch" role="switch" aria-checked="${volume.on}" id="allsound">${t('All sounds')}</button>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"${volume.on ? '' : ' disabled'}></label>`).join('')}`;
+function wireSound(d) {
+  d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; });
+  const all = $('#allsound', d); all.onclick = () => { volume.on = save.sound = !volume.on; applyVolume(); store(); all.setAttribute('aria-checked', volume.on); d.querySelectorAll('[data-v]').forEach(x => { x.disabled = !volume.on; }); soundName(); sfx.tap(); };
+}
+function askSound(parent, after) { dialog(parent, `<h2>${t('Sound')}</h2>${soundRows()}<button class="btn main">${t('Done')}</button>`, d => { wireSound(d); if (after) d.addEventListener('close', after); }); }
+/** The choice of details for Safari, and what makes it work. The words below it belong to `#detailsays`. */
+const detailRow = () => `<div class="seg" role="group" aria-label="${t('Details in Safari')}">${[['low', t('Low')], ['normal', getLang() === 'pl' ? 'Normalne' : 'Normal'], ['high', t('High')]].map(([k, n]) => `<button type="button" data-detail="${k}" aria-pressed="${save.detail === k}">${n}</button>`).join('')}</div><p class="dim" id="detailsays"></p>`;
+function wireDetail(el) {
+  const says = () => { $('#detailsays', el).textContent = { low: t('Smoothest: the mist is closer, and trees have no shadows.'), normal: t('For most devices.'), high: t('For fast devices: you see further, and shadows are sharper.') }[save.detail]; }; says();
+  el.querySelectorAll('[data-detail]').forEach(b => { b.onclick = () => { stage.detail = save.detail = b.dataset.detail; store(); sfx.tap(); el.querySelectorAll('[data-detail]').forEach(x => x.setAttribute('aria-pressed', x === b)); says(); }; });
 }
 $('#ver').textContent = VERSION;
 $('#ver').onclick = () => { sfx.tap(); dialog(document.body, `<h2>${t('What is new')}</h2>${changeList(CHANGES, getLang() === 'pl' ? 3 : 2, locale())}<button class="btn main">${t('Close')}</button>`, () => {}); };
@@ -329,13 +337,12 @@ function drawKeys() {
 function drawSettings() {
   stage.hide();
   const cell = (a, d, i) => { const v = save.chart[i]; return [`f${v}${v === CHART[i] ? '' : ' mine'}`, SIGN[v], t('{0} against {1}: {2}', t(ELEMENTS[a].name), t(ELEMENTS[d].name), t(SAYS[v]))]; }, n = TYPES.length;
-  page.innerHTML = `${appPanel()}<section class="panel detail"><h2>${t('Details in Safari')}</h2><p>${t('If Safari does not run smoothly on this device, choose Low.')}</p><div class="seg" role="group" aria-label="${t('Details in Safari')}">${[['low', t('Low')], ['normal', getLang() === 'pl' ? 'Normalne' : 'Normal'], ['high', t('High')]].map(([k, n]) => `<button data-detail="${k}" aria-pressed="${save.detail === k}">${n}</button>`).join('')}</div><p class="dim" id="detailsays"></p></section><section class="panel keys" id="keys"></section><div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
+  page.innerHTML = `${appPanel()}<section class="panel detail"><h2>${t('Details in Safari')}</h2><p>${t('If Safari does not run smoothly on this device, choose Low.')}</p>${detailRow()}</section><section class="panel keys" id="keys"></section><div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
     <div class="key">${Object.keys(SAYS).sort((a, b) => '2h01'.indexOf(a) - '2h01'.indexOf(b)).map(v => `<span><i class="f${v}">${SIGN[v]}</i>${t(SAYS[v])}</span>`).join('')}<button class="btn" id="normal">${t('Original table')}</button></div></div>
     <div class="chartbox"><table class="chart"><thead><tr><th>${t('Defender')} →<br>${t('Attacker')} ↓</th>${TYPES.map(d => `<th scope="col" data-el="${d}"><span>${t(ELEMENTS[d].name)}</span></th>`).join('')}</tr></thead>
     <tbody>${TYPES.map((a, r) => `<tr><th scope="row" data-el="${a}"><span>${t(ELEMENTS[a].name)}</span></th>${TYPES.map((d, k) => { const [cls, sign, say] = cell(a, d, r * n + k); return `<td><button class="${cls}" data-cell="${r * n + k}" aria-label="${say}" title="${say}">${sign}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   paint(); drawKeys();
-  const says = () => { $('#detailsays').textContent = { low: t('Smoothest: the mist is closer, and trees have no shadows.'), normal: t('For most devices.'), high: t('For fast devices: you see further, and shadows are sharper.') }[save.detail]; }; says();
-  page.querySelectorAll('[data-detail]').forEach(b => { b.onclick = () => { stage.detail = save.detail = b.dataset.detail; store(); sfx.tap(); page.querySelectorAll('[data-detail]').forEach(x => x.setAttribute('aria-pressed', x === b)); says(); }; });
+  wireDetail(page);
   const normal = $('#normal'), fresh = () => { normal.disabled = save.chart === CHART; }; fresh();
   $('.chart').onclick = e => {
     const b = e.target.closest('[data-cell]'); if (!b) return;
@@ -557,18 +564,19 @@ class Fight {
     $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => askSound(arenaEl);
     this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)]; this.cursor = 0; this.keys = e => this.key(e); addEventListener('keydown', this.keys);
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
-    this.fit = () => { const h = $('.dock', arenaEl).offsetHeight; arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = h; };
+    this.fit = () => { const h = $('.dock', arenaEl).offsetHeight; arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = h; stage.signs = this.plates.map(p => p.getBoundingClientRect()); };
     this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl));
     [0, 1].forEach(w => this.drawPlate(w)); this.drawMoves(false); this.say('');
     navigator.wakeLock?.request('screen').then(w => { this.open ? wake = w : w.release(); }).catch(() => {});
     stage.startBattle(this.me.cid, this.foe.cid, this.arena);
-    menuMusic(null); startMusic(this.arena, this.at, () => this.clock());
+    menuMusic(null); this.music();
 
     this.banner(this.opening()); this.due = this.at - 900; await this.step(1700); if (!this.open) return;
     this.banner(''); await stage.intro(ms => this.step(ms)); if (!this.open) return;
     this.banner(t('Fight!')); sfx.count(true); this.choose(); await pause(800); if (this.open && this.st.winner === null) this.banner('');
   }
 
+  music() { startMusic(this.arena, this.at, () => this.clock()); }
   say(t) { $('.say', arenaEl).textContent = t; }
   banner(html, extra = '', end = false) { const b = $('.banner', arenaEl); b.classList.toggle('end', end); b.innerHTML = html ? `<strong>${html}</strong>${extra}` : extra; }
   drawPlate(who) {
@@ -577,7 +585,7 @@ class Fight {
     $('footer span', el).textContent = `${s.hp} / ${s.max}`;
     $('.tags', el).innerHTML = Object.entries(EFFECTS).filter(([k]) => f[k] > 0).map(([k, [n, c]]) => `<i style="--c:${c}">${t(n)} ${f[k]}</i>`).join('');
   }
-  /** The attacks as a list on the left; the screen beside it tells about the one that is pointed at. */
+  /** The attacks two by two on the left; the screen beside them tells about the one that is pointed at. */
   drawMoves(active, chosen = null) {
     const a = this.me, box = $('.moves', arenaEl), had = box.contains(document.activeElement), list = R.mustScuffle(a) ? [[-1, SCUFFLE, 1]] : a.moves.map((m, i) => [i, m, a.left[i]]);
     this.list = list.map(x => x[0]); if (chosen !== null) this.cursor = chosen; if (!this.list.includes(this.cursor)) this.cursor = this.list[0]; this.ready = active;
@@ -594,10 +602,10 @@ class Fight {
     $('.screen', arenaEl).innerHTML = `<header><b>${t(m.name)}</b>${m.el === 'wild' ? '' : elChip(m.el)}</header><dl>${does}${fact(t('Left'), left, i < 0 ? '' : '/' + m.uses)}</dl><p>${i < 0 ? t('All moves are used up') + '. ' : ''}${t(m.text)}${f === 1 ? '' : ` <em class="${f > 1 ? 'good' : 'bad'}">${f === 0 ? t('No effect on {0}.', foe.name) : f > 1 ? t('Strong against {0}.', foe.name) : t('Weak against {0}.', foe.name)}</em>`}</p><button class="btn main use" ${this.ready && left !== 0 ? '' : 'disabled'}>${t('Attack!')}</button>`;
     $('.use', arenaEl).onclick = () => this.pick(i);
   }
-  /** Arrow keys walk through the list and Enter attacks, wherever the focus is. */
+  /** Arrow keys walk over the attacks and Enter attacks, wherever the focus is. */
   key(e) {
-    if (!this.ready || $('dialog[open]')) return; const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (step) { e.preventDefault(); const n = this.list.length; this.point(this.list[(this.list.indexOf(this.cursor) + step + n) % n]); $(`[data-i="${this.cursor}"]:not(:disabled)`, arenaEl)?.focus({ preventScroll: true }); sfx.tap(); }
+    if (!this.ready || $('dialog[open]')) return; const step = { ArrowDown: 2, ArrowUp: -2, ArrowRight: 1, ArrowLeft: -1 }[e.key]; // two beside each other
+    if (step) { e.preventDefault(); const to = this.list.indexOf(this.cursor) + step; if (to < 0 || to >= this.list.length) return; this.point(this.list[to]); $(`[data-i="${this.cursor}"]:not(:disabled)`, arenaEl)?.focus({ preventScroll: true }); sfx.tap(); }
     else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); this.pick(this.cursor); }
   }
 
@@ -706,8 +714,8 @@ class Fight {
 }
 
 // ---------- games for two on one device ----------
-initGames({ stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari') });
-initSafari({ day: longDate, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
+initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari') });
+initSafari({ day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);

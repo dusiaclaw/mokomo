@@ -6,7 +6,7 @@ import { t } from '../i18n.js';
 import { MOKI, MOVES, typesOf } from '../data.js';
 import { Input } from '../games/input.js';
 import { sign } from '../games/keys.js';
-import { sfx, startMusic, stopMusic, menuMusic } from '../audio.js';
+import { sfx, startMusic, stopMusic, menuMusic, nextSong, holdMusic, goOnMusic, ARENA_SONGS } from '../audio.js';
 import { HAIRS, FACES, PAINTS, colorOf, makePerson } from './person.js';
 import { Safari, Wardrobe } from './world.js';
 import { drawMap } from './land.js';
@@ -27,6 +27,19 @@ const keep = s => { s.last = Date.now(); const all = slots(), i = all.findIndex(
 export const latest = () => { const s = slots().reduce((a, b) => (a && a.last > b.last ? a : b), null); return s && { save: s, count: count(s), total: total(s) }; };
 export const goOn = s => { sfx.count(true); start(s); };
 
+/** The little pictures on the buttons. */
+const ICONS = {
+  book: '<path d="M4 5.5C4 4 5 3 6.5 3H19v15H6.5C5 18 4 19 4 20z" fill="#f3b04b"/><path d="M4 20c0-1.2 1-2 2.5-2H19v3.5H6.5C5 21.5 4 21 4 20z" fill="#fff3d6"/><path d="m9 14 1-3 5-5 2 2-5 5z" fill="#e4573d"/>',
+  medals: '<path d="M7 2h4l2 6-3 2zM17 2h-4l-2 6 3 2z" fill="#e4573d"/><circle cx="12" cy="15.5" r="6.5" fill="#ffd23f"/><path d="m12 11.6 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#a8721a"/>',
+  looks: '<path d="m8 3-6 4 2.5 4.5L7 10v11h10V10l2.5 1.5L22 7l-6-4c-.8 2-2.2 3-4 3S8.8 5 8 3z" fill="#6cc0e8"/>',
+  help: '<circle cx="12" cy="12" r="10" fill="#7db24b"/><path d="M8.8 9.2c.2-2 1.5-3 3.3-3 1.9 0 3.3 1.1 3.3 2.8 0 2.5-3.2 2.5-3.2 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12.2" cy="17.7" r="1.5" fill="#fff"/>',
+  gear: '<path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6 4.6 19.4" stroke="#c9d6dc" stroke-width="4.2"/><circle cx="12" cy="12" r="7.5" fill="#c9d6dc"/><circle cx="12" cy="12" r="3.2" fill="#1d2a30"/>',
+  quit: '<path d="M3 2h11v20H3z" fill="#b5793f"/><circle cx="11" cy="12.5" r="1.3" fill="#ffd23f"/><path d="M15 12h7m-3-3.5 3.2 3.5-3.2 3.5" fill="none" stroke="#fff3d6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  save: '<path d="M12 3v11m-4.5-4 4.5 4.5L16.5 10M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  load: '<path d="M12 15V4M7.5 8 12 3.5 16.5 8M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+const icon = id => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>`;
+
 // ---------- the saved adventures ----------
 export function drawSafari() {
   if (making) return drawMaking(); ui.stage.hide(); const all = slots();
@@ -38,7 +51,7 @@ export function drawSafari() {
   $('#park').onclick = () => { sfx.tap(); ui.go('games'); };
   $('#new').onclick = () => { sfx.tap(); making = { name: '', look: { face: 1, height: 5, build: 5, hair: 2, hairColor: 1, skin: 0, shirt: 0, legs: 1, legsColor: 0, cap: 0, capColor: 1 }, step: 0, starter: null }; drawSafari(); scrollTo(0, 0); };
   $('#load').onclick = () => $('#file').click();
-  $('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return; const s = f.size < 2e5 ? S.fromFile(await f.text()) : null; if (!s) { sfx.no(); return ui.toast(t('This file is not a Safari adventure.')); } s.id = S.newId(); keep(s); sfx.up(); drawSafari(); ui.toast(t('The adventure of {0} has been loaded.', s.name)); };
+  $('#file').onchange = async e => { const s = await readFile(e.target); if (s === undefined) return; if (!s) { sfx.no(); return ui.toast(t('This file is not a Safari adventure.')); } sfx.up(); drawSafari(); ui.toast(t('The adventure of {0} has been loaded.', s.name)); };
   page.querySelectorAll('[data-trip]').forEach(a => { const s = all.find(x => x.id === a.dataset.trip);
     $('[data-on]', a).onclick = () => { sfx.count(true); start(s); }; $('[data-medals]', a).onclick = () => { sfx.tap(); medalPage(page, s, t('Back')); }; $('[data-looks]', a).onclick = () => { sfx.tap(); change(s, drawSafari); scrollTo(0, 0); }; $('[data-file]', a).onclick = () => { sfx.tap(); download(s); };
     $('[data-del]', a).onclick = () => { sfx.tap(); ui.dialog(page, `<h2>${t('Delete this adventure?')}</h2><p>${t('{0} and all caught Moki will be gone for good.', ui.esc(s.name))}</p><div class="acts"><button class="btn main">${t('Keep it')}</button><button class="btn" id="yes">${t('Delete')}</button></div>`, d => { $('#yes', d).onclick = () => { S.storeAll(slots().filter(x => x.id !== s.id)); setTimeout(drawSafari); }; }); }; });
@@ -55,6 +68,8 @@ function medalPage(home, s, word, after) {
 }
 /** New looks or another name for the explorer of an adventure. Nothing changes before the player presses Done. */
 function change(s, back) { making = { edit: s, back, name: s.name, look: { ...s.look }, step: 0, starter: null }; ui.go('safari'); }
+/** Reads the chosen file into a new place of its own. null: it is something else; undefined: nothing was chosen. */
+async function readFile(input) { const f = input.files[0]; input.value = ''; if (!f) return undefined; const s = f.size < 2e5 ? S.fromFile(await f.text()) : null; if (s) { s.id = S.newId(); keep(s); } return s; }
 function download(s) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.toFile(s)], { type: 'application/json' })); a.download = `safari-${s.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'moki'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
 // ---------- a new player ----------
@@ -99,11 +114,11 @@ class Trip {
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
   }
   build() {
-    screen.innerHTML = `<div class="game trip"><div class="tags"></div><div class="mine"></div><div class="map"><canvas></canvas><span></span><i class="me"></i></div><div class="tools"><button id="book">${t('Sketchbook')}</button><button id="medals">${t('Medals')}</button><button id="looks">${t('Looks')}</button><button id="help">${t('Help')}</button><button id="snd">${ui.soundWord()}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="polite"></div></div>`;
+    screen.innerHTML = `<div class="game trip"><div class="tags"></div><div class="mine"></div><div class="map"><canvas></canvas><span></span><i class="me"></i></div><div class="tools icons">${[['book', 'Sketchbook'], ['medals', 'Medals'], ['looks', 'Looks'], ['help', 'Help'], ['gear', 'Settings'], ['quit', 'Leave']].map(([id, n]) => `<button id="${id}" title="${t(n)}">${icon(id)}<span>${t(n)}</span></button>`).join('')}</div><div class="banner" aria-live="polite"></div></div>`;
     this.box = $('.game', screen); this.tags = $('.tags', this.box); this.me = $('.map .me', this.box); this.spot = drawMap($('.map canvas', this.box));
     $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('');
     this.input?.close(); this.input = new Input(this.box, { alone: true, pad: 'stick', act: t('Jump') });
-    const held = f => () => { sfx.tap(); this.hold(); f(); }; $('#book', this.box).onclick = held(() => this.book()); $('#medals', this.box).onclick = held(() => medalPage(screen, this.save, t(this.hall ? 'Back' : 'Back to the island'), () => this.go())); $('#help', this.box).onclick = held(() => this.guide()); $('#snd', this.box).onclick = held(() => ui.askSound(screen, () => this.go())); $('#quit', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#looks', this.box).onclick = () => { sfx.tap(); const s = this.save; this.store(); this.close(); trip = null; ui.leave(); change(s, () => start(s)); }; // the island waits; the player comes back to the same place
+    const held = f => () => { sfx.tap(); this.hold(); f(); }; $('#book', this.box).onclick = held(() => this.book()); $('#medals', this.box).onclick = held(() => medalPage(screen, this.save, t(this.hall ? 'Back' : 'Back to the island'), () => this.go())); $('#help', this.box).onclick = held(() => this.guide()); $('#gear', this.box).onclick = held(() => this.settings()); $('#quit', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#looks', this.box).onclick = () => { sfx.tap(); const s = this.save; this.store(); this.close(); trip = null; ui.leave(); change(s, () => start(s)); }; // the island waits; the player comes back to the same place
     removeEventListener('keydown', this.keys); this.keys = e => { if ($('dialog[open]') || this.fight || e.repeat || !e.target.matches?.('body,button')) return; if (e.key === 'Escape') { e.preventDefault(); $('#book', this.box).click(); } }; addEventListener('keydown', this.keys);
   }
   /** Where the player is: the island, or the hall of a painter. */
@@ -118,7 +133,7 @@ class Trip {
   }
   inside() { this.box.classList.toggle('inside', !!this.hall); const b = $('#looks', this.box); b.hidden = !!this.hall; }
   leaveTemple() {
-    const { q } = this.hall; sfx.whoosh(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); this.store();
+    const { q } = this.hall; sfx.whoosh(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); this.store(); if (this.world.detail.id !== ui.stage.detail) this.again();
   }
   /** The painter tells the story and offers a battle. */
   challenge(q) {
@@ -134,7 +149,10 @@ class Trip {
   /** The three Moki of the team, top left. */
   team() { const s = this.save, html = `<b>${ui.esc(s.name)}</b><span>${t('{0} of {1} Moki', count(s), total(s))}</span><div>${s.team.map(c => { const m = s.caught[c]; return `<figure class="${m.hp < 0.03 ? 'out' : ''}"><img src="${thumb(c)}" alt="${MOKI[c].name}"><i><u style="width:${Math.round(m.hp * 100)}%" class="${m.hp < 0.25 ? 'low' : m.hp < 0.5 ? 'mid' : ''}"></u></i><small>${t('Lv {0}', m.lv)}</small></figure>`; }).join('')}</div>`, box = $('.mine', this.box); if (box && box.innerHTML !== html && this.mine !== html) { this.mine = html; box.innerHTML = html; } }
   say(big, small = '', ms = 2200) { const b = $('.banner', this.box); if (!b) return; b.innerHTML = `<strong class="small">${big}</strong>${small ? `<p>${small}</p>` : ''}`; clearTimeout(this.quiet); this.quiet = setTimeout(() => { b.innerHTML = ''; }, ms); }
-  enter(r) { const R = S.REGIONS[r]; this.say(t(R.name), `${t('Here live:')} ${R.els.filter(e => ui.visible().some(c => typesOf(MOKI[c]).includes(e))).map(ui.elChip).join(' ')}`, 3400); startMusic(R.song, performance.now(), () => performance.now()); this.store(); }
+  enter(r) { const R = S.REGIONS[r]; this.say(t(R.name), `${t('Here live:')} ${R.els.filter(e => ui.visible().some(c => typesOf(MOKI[c]).includes(e))).map(ui.elChip).join(' ')}`, 3400); this.tune(r); this.store(); }
+  /** The music of a region. It goes on where it was after a battle or a walk, and changes when a song has been heard long enough. */
+  tune(r) { this.hush(); this.region = r; const { songs } = S.REGIONS[r]; goOnMusic(this.held[r], songs, songs[0]); }
+  hush() { if (this.region) (this.held ??= {})[this.region] = holdMusic(); this.held ??= {}; this.region = null; }
   spring(i) {
     const s = this.save, hurt = s.team.some(c => s.caught[c].hp < 0.995); s.spring = i; for (const m of Object.values(s.caught)) m.hp = 1; this.team(); this.store(); if (hurt) { sfx.heal(); this.world.healed(); this.say(t('Everybody is fit again!'), '', 1700); }
   }
@@ -149,7 +167,7 @@ class Trip {
   }
   async meet(w) {
     const { world, save } = this; if (w.master) for (const c of save.team) save.caught[c].hp = 1; const first = save.team.find(c => save.caught[c].hp >= 0.03); if (this.fight || !first) { world.grace = 3; return; } if (w.tr) w.before = Object.fromEntries(save.team.map(c => [c, save.caught[c].hp])); if (this.hall) this.hall.live = false;
-    this.fight = true; world.live = false; stopMusic(); sfx.cry(w.cid, 0.9); this.store(); clearTimeout(this.quiet); $('.banner', this.box).innerHTML = `<strong class="small">${w.tr ? t('{0} wants to fight!', w.tr.name) : t('A wild {0}!', MOKI[w.cid].name)}</strong>`; this.box.classList.add('flash'); await pause(900); if (!this.open) return;
+    this.fight = true; world.live = false; this.hush(); sfx.cry(w.cid, 0.9); this.store(); clearTimeout(this.quiet); $('.banner', this.box).innerHTML = `<strong class="small">${w.tr ? t('{0} wants to fight!', w.tr.name) : t('A wild {0}!', MOKI[w.cid].name)}</strong>`; this.box.classList.add('flash'); await pause(900); if (!this.open) return;
     this.input.close(); world.unwatch(); ui.stage.world = null; // the island waits while the battle is on the stage
     ui.begin(new WildFight(this, w, first));
   }
@@ -157,10 +175,10 @@ class Trip {
   back(w, lost) {
     const ripe = this.ripe || []; this.ripe = [];
     ui.endFight(); if (!w.tr) this.world.remove(w); else if (!w.won) this.restore(w); if (!this.open) return; ui.full(); this.mine = ''; this.build(); this.fight = null; const after = () => this.growing(ripe, () => { if (w.crowned) w.master ? this.ending() : this.champion(); else this.full(); });
-    if (this.hall) { this.inside(); ui.stage.startGame(this.hall); this.hall.resume({ input: this.input }); this.lead(); this.team(); startMusic(S.REGIONS[this.world.region].song, performance.now(), () => performance.now()); this.store(); return after(); }
+    if (this.hall) { this.inside(); ui.stage.startGame(this.hall); this.hall.resume({ input: this.input }); this.lead(); this.team(); this.tune(this.world.region); this.store(); return after(); }
     lost &&= !w.tr; ui.stage.startGame(this.world);
     if (lost) { for (const m of Object.values(this.save.caught)) m.hp = 1; this.world.toSpring(this.save.spring); this.world.region = 'meadow'; }
-    this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.lead(); this.team(); this.world.other = 0; startMusic(S.REGIONS[this.world.region].song, performance.now(), () => performance.now()); this.store();
+    this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.lead(); this.team(); this.world.other = 0; this.tune(this.world.region); this.store();
     if (lost) { sfx.heal(); this.say(t('Back at the spring'), t('Everybody is fit again!'), 2800); } else after();
   }
   lead() { if (this.hall) this.hall.follow(this.save.team[0]); else this.world.follow(this.save.team[0]); }
@@ -211,6 +229,20 @@ class Trip {
   legend() {
     if (this.save.legend || !S.mastersIn(ui.visible()).length) return; this.hold(); ui.dialog(screen, `<h2>${t('The seven painters')}</h2><div class="medals small">${S.mastersIn(ui.visible()).map(q => medal(q, true)).join('')}</div><p>${t('Long ago there were no Moki at all. Then seven painters came to this island. Each of them drew the first Moki of one type, and the drawings came to life.')}</p><p>${t('They still live here, each in a temple of their own. Train your Moki, find the temples on the map and win the seven medals. Then you will be the strongest painter of the Mokiworld!')}</p><button class="btn main">${t('Let’s go!')}</button>`, d => { d.classList.add('legend'); d.addEventListener('close', () => { this.save.legend = true; this.store(); this.go(); }); });
   }
+  /** Builds the island anew, with other details or for another adventure. */
+  again(s = this.save) { this.store(); this.close(); trip = null; start(s); }
+  /** Sound, details, and the adventure as a file. */
+  settings() {
+    const was = ui.stage.detail; let next = null;
+    ui.dialog(screen, `<h2>${t('Settings')}</h2><div class="cols"><section><h3>${t('Sound')}</h3>${ui.soundRows()}</section><section><h3>${t('Details')}</h3>${ui.detailRow()}</section><section class="files"><h3>${t('Your adventure')}</h3><p class="dim">${t('It saves itself all the time. A file takes it to another computer.')}</p><div class="acts"><button type="button" class="btn" id="tofile">${icon('save')} ${t('Save as a file')}</button><button type="button" class="btn" id="unfile">${icon('load')} ${t('Load a file')}</button></div><input type="file" id="file" accept=".json,application/json" hidden></section></div><button class="btn main">${t('Done')}</button>`, d => {
+      d.classList.add('setwin'); ui.wireSound(d); ui.wireDetail(d);
+      $('#tofile', d).onclick = () => { sfx.tap(); this.store(); download(this.save); };
+      $('#unfile', d).onclick = () => { sfx.tap(); if (slots().length >= S.SLOTS) return say(t('All {0} places for adventures are taken. Delete one first: Leave, then Delete.', S.SLOTS)); $('#file', d).click(); };
+      const say = text => { $('.files p', d).textContent = text; $('.files p', d).className = 'warn'; }; // a toast would be hidden behind the window
+      $('#file', d).onchange = async e => { const s = await readFile(e.target); if (s === null) { sfx.no(); return say(t('This file is not a Safari adventure.')); } if (s) { next = s; d.close(); } };
+      d.addEventListener('close', () => { if (!this.open) return; if (next) { sfx.up(); ui.toast(t('The adventure of {0} has been loaded.', next.name)); this.again(next); } else if (ui.stage.detail !== was && !this.hall) this.again(); else this.go(); }); // in a temple the island is built anew on the way out
+    });
+  }
   leave() { this.store(); this.close(); trip = null; ui.leave(); ui.toast(t('Your adventure is saved.')); }
   close() { this.open = false; clearTimeout(this.quiet); this.dlg?.close(); removeEventListener('keydown', this.keys); document.removeEventListener('visibilitychange', this.away); this.input.close(); this.wake?.release().catch(() => {}); stopMusic(); if (this.hall) this.world.dispose(); ui.stage.hide(); screen.innerHTML = ''; }
 }
@@ -224,6 +256,7 @@ const wild = Fight => class extends Fight {
     Object.assign(this, { trip, w, used: new Set([first]), beaten: [] });
   }
   get save() { return this.trip.save; }
+  music() { startMusic(nextSong(ARENA_SONGS), this.at, () => this.clock(), ARENA_SONGS); } // another song in every battle
   opening() { return this.w.tr ? t('{0} wants to fight!', this.w.tr.name) : t('A wild {0}!', MOKI[this.w.cid].name); }
   async start() { const going = super.start(); ui.stage.bring(0, makePerson(this.save.look)); if (this.w.tr) ui.stage.bring(1, makePerson({ ...this.w.tr.look, brush: this.w.master })); $('.tools #quit', screen).textContent = t('Run away'); const row = document.createElement('div'); row.className = 'extra'; row.innerHTML = `<button class="btn" id="draw">✏️ <span>${t('Sketchbook')}</span><i title="${t('Chance to catch it')}"><u></u></i></button><button class="btn" id="swap">⇄ <span>${t('Change the Mok')}</span></button>`; const line = $('.dock .say', screen); line.before(row); row.prepend(line); this.row = row; if (this.w.tr) { $('#draw', row).hidden = true; $('.tools #quit', screen).textContent = t('Give up'); this.pips(); } $('#draw', row).onclick = () => this.sketch(); $('#swap', row).onclick = () => { sfx.tap(); this.swapping(false); }; this.extras(false); return going; }
   others() { return this.save.team.filter(c => c !== this.me.cid && this.save.caught[c].hp >= 0.03); }
