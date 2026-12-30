@@ -7,8 +7,7 @@ import { ANIMATIONS } from '../../js/looks.js';
 
 export { TYPES };
 export const SIZE = { min: 0.6, max: 1.4, step: 0.05 }; // how big a Mok may be, 1 = as its 3D model was built
-/** The height in metres that fits a Mok at another size: it grows and shrinks along with it. */
-export const heightAt = (m, size) => `${Math.max(0.1, parseFloat(m.height) * size / (m.size || 1)).toFixed(1)} m`;
+export const METRE = 0.6; // so many metres is one unit of the 3D world. One scale for everybody: a child in Safari is then about 1 m tall
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
 export const canLearn = (el, el2, extra, also) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra || id === also); // also: a few Moki borrow a second attack
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
@@ -18,7 +17,8 @@ const plain = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i]);
 export function problems(id, edit, all, say = plain) {
   const out = [], { name, el, el2 = null, extra, moves, paint = {}, size = 1, height, weight, skills, keep = [] } = edit || {};
   if (!Object.hasOwn(all, id)) return [say('This Mok does not exist.')];
-  if (typeof name !== 'string' || !/^(?=.{3,12}$)(\p{Lu}\p{Ll}*\.? )?\p{Lu}\p{Ll}+$/u.test(name)) out.push(say('The name needs 3 to 12 letters, starting with a capital. Two words are fine, like Mr. Mok. No digits or other signs.'));
+  if (name === all[id].name); // a name given by hand, like Moskelekotikon, may stay
+  else if (typeof name !== 'string' || !/^(?=.{3,12}$)(\p{Lu}\p{Ll}*\.? )?\p{Lu}\p{Ll}+$/u.test(name)) out.push(say('The name needs 3 to 12 letters, starting with a capital. Two words are fine, like Mr. Mok. No digits or other signs.'));
   else if (Object.entries(all).some(([k, m]) => k !== id && m.name.toLowerCase() === name.toLowerCase())) out.push(say('Another Mok is already called {0}.', name));
   if (!paint || typeof paint !== 'object' || Object.entries(paint).some(([k, v]) => !Object.hasOwn(PARTS[id] || {}, k) || typeof v !== 'string' || !/^#[0-9a-f]{6}$/.test(v))) out.push(say('One of the colours does not fit this Mok.'));
   if (typeof size !== 'number' || !(size >= SIZE.min && size <= SIZE.max) || Math.round(size * 100) / 100 !== size) out.push(say('The size must be between {0}% and {1}%.', Math.round(SIZE.min * 100), Math.round(SIZE.max * 100)));

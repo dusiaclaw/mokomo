@@ -5,21 +5,29 @@ import { MOKI } from '/js/data.js';
 import { makeMok, preload } from '/js/models.js';
 import { paintKey } from '/js/fingerprint.js';
 import { formsOf } from '/js/safari/rules.js';
-import { SIZE, heightAt } from './check.mjs';
+import { SIZE, METRE } from './check.mjs';
 import { say } from './polish.js';
 
 const PX = 130, WIDE = 3.4, LOW = -0.4, HIGH = 4.4; // pixels per unit of the 3D world, and how much of it is in the picture
 const ROWS = [10, 15, 20, 30, 0], KEPT = 'moki-builder-sizes', shots = {}, next = {}; // 0 = all in one row; next: sizes that are not built yet
 const saved = id => MOKI[id].size || 1, now = id => next[id] ?? saved(id), pct = v => Math.round(v * 100);
+const shot = (stage, id) => (shots[id]?.key === paintKey(MOKI[id].paint) ? shots[id] : (shots[id] = shoot(stage, id)));
+/** How tall a picture is in metres: from the lowest to the highest point of the Mok, at this size. */
+const tall = (s, size) => `${Math.max(0.1, (s.t - s.b) * size * METRE).toFixed(1)} m`;
+/** How tall a Mok is at this size. Its shapes must be here already. */
+export const metres = (stage, id, size) => tall(shot(stage, id), size);
+/** Everybody whose size or metres are not saved yet. */
+const open = () => Object.fromEntries(Object.keys(MOKI).filter(k => shots[k]).map(k => [k, { size: now(k), height: tall(shots[k], now(k)) }]).filter(([k, v]) => v.size !== saved(k) || v.height !== MOKI[k].height));
 let view = { row: 10, by: 'height' }; try { const v = JSON.parse(localStorage.getItem(KEPT)); if (v && ROWS.includes(v.row) && ['height', 'name'].includes(v.by)) view = v; } catch { /* private window */ }
 
 const cam = new THREE.OrthographicCamera(-WIDE, WIDE, HIGH, LOW, 0.1, 60); cam.position.set(0, 0, 20);
 /** The picture of a Mok at 100%, cut to its edges, and where these are: l, r, t, b in units from the point it stands on. */
 function shoot(stage, id) {
   const { r, show, disc, base, model } = stage, W = Math.round(2 * WIDE * PX), H = Math.round((HIGH - LOW) * PX), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H;
-  const shown = model?.root.visible; if (model) model.root.visible = false; disc.visible = base.visible = false;
+  const shown = model?.root.visible, chance = Math.random; if (model) model.root.visible = false; disc.visible = base.visible = false;
   r.setPixelRatio(1); r.setSize(W, H, false); r.setScissorTest(false); r.setClearColor(0, 0);
-  const m = makeMok(id); m.root.scale.setScalar(1); m.root.rotation.y = -0.4; show.add(m.root); m.update(1, 0); r.clear(); r.render(show, cam); g.drawImage(r.domElement, 0, 0); m.dispose();
+  Math.random = () => 0.5; // always the same pose, so that a Mok is always equally tall
+  let m; try { m = makeMok(id); } finally { Math.random = chance; } m.root.scale.setScalar(1); m.root.rotation.y = -0.4; show.add(m.root); m.update(1, 0); r.clear(); r.render(show, cam); g.drawImage(r.domElement, 0, 0); m.dispose();
   if (model) model.root.visible = shown; disc.visible = base.visible = true; stage.resize();
   const d = g.getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
@@ -32,20 +40,22 @@ const family = id => [id, ...formsOf(id).filter(k => MOKI[k]).flatMap(family)];
 /** The order of the pictures. Families stay together, at the place of their youngest; one that no longer fits into a row waits for the next, and others move up. */
 function order(n) {
   const all = Object.keys(MOKI), grown = new Set(all.flatMap(k => family(k).slice(1))), out = [];
-  const left = all.filter(k => !grown.has(k)).sort((a, b) => (view.by === 'height' && parseFloat(MOKI[a].height) - parseFloat(MOKI[b].height)) || MOKI[a].name.localeCompare(MOKI[b].name, 'pl')).map(family);
+  const left = all.filter(k => !grown.has(k)).sort((a, b) => (view.by === 'height' && (shots[a].t - shots[a].b) * now(a) - (shots[b].t - shots[b].b) * now(b)) || MOKI[a].name.localeCompare(MOKI[b].name, 'pl')).map(family);
   while (left.length) { const free = n - out.length % n, i = left.findIndex(f => f.length <= free); out.push(...left.splice(Math.max(0, i), 1)[0]); }
   return out;
 }
 
 let run = 0, watch;
 export const sizes = {
-  changed: () => Object.keys(next).length > 0,
+  changed: () => Object.keys(open()).length > 0,
+  moved: () => Object.keys(next).length > 0,
+  wrong: () => Object.keys(open()).length,
   undo() { for (const k in next) delete next[k]; },
-  order: () => ({ sizes: { ...next } }),
+  order: () => ({ sizes: open() }),
   /** o: { stage, busy(), touched() } */
   async draw(page, o) {
     const mine = ++run, ids = Object.keys(MOKI), here = () => mine === run && page.querySelector('.lineup'); watch?.disconnect();
-    page.innerHTML = `<section class="panel listing sizes"><div class="headline"><h2>${say('Sizes')}</h2><p class="tip">${say('All Moki in the same scale, as big as in battles. The metres in the Mokopedia change along with the slider.')}</p>
+    page.innerHTML = `<section class="panel listing sizes"><div class="headline"><h2>${say('Sizes')}</h2><p class="tip">${say('All Moki in the same scale, as big as in battles. The metres are measured on the 3D models.')}</p>
       <div class="views"><label>${say('In one row')} <select id="inrow">${ROWS.map(n => `<option value="${n}" ${n === view.row ? 'selected' : ''}>${n || say('All')}</option>`).join('')}</select></label>
       <label>${say('Sorted by')} <select id="sortby">${[['height', say('Height')], ['name', say('Name')]].map(([k, l]) => `<option value="${k}" ${k === view.by ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>
       <div class="slides lineup"><p class="tip" role="status"></p></div></section>`;
@@ -54,24 +64,25 @@ export const sizes = {
     const old = ids.filter(k => shots[k]?.key !== paintKey(MOKI[k].paint));
     for (const [i, k] of old.entries()) { // one after the other, so that the page stays alive
       box.firstElementChild.textContent = say('Taking pictures of the Moki: {0} of {1}…', i + 1, old.length);
-      await preload([k]); await new Promise(ok => setTimeout(ok)); if (!here()) return; shots[k] = shoot(o.stage, k);
+      await preload([k]); await new Promise(ok => setTimeout(ok)); if (!here()) return; shot(o.stage, k);
     }
     /** One scale for all rows. The widest Mok at its biggest may reach over its neighbours, otherwise all would be tiny. */
     const fit = () => { const cell = box.querySelector('.figure'); if (cell) box.style.setProperty('--u', `${cell.getBoundingClientRect().width * 1.5 / Math.max(...ids.map(k => shots[k].w * SIZE.max))}px`); };
     function rows() {
       const n = view.row || ids.length, list = order(n); box.innerHTML = '';
       for (let i = 0; i < list.length; i += n) {
-        const part = list.slice(i, i + n), row = document.createElement('div'); row.className = 'row'; row.style.cssText = `--n:${n};--top:${Math.max(...part.map(k => shots[k].t)) * SIZE.max};--low:${Math.max(0, ...part.map(k => -shots[k].b)) * SIZE.max}`;
-        row.innerHTML = part.map(k => { const s = shots[k], m = MOKI[k]; return `<div class="figure" data-size="${k}"><div class="spot"><img src="${s.src}" alt="" draggable="false" style="--w:${s.w};--h:${s.t - s.b};--b:${s.b}"></div><b title="${m.name}">${m.name}</b><span></span><input type="range" min="${pct(SIZE.min)}" max="${pct(SIZE.max)}" step="${pct(SIZE.step)}" aria-label="${say('Size')}: ${m.name}"><output class="num"></output></div>`; }).join('');
+        const part = list.slice(i, i + n), row = document.createElement('div'); row.className = 'row'; row.style.cssText = `--n:${n};--half:${0.5 / METRE};--top:${Math.max(...part.map(k => shots[k].t)) * SIZE.max};--low:${Math.max(0, ...part.map(k => -shots[k].b)) * SIZE.max}`;
+        const marks = []; for (let y = 0.5; y / METRE <= Math.max(...part.map(k => shots[k].t)) * SIZE.max; y += 0.5) marks.push(`<i style="--y:${y / METRE}">${y} m</i>`);
+        row.innerHTML = `<div class="marks">${marks.join('')}</div>` + part.map(k => { const s = shots[k], m = MOKI[k]; return `<div class="figure" data-size="${k}"><div class="spot"><img src="${s.src}" alt="" draggable="false" style="--w:${s.w};--h:${s.t - s.b};--b:${s.b}"></div><b title="${m.name}">${m.name}</b><span></span><input type="range" min="${pct(SIZE.min)}" max="${pct(SIZE.max)}" step="${pct(SIZE.step)}" aria-label="${say('Size')}: ${m.name}"><output class="num"></output></div>`; }).join('');
         box.append(row);
       }
       box.querySelectorAll('.figure').forEach(x => {
         const k = x.dataset.size, s = x.querySelector('input'), out = x.querySelector('output');
-        const show = () => { const v = now(k); x.style.setProperty('--s', v); s.value = pct(v); s.setAttribute('aria-valuetext', `${pct(v)}%`); out.textContent = `${pct(v)}%`; x.querySelector('span').textContent = heightAt(MOKI[k], v); x.classList.toggle('new', k in next); out.title = k in next ? `${pct(saved(k))}% → ${pct(v)}%` : ''; };
+        const show = () => { const v = now(k); x.style.setProperty('--s', v); s.value = pct(v); s.setAttribute('aria-valuetext', `${pct(v)}%`); out.textContent = `${pct(v)}%`; x.classList.toggle('new', k in next); out.title = k in next ? `${pct(saved(k))}% → ${pct(v)}%` : ''; const high = x.querySelector('span'), old = MOKI[k].height, is = tall(shots[k], v); high.textContent = is; high.classList.toggle('off', is !== old); high.title = is === old ? '' : `${old} → ${is}`; };
         s.oninput = () => { if (!o.busy()) { const v = Number(s.value) / 100; if (v === saved(k)) delete next[k]; else next[k] = v; o.touched(); } show(); }; show();
       });
       fit();
     }
-    rows(); watch = new ResizeObserver(fit); watch.observe(box);
+    rows(); o.touched(true); watch = new ResizeObserver(fit); watch.observe(box);
   },
 };

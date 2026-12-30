@@ -12,7 +12,8 @@ export const PL = {
   'Build': 'Zbuduj', 'Building {0}…': 'Buduję: {0}…', 'Ready to build.': 'Gotowe do zbudowania.', 'Load a Mok': 'Wczytaj Moka', 'the Mok': 'Mok', 'See it move': 'Zobacz, jak się rusza',
   'Checking the rules…': 'Sprawdzam zasady…', 'Writing the files…': 'Zapisuję pliki…', 'Playing thousands of test battles…': 'Rozgrywam tysiące próbnych walk…', 'Saving…': 'Zapisuję w historii projektu…', 'Done!': 'Gotowe!',
   // Tab Sizes
-  'Sizes': 'Wielkości', 'All Moki in the same scale, as big as in battles. The metres in the Mokopedia change along with the slider.': 'Wszystkie Moki w tej samej skali, tak duże jak w walkach. Metry w Mokopedii zmieniają się razem z suwakiem.', 'In one row': 'W jednym rzędzie', 'Sorted by': 'Kolejność', 'All': 'Wszystkie',
+  'Sizes': 'Wielkości', 'All Moki in the same scale, as big as in battles. The metres are measured on the 3D models.': 'Wszystkie Moki w tej samej skali, tak duże jak w walkach. Metry są zmierzone na modelach 3D.', 'In one row': 'W jednym rzędzie', 'Sorted by': 'Kolejność', 'All': 'Wszystkie',
+  'The metres of {0} Moki do not fit the scale yet. Build saves the new ones.': 'Metry nie pasują jeszcze do skali (liczba Moków: {0}). Zbuduj zapisze nowe.',
   'Taking pictures of the Moki: {0} of {1}…': 'Robię zdjęcia Moków: {0} z {1}…', 'Move the sliders until the sizes fit together, then press Build.': 'Przesuwaj suwaki, aż wielkości będą do siebie pasować, a potem naciśnij Zbuduj.', 'Building the new sizes…': 'Buduję nowe wielkości…', 'The new sizes are saved ({0}).': 'Nowe wielkości są zapisane ({0}).',
   // List of all Moki and the buttons "Recommended"
   'All Moki': 'Wszystkie Moki', 'Choose a Mok to change it.': 'Wybierz Moka, którego chcesz zmienić.', 'Wins': 'Wygrywa', 'Recommended': 'Zalecane', 'Cancel': 'Anuluj',

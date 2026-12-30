@@ -8,14 +8,14 @@ import { repaint } from '/js/paint.js';
 import { partsOf } from '/js/parts.js';
 import { CHANGES } from './changelog.js';
 import { changeList } from '/js/changelist.js';
-import { problems, heightAt, canLearn, canBorrow, TYPES, SIZE, MIN_POINTS } from './check.mjs';
+import { problems, canLearn, canBorrow, TYPES, SIZE, MIN_POINTS } from './check.mjs';
 import { setLang, getLang, PL } from '/js/i18n.js';
 import { OWN_MOVES } from '/js/ownmoves.js';
 import { STORED } from '/js/stored.js';
 import { paintKey } from '/js/fingerprint.js';
 import { say, sayLines } from './polish.js';
 import { attacks, statusChip } from './attacks.js';
-import { sizes as lineup } from './sizes.js';
+import { sizes as lineup, metres } from './sizes.js';
 import * as win from './winrate.js';
 import { recommend, balance, fits, off, GOAL } from './advice.js';
 
@@ -45,11 +45,11 @@ const told = () => {
 function status() {
   const forge = tab === 'attacks', row = tab === 'sizes', list = tab === 'moki' && home, ch = forge ? attacks.changed() : row ? lineup.changed() : changed(), bad = forge ? (ch ? attacks.problems() : []) : row ? [] : problems(id, e, MOKI, say);
   if (list && $('#balance')) $('#balance').disabled = busy || !!blocked;
-  undo.disabled = busy || !ch; undo.textContent = say('Undo my changes');
+  undo.disabled = busy || !(row ? lineup.moved() : ch); undo.textContent = say('Undo my changes');
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
   go.textContent = say('Build'); document.body.classList.toggle('atlist', list); showWin();
   const idle = forge ? 'Make a new attack or open one of yours, then press Build.' : row ? 'Move the sliders until the sizes fit together, then press Build.' : 'Change the looks, stats or attacks, then press Build.';
-  const [text, cls] = blocked ? [sayLines(blocked), 'err'] : note ? [told(), note.good ? 'good' : 'err'] : list ? [say('Choose a Mok to change it.'), ''] : bad.length ? [bad.join('\n'), 'err'] : ch ? [say('Ready to build.'), ''] : [say(idle), ''];
+  const [text, cls] = blocked ? [sayLines(blocked), 'err'] : note ? [told(), note.good ? 'good' : 'err'] : list ? [say('Choose a Mok to change it.'), ''] : bad.length ? [bad.join('\n'), 'err'] : ch ? [row && !lineup.moved() ? say('The metres of {0} Moki do not fit the scale yet. Build saves the new ones.', lineup.wrong()) : say('Ready to build.'), ''] : [say(idle), ''];
   msg.textContent = text; msg.className = cls;
 }
 // ---------- win rates ----------
@@ -190,8 +190,9 @@ function colours() {
 }
 function sizes() {
   const s = $('#size'), show = () => { stage.sizeUp(e.size); s.value = pct(e.size); s.setAttribute('aria-valuetext', `${pct(e.size)}%`); $('#sizeis').textContent = `${pct(e.size)}%`; $('#size1').disabled = e.size === 1; status(); };
-  s.oninput = () => { if (!busy) { note = null; e.size = Number(s.value) / 100; } show(); };
-  $('#size1').onclick = () => { if (busy) return; note = null; e.size = 1; show(); s.focus({ preventScroll: true }); };
+  const tall = () => { e.height = metres(stage, id, e.size); $('#height').value = parseFloat(e.height); }; // the metres are read off the 3D model
+  s.oninput = () => { if (!busy) { note = null; e.size = Number(s.value) / 100; tall(); } show(); };
+  $('#size1').onclick = () => { if (busy) return; note = null; e.size = 1; tall(); show(); s.focus({ preventScroll: true }); };
   show();
 }
 /** Plays the animation of an attack in the arena: a Mok of its type uses it on another one. */
@@ -220,7 +221,7 @@ function draw(focus) {
     drawn = null; attacks.lang = getLang();
     return attacks.draw(page, { chip, busy: () => busy, touched: () => { if (attacks.changed()) note = null; status(); }, remove: bad => { if (bad) { note = { good: false, text: bad.join('\n') }; status(); } else send(attacks.order(true)); }, preview });
   }
-  if (tab === 'sizes') { drawn = null; stage.hide(); lineup.draw(page, { stage, busy: () => busy, touched: () => { note = null; status(); } }); return status(); }
+  if (tab === 'sizes') { drawn = null; stage.hide(); lineup.draw(page, { stage, busy: () => busy, touched: first => { if (!first) note = null; status(); } }); return status(); }
   if (home) { list(); if (focus) $(focus)?.focus(); return; }
   const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra, MOKI[id].also).filter(x => !e.moves.some(m => m.id === x));
   const types = (sel, list) => list.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${say(ELEMENTS[t].name)}</option>`).join('');
@@ -276,7 +277,7 @@ function takeOver(r, order) {
     attacks.open(m ? k : null); win.restart(); return rateThem();
   }
   if (order.all) { for (const [k, m] of Object.entries(r.all)) MOKI[k].build = m.build; e = fresh(id); return rateThem(); } // the rates of the plan are known already
-  if (order.sizes) { for (const [k, v] of Object.entries(order.sizes)) { const tall = heightAt(MOKI[k], v); if (k === id) { if (e.size === (MOKI[k].size || 1)) e.size = v; if (e.height === MOKI[k].height) e.height = tall; } MOKI[k].height = tall; if (v === 1) delete MOKI[k].size; else MOKI[k].size = v; } return lineup.undo(); } // the win rates stay the same
+  if (order.sizes) { for (const [k, { size: v, height: tall }] of Object.entries(order.sizes)) { if (k === id) { if (e.size === (MOKI[k].size || 1)) e.size = v; if (e.height === MOKI[k].height) e.height = tall; } MOKI[k].height = tall; if (v === 1) delete MOKI[k].size; else MOKI[k].size = v; } return lineup.undo(); } // the win rates stay the same
   const m = MOKI[id], repainted = paintKey(m.paint) !== paintKey(r.mok.paint);
   for (const k of Object.keys(m)) delete m[k]; Object.assign(m, r.mok);
   if (repainted) { thumbs[id] = 'data:image/webp;base64,' + order.picture; if (STORED[id]) STORED[id][1] = paintKey(m.paint); }
