@@ -1,5 +1,5 @@
 // The buttons "Recommended": looks for a small change that brings a Mok between 45% and 55% won battles, and the button "Balance all", which does that for all Moki together. No screen code here, so it can be tested on its own (tests/builder.test.mjs).
-// A setup is { el, el2, extra, also, gift, skills, moves }. lab = { exact(setup), test([setups], battles), tick(rate) }; tick may throw to stop the search.
+// A setup is { el, el2, extra, also, gift, skills, moves, keep }; keep = ids of locked attacks, which are never taken away (their upgrades may change). lab = { exact(setup), test([setups], battles), tick(rate) }; tick may throw to stop the search.
 import { MOVES, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '../../js/data.js';
 import { moveCost, canUpgrade } from '../../js/rules.js';
 import { canLearn, MIN_POINTS } from './check.mjs';
@@ -24,13 +24,14 @@ function price(moves, least = MIN_POINTS) {
   while (cost(l) < least && cost(l) + UPGRADE_COST <= ATTACK_POINTS) { const k = UPS.find(x => l.some(m => canAdd(m, x))); if (!k) break; const can = l.filter(m => canAdd(m, k)), m = can.reduce((a, b) => (b[k] < a[k] ? b : a)); m[k]++; }
   return l.length && cost(l) >= MIN_POINTS ? l : null;
 }
+const locked = (s, m) => !!s.keep?.includes(m.id);
 const plain = id => ({ id, p: 0, a: 0, u: 0 });
 /** At least two attacks that hurt, one of them of the Mok's own type. */
 const sound = (s, moves) => { const hits = moves.filter(m => MOVES[m.id].kind === 'hit'); return hits.length > 1 && hits.some(m => [s.el, s.el2].includes(MOVES[m.id].el)); };
 /** A first set of attacks for a Mok whose own set is empty or too expensive. */
 function startSet(s) {
-  const pool = canLearn(s.el, s.el2, s.extra, s.also).filter(x => MOVES[x].kind === 'hit').sort((a, b) => ([s.el, s.el2].includes(MOVES[b].el) - [s.el, s.el2].includes(MOVES[a].el)) || MOVES[a].cost - MOVES[b].cost), l = [];
-  for (const x of pool) if (l.length < MAX_MOVES && cost(l) + MOVES[x].cost <= ATTACK_POINTS) l.push(plain(x));
+  const pool = canLearn(s.el, s.el2, s.extra, s.also).filter(x => MOVES[x].kind === 'hit').sort((a, b) => ([s.el, s.el2].includes(MOVES[b].el) - [s.el, s.el2].includes(MOVES[a].el)) || MOVES[a].cost - MOVES[b].cost), l = s.moves.filter(m => locked(s, m)).map(m => plain(m.id));
+  for (const x of pool) if (!l.some(m => m.id === x) && l.length < MAX_MOVES && cost(l) + MOVES[x].cost <= ATTACK_POINTS) l.push(plain(x));
   return price(l);
 }
 
@@ -45,7 +46,7 @@ const near = {
   },
   swap: s => {
     const pool = canLearn(s.el, s.el2, s.extra, s.also).filter(x => !s.moves.some(m => m.id === x)), sets = [];
-    for (const x of pool) { if (s.moves.length < MAX_MOVES) sets.push([...s.moves, plain(x)]); s.moves.forEach((_, i) => sets.push(s.moves.map((m, j) => (j === i ? plain(x) : m)))); }
+    for (const x of pool) { if (s.moves.length < MAX_MOVES) sets.push([...s.moves, plain(x)]); s.moves.forEach((old, i) => { if (!locked(s, old)) sets.push(s.moves.map((m, j) => (j === i ? plain(x) : m))); }); }
     return sets.flatMap(l => [price(l), price(l, ATTACK_POINTS - UPGRADE_COST + 1)]).filter((l, i, all) => l && sound(s, l) && !(i % 2 && JSON.stringify(l) === JSON.stringify(all[i - 1]))).map(moves => ({ ...s, moves }));
   },
 };

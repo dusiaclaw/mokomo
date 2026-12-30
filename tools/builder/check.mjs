@@ -14,7 +14,7 @@ export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].
 const plain = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i]);
 /** edit = { name, height ('1.2 m'), weight ('38 kg'), skills, el, el2 (null for none), extra, moves, paint (chosen colours, { part: '#rrggbb' }), size (1 = as built) }. say translates the texts (English without it). Returns a list of problems in plain words; empty means fine. */
 export function problems(id, edit, all, say = plain) {
-  const out = [], { name, el, el2 = null, extra, moves, paint = {}, size = 1, height, weight, skills } = edit || {};
+  const out = [], { name, el, el2 = null, extra, moves, paint = {}, size = 1, height, weight, skills, keep = [] } = edit || {};
   if (!Object.hasOwn(all, id)) return [say('This Mok does not exist.')];
   if (typeof name !== 'string' || !/^(?=.{3,12}$)(\p{Lu}\p{Ll}*\.? )?\p{Lu}\p{Ll}+$/u.test(name)) out.push(say('The name needs 3 to 12 letters, starting with a capital. Two words are fine, like Mr. Mok. No digits or other signs.'));
   else if (Object.entries(all).some(([k, m]) => k !== id && m.name.toLowerCase() === name.toLowerCase())) out.push(say('Another Mok is already called {0}.', name));
@@ -36,6 +36,7 @@ export function problems(id, edit, all, say = plain) {
     seen.add(m.id);
     for (const k of ['p', 'a', 'u']) if (!Number.isInteger(m[k]) || m[k] < 0 || m[k] > UPGRADE_MAX || (m[k] && !canUpgrade[k](MOVES[m.id]))) { out.push(say('{0} has an upgrade that is not allowed.', say(MOVES[m.id].name))); break; }
   }
+  if (!Array.isArray(keep) || new Set(keep).size !== keep.length || keep.some(k => !seen.has(k))) out.push(say('Only attacks the Mok has can be locked.'));
   if (!out.length) {
     const sum = moves.reduce((s, m) => s + moveCost(m), 0);
     if (sum > ATTACK_POINTS) out.push(say('The attacks cost {0} points. The limit is {1}.', sum, ATTACK_POINTS));
@@ -106,6 +107,7 @@ export function mokiFile(all) {
 // extra: one move borrowed from another type. also: a second one, for a few Moki. glb: optional 3D model file that replaces the built-in body (see README).
 // paint: colours that differ from the 3D model, by part (see js/parts.js).
 // size: how big it is in battles and in the Mokopedia, 1 (or nothing) = as its 3D model was built. In the games for two all Moki are equally big.
+// keep: attacks that are locked in the Moki-Builder: its buttons "Recommended" and "Balance all" never take them away.
 // build: the suggested setup; p, a and u are upgrades of power, accuracy and uses.
 export const MOKI = {
 ${Object.entries(all).map(([id, m]) => {

@@ -21,6 +21,13 @@ async function check(id) {
     if (kind === 'attacks' && r.setup) assert.deepEqual(r.setup.moves.map(q => q.id), s.moves.map(q => q.id));
     line.push(`${kind} ${Math.round(r.rate * 100)}%${r.ok ? '' : ` NO, instead ${r.instead ? (r.instead.ok ? '' : 'only ') + r.instead.kinds.join('+') + ' ' + Math.round(r.instead.rate * 100) + '%' : 'nothing'}`}`);
   }
+  { // a locked attack stays, whatever happens to the others
+    const lock = { ...s, keep: s.moves.slice(0, 2).map(q => q.id) }, r = await recommend(lock, 'swap', lab);
+    for (const x of [r, r.instead]) if (x?.setup) for (const k of lock.keep) assert.ok(x.setup.moves.some(q => q.id === k), `${id} keeps ${k}`);
+    const dear = { ...lock, moves: lock.moves.map(q => ({ ...q, id: q.id })).concat({ id: 'recklessdive', p: 0, a: 0, u: 0 }, { id: 'shouldercrash', p: 0, a: 0, u: 0 }) }, d = await recommend(dear, 'swap', lab); // too expensive: a new set is made around the locked ones
+    for (const k of lock.keep) if (d.setup) assert.ok(d.setup.moves.some(q => q.id === k));
+    line.push(`two locked ${Math.round(r.rate * 100)}%`);
+  }
   console.log(id.padEnd(11), `${Math.round(lab.exact(s) * 100)}%`.padStart(4), '->', line.join(' | '));
 }
 // Shared between the processor cores; a failed check stops everything

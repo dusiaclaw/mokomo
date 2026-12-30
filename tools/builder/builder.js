@@ -23,7 +23,7 @@ let peek = []; // what the explaining screen showed last: [Mok, what]
 const stage = new Stage($('#gl')), thumbs = stage.pictures(Object.keys(MOKI)), pct = v => Math.round(v * 100);
 await win.open();
 stage.room = SIZE.max; // the camera stays where it is, so that you see the Mok grow
-const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {}, size: MOKI[id].size || 1, height: MOKI[id].height, weight: MOKI[id].weight, skills: MOKI[id].build.skills });
+const fresh = id => structuredClone({ name: MOKI[id].name, el: MOKI[id].el, el2: MOKI[id].el2 || null, extra: MOKI[id].extra, moves: MOKI[id].build.moves, paint: MOKI[id].paint || {}, size: MOKI[id].size || 1, height: MOKI[id].height, weight: MOKI[id].weight, skills: MOKI[id].build.skills, keep: MOKI[id].keep || [] });
 let tab = 'moki', home = true, id = Object.keys(MOKI)[0], e, busy = false, note = null, blocked = '';
 e = fresh(id);
 const tidy = x => ({ ...x, paint: partsOf(id).map(p => x.paint[p.key] || '') });
@@ -51,7 +51,7 @@ function status() {
   msg.textContent = text; msg.className = cls;
 }
 // ---------- win rates ----------
-const setup = () => ({ el: e.el, el2: e.el2, extra: e.extra, also: MOKI[id].also, gift: MOKI[id].gift, skills: { ...e.skills }, moves: structuredClone(e.moves) });
+const setup = () => ({ el: e.el, el2: e.el2, extra: e.extra, also: MOKI[id].also, gift: MOKI[id].gift, skills: { ...e.skills }, moves: structuredClone(e.moves), keep: [...e.keep] });
 const percent = r => (r === null ? '…' : `${pct(r)}%`), rank = r => (r === null ? '' : fits(r) ? 'fit' : pct(r) > GOAL[1] ? 'high' : 'low');
 let winTimer;
 /** The win rate of the Mok on the screen: as it is saved and, after a change, as it would be. */
@@ -105,7 +105,7 @@ async function suggest(kind) {
   const far = r.setup ? { stats: say('With other stats alone, {0} gets to {1}%.', who, pct(r.rate)), attacks: say('With other upgrades alone, {0} gets to {1}%.', who, pct(r.rate)), swap: say('With other attacks alone, {0} gets to {1}%.', who, pct(r.rate)) }[kind] : say('These attacks do not fit into the points. Choose others first.');
   const best = better.setup && (was === null || off(better.rate) < off(was) - 0.005) ? better : null;
   const help = other?.ok ? `<p>${{ stats: say('Change the stats instead:'), attacks: say('Change the upgrades of the attacks instead:'), swap: say('Change the attacks instead:'), 'swap+stats': say('Change attacks and stats together:') }[other.kinds.join('+')]}</p><ul>${l.map(x => `<li>${safe(x)}</li>`).join('')}</ul><p>${say('Then {0} wins {1}%.', who, pct(other.rate))}</p>`
-    : `<ul><li>${say('Choose another second type, or none.')}</li><li>${say('Borrow another attack from another type.')}</li><li>${say(better.rate > 0.5 ? 'Make a weaker attack of its type in the tab New attacks.' : 'Make a stronger attack of its type in the tab New attacks.')}</li></ul><p>${say('Then press Recommended again.')}</p>`;
+    : `<ul>${from.keep.length ? `<li>${say('Unlock an attack, so that another one can take its place.')}</li>` : ''}<li>${say('Choose another second type, or none.')}</li><li>${say('Borrow another attack from another type.')}</li><li>${say(better.rate > 0.5 ? 'Make a weaker attack of its type in the tab New attacks.' : 'Make a stronger attack of its type in the tab New attacks.')}</li></ul><p>${say('Then press Recommended again.')}</p>`;
   const p = popup(`<form method="dialog"><h2>${say('This alone is not enough')}</h2><p>${far} ${say('The goal is {0}% to {1}%.', ...GOAL)}</p><h3>${say('What you can do')}</h3>${help}
     <div class="choices">${other?.ok ? `<button class="btn main" value="other">${say('Do this for me')}</button>` : ''}${best ? `<button class="btn" value="best">${say('Take the best one found: {0}%', pct(best.rate))}</button>` : ''}<button class="btn" value="">${say('Leave it as it is')}</button></div></form>`);
   p.onclose = () => { p.remove(); if (p.returnValue === 'other') take(other); else if (p.returnValue === 'best') take(best); };
@@ -113,7 +113,7 @@ async function suggest(kind) {
 /** Balances all Moki together, shows what would change and builds it on a yes. */
 async function balanceAll() {
   if (busy || blocked) return;
-  const ids = Object.keys(MOKI), start = Object.fromEntries(ids.map(k => { const m = MOKI[k]; return [k, structuredClone({ el: m.el, el2: m.el2 || null, extra: m.extra, also: m.also, gift: m.gift, skills: m.build.skills, moves: m.build.moves })]; }));
+  const ids = Object.keys(MOKI), start = Object.fromEntries(ids.map(k => { const m = MOKI[k]; return [k, structuredClone({ el: m.el, el2: m.el2 || null, extra: m.extra, also: m.also, gift: m.gift, skills: m.build.skills, moves: m.build.moves, keep: m.keep || [] })]; }));
   let stopped = false, r; const check = () => { if (stopped) throw Error('stopped'); };
   const d = popup(`<form method="dialog"><h2>${say('Balancing all Moki…')}</h2><div class="gauge"><i></i></div><p role="status">${say('Playing thousands of test battles…')}</p><p class="tip">${say('This can take a minute or two. Nothing is saved yet.')}</p><button class="btn">${say('Cancel')}</button></form>`);
   d.onclose = () => { d.remove(); if (r === undefined) { stopped = true; win.stopAll(); } };
@@ -130,7 +130,7 @@ async function balanceAll() {
   if (!what.length) { note = { good: true, tell: () => say('Nothing needs to change.') }; return status(); }
   const p = popup(`<form method="dialog"><h2>${say('{0} Moki would change', what.length)}</h2><p>${say('Then {0} of {1} Moki are between {2}% and {3}%.', ids.length - miss.length, ids.length, ...GOAL)}</p>
     <div class="plan">${what.map(([k, l]) => `<div><img src="${thumbs[k]}" alt=""><b>${MOKI[k].name}</b>${now(k)}<span>${l.map(safe).join(', ')}</span></div>`).join('')}</div>
-    ${miss.length ? `<p>${say('Still outside:')} ${miss.map(k => `${MOKI[k].name} ${percent(r.rates[k])}`).join(', ')}. ${say('Another type, another borrowed attack or a new attack would help here.')}</p>` : ''}
+    ${miss.length ? `<p>${say('Still outside:')} ${miss.map(k => `${MOKI[k].name} ${percent(r.rates[k])}`).join(', ')}. ${say('Another type, another borrowed attack or a new attack would help here.')}${miss.some(k => start[k].keep.length) ? ` ${say('Unlock an attack, so that another one can take its place.')}` : ''}</p>` : ''}
     <div class="choices"><button class="btn main" value="yes">${say('Build all of them')}</button><button class="btn" value="">${say('Leave it as it is')}</button></div></form>`);
   p.classList.add('planned'); p.onclose = () => { p.remove(); if (p.returnValue === 'yes') send({ all: what.map(([k]) => ({ id: k, skills: r.setups[k].skills, moves: r.setups[k].moves })) }); };
 }
@@ -140,7 +140,7 @@ const advice = (kind, hint) => `<button class="btn advice" data-advice="${kind}"
 function list() {
   drawn = null; stage.hide();
   page.innerHTML = `<section class="panel listing"><div class="headline"><h2>${say('All Moki')}</h2><p class="tip">${say('The number shows how often a Mok wins against all the others. The goal is {0}% to {1}%.', ...GOAL)}</p><button class="btn" id="balance" title="${say('Changes stats, upgrades and, if needed, attacks of all Moki together. You see everything before it is saved.')}">⚖ ${say('Balance all')}</button></div>
-    <div class="slides"><div class="entries">${Object.entries(MOKI).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl')).map(([k, m]) => `<button class="entry" data-load="${k}" data-el="${m.el}"><img src="${thumbs[k]}" alt=""><span><b>${m.name}</b><span>${chip(m.el)}${m.el2 ? chip(m.el2) : ''}</span></span><b class="num ${rank(win.ready(k))}" data-win="${k}">${percent(win.ready(k))}</b></button>`).join('')}</div></div></section>`;
+    <div class="slides"><div class="entries">${Object.entries(MOKI).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl')).map(([k, m]) => `<button class="entry" data-load="${k}" data-el="${m.el}"><img src="${thumbs[k]}" alt=""><span><b>${m.name}</b><span>${chip(m.el)}${m.el2 ? chip(m.el2) : ''}${m.keep?.length ? `<small title="${say('Locked attacks')}: ${m.keep.map(x => say(MOVES[x].name)).join(', ')}">🔒${m.keep.length}</small>` : ''}</span></span><b class="num ${rank(win.ready(k))}" data-win="${k}">${percent(win.ready(k))}</b></button>`).join('')}</div></div></section>`;
   loads(); $('#balance').onclick = balanceAll; status();
 }
 /** Opens a Mok as soon as its 3D shapes are here. */
@@ -212,6 +212,7 @@ function numbers() {
   show();
 }
 function draw(focus) {
+  e.keep = e.moves.map(m => m.id).filter(k => e.keep.includes(k)); // an attack that is gone is not locked any more
   document.querySelectorAll('[data-tab]').forEach(b => { b.textContent = say(b.dataset.tab === 'moki' ? 'Moki' : 'New attacks'); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (tab === 'attacks') {
     drawn = null; attacks.lang = getLang();
@@ -234,8 +235,8 @@ function draw(focus) {
       <div class="headline"><h3>${say('Colours')}</h3><button class="btn" id="plain">${say('Original colours')}</button></div>
       <div class="slides"><div class="paints" title="${say('Tap a part of {0} or choose it here. Drag to turn it round.', who)}">${partsOf(id).map(p => `<div class="paint" data-part="${p.key}"><label><input type="color" value="${e.paint[p.key] || p.color}"><span>${say(p.name)}</span></label><button class="x" data-reset="${p.key}" aria-label="${say('Original colour: {0}', say(p.name))}" title="${say('Original colour')}">↺</button></div>`).join('')}</div></div></section>
     <section class="panel fight"><div class="own"><div class="headline"><h2>${say('Attacks')}</h2><div class="bar"><i style="width:${Math.min(100, 100 - left)}%"></i></div><b class="num">${left < 0 ? say('{0} too many', -left) : say('{0} left', left)}</b></div>
-      <div class="slides"><div class="picked">${e.moves.map((m, i) => { const u = upgraded(m), up = (k, label, v) => (canUpgrade[k](MOVES[m.id]) ? `<div class="up"><span>${label} <b class="num">${v}</b></span><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${say('Less {0}', label)}">−</button><span class="num">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && left >= UPGRADE_COST ? '' : 'disabled'} aria-label="${say('More {0}', label)}">+</button></div></div>` : '');
-        return `<div class="card" data-tell="o,${i}"><header><b>${say(u.name)}</b>${chip(u.el)}<span class="cost num">${say('{0} points', moveCost(m))}</span><button class="x" data-drop="${i}" aria-label="${say('Remove')}: ${say(u.name)}" title="${say('Remove')}">✕</button></header>${up('p', u.heal ? say('Heals %') : say('Power'), u.power || u.heal)}${up('a', say('Hits %'), u.acc)}${up('u', say('Uses'), u.uses)}</div>`; }).join('')}${`<div class="card free">${say('Free place: choose an attack from the list.')}</div>`.repeat(MAX_MOVES - e.moves.length)}</div>
+      <div class="slides"><div class="picked">${e.moves.map((m, i) => { const u = upgraded(m), shut = e.keep.includes(m.id), up = (k, label, v) => (canUpgrade[k](MOVES[m.id]) ? `<div class="up"><span>${label} <b class="num">${v}</b></span><div><button class="sq" data-up="${i},${k},-1" ${m[k] ? '' : 'disabled'} aria-label="${say('Less {0}', label)}">−</button><span class="num">${m[k]}/${UPGRADE_MAX}</span><button class="sq" data-up="${i},${k},1" ${m[k] < UPGRADE_MAX && left >= UPGRADE_COST ? '' : 'disabled'} aria-label="${say('More {0}', label)}">+</button></div></div>` : '');
+        return `<div class="card" data-tell="o,${i}"><header><b>${say(u.name)}</b>${chip(u.el)}<span class="cost num">${say('{0} points', moveCost(m))}</span><button class="x lock" data-lock="${m.id}" aria-pressed="${shut}" aria-label="${say('Lock')}: ${say(u.name)}" title="${say(shut ? 'Locked: “Recommended” and “Balance all” never take this attack away. They may change its upgrades.' : 'Lock this attack, so that “Recommended” and “Balance all” never take it away.')}">${shut ? '🔒' : '🔓'}</button><button class="x" data-drop="${i}" ${shut ? 'disabled' : ''} aria-label="${say('Remove')}: ${say(u.name)}" title="${say('Remove')}">✕</button></header>${up('p', u.heal ? say('Heals %') : say('Power'), u.power || u.heal)}${up('a', say('Hits %'), u.acc)}${up('u', say('Uses'), u.uses)}</div>`; }).join('')}${`<div class="card free">${say('Free place: choose an attack from the list.')}</div>`.repeat(MAX_MOVES - e.moves.length)}</div>
       <p class="tip" style="margin-top:7px">${say('Up to {0} attacks for {1} to {2} points. Each upgrade costs {3}.', MAX_MOVES, MIN_POINTS, ATTACK_POINTS, UPGRADE_COST)}</p></div>${advice('attacks', say('Keeps these attacks and changes only their upgrades until the Mok wins {0}% to {1}%.', ...GOAL))}</div>
     <div class="more"><div class="headline"><h2>${say('More attacks')}</h2></div>
       <div class="rows slides">${pool.map(x => { const m = MOVES[x]; return `<div data-tell="m,${x}"><button class="pick" data-add="${x}" ${e.moves.length < MAX_MOVES && m.cost <= left ? '' : 'disabled'}><b>${say(m.name)}</b><span>${statusChip(m)}${chip(m.el)}</span><span class="cost num">${m.cost}</span></button></div>`; }).join('')}</div>
@@ -256,6 +257,7 @@ function draw(focus) {
   pick('#type', t => { e.el = t; if (e.el2 === t) e.el2 = null; }); pick('#second', t => { e.el2 = t || null; });
   pick('#extra', x => { e.extra = x; peek = [id, `m,${x}`]; });
   each('add', x => e.moves.push({ id: x, p: 0, a: 0, u: 0 })); each('drop', i => e.moves.splice(Number(i), 1));
+  each('lock', k => { e.keep = e.keep.includes(k) ? e.keep.filter(x => x !== k) : [...e.keep, k]; });
   each('up', s => { const [i, k, d] = s.split(','); e.moves[i][k] += Number(d); });
   $('#name').oninput = v => { e.name = v.target.value.trim(); note = null; status(); };
   if (drawn === id) page.querySelectorAll('.slides').forEach((l, i) => { l.scrollTop = slid[i]; }); else $('.bench [aria-pressed=true]').scrollIntoView({ block: 'nearest' });
