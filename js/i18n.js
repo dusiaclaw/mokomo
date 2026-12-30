@@ -12,7 +12,7 @@ export function t(text, ...fill) {
 export const PL = {
   // Math games
   'Math games': 'Gry matematyczne',
-  'For one player. Pictures show how plus, minus and times work.': 'Dla jednego gracza. Obrazki pokazują, jak działa dodawanie, odejmowanie i mnożenie.',
+  'For one player. Pictures show how plus, minus and times work. Number Hunt is also fun for two.': 'Dla jednego gracza. Obrazki pokazują, jak działa dodawanie, odejmowanie i mnożenie. W Polowanie na Liczby można też grać we dwoje.',
   'Number Labyrinth': 'Labirynt Liczb',
   'Find your friend in the hedge maze. Every gate opens with a sum.': 'Znajdź przyjaciela w labiryncie z żywopłotu. Każdą bramę otwiera zadanie.',
   'A friend is waiting at the other end of the labyrinth. Six gates block the way: solve the sum and the gate opens. The picture shows step by step how the sum works. A mistake costs nothing, and that sum may come back later.': 'Na drugim końcu labiryntu czeka przyjaciel. Drogę zamyka sześć bram: rozwiąż zadanie, a brama się otworzy. Obrazek pokazuje krok po kroku, jak to policzyć. Pomyłka nic nie kosztuje, a takie zadanie może później wrócić.',

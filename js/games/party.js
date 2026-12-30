@@ -9,6 +9,7 @@ import { SONGS } from './songs.js';
 import { CIRCUITS } from './circuits.js';
 import { songPage, trackPage, songName } from './choose.js';
 import { showResults } from './results.js';
+import { clipOn } from './clips.js';
 import { t } from '../i18n.js';
 import { MOKI, ARENAS } from '../data.js';
 import { sfx, startMusic, stopMusic, menuMusic } from '../audio.js';
@@ -33,23 +34,23 @@ export function drawGames() {
   page.innerHTML = `<div class="libtop"><h2>${t('Big games')}</h2></div>
     <button class="tosafari" id="safari"><img src="img/safari.webp" alt="" width="1280" height="560" draggable="false"><span><small>${t('New: an adventure for one player')}</small><b>${t('Safari')}</b><i>${t('Explore an island, meet wild Moki, and catch them all with your magic sketchbook.')}</i></span></button>
     <div class="bigs">${BIG.map(of).map(g => `<button class="tosafari" data-game="${g.id}"><img src="img/games/${g.id}.webp" alt="" width="640" height="360" draggable="false"><span><b>${t(g.name)}</b><i>${t(g.text)}</i></span></button>`).join('')}</div>
-    <div class="libtop minis"><h2>${t('Math games')}</h2><p class="dim">${t('For one player. Pictures show how plus, minus and times work.')}</p></div>
+    <div class="libtop minis"><h2>${t('Math games')}</h2><p class="dim">${t('For one player. Pictures show how plus, minus and times work. Number Hunt is also fun for two.')}</p></div>
     <div class="games">${MATH.map(id => card(of(id))).join('')}</div>
     <div class="libtop minis"><h2>${t('Minigames')}</h2><p class="dim">${t('Two players on one keyboard or one tablet, or one player against the computer.')}</p></div>
     <div class="park"><img src="img/park.webp" alt="" width="1280" height="720" draggable="false">${LANDS.map(l => `<button data-land="${l.id}" aria-pressed="${land === l.id}" style="left:${l.x}%;top:${l.y}%">${t(l.name)}</button>`).join('')}</div>
     <div class="acts rides"><button class="btn main" id="surprise">${t('Surprise me')}</button><button class="btn" id="cup">${cup ? t('Go on with the cup') : t('Moki Cup')}</button>${land ? `<button class="btn" id="every">${t('Show all minigames')}</button>` : ''}</div>
     ${LANDS.filter(l => !land || l.id === land).map(l => `<section class="land" id="land-${l.id}"><h3>${t(l.name)}</h3><div class="games">${l.games.map(id => card(of(id))).join('')}</div></section>`).join('')}`;
-  page.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); open(of(b.dataset.game)); }; });
+  page.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); open(of(b.dataset.game)); }; clipOn(b, b.dataset.game); });
   page.querySelectorAll('[data-land]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); land = land === b.dataset.land ? null : b.dataset.land; const y = scrollY; drawGames(); scrollTo(0, y); if (land) $('.land').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); $(`[data-land="${b.dataset.land}"]`).focus({ preventScroll: true }); }; });
   if ($('#every')) $('#every').onclick = () => { sfx.tap(); land = null; drawGames(); };
-  $('#safari').onclick = () => { sfx.tap(); ui.safari(); }; $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
+  clipOn($('#safari'), 'safari'); $('#safari').onclick = () => { sfx.tap(); ui.safari(); }; $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function open(g) { game = g; picking = known = false; drawSetup(); scrollTo(0, 0); }
 /** Runs over the covers like a wheel of fortune, slower and slower, and opens the game where it stops. */
 async function surprise() {
   if (spinning) return; spinning = true; const box = document.createElement('div'); box.className = 'wheel'; box.setAttribute('role', 'status'); page.append(box);
-  let g; const all = GAMES.filter(x => !x.one), last = ui.save.party?.surprise, turns = calm() ? 1 : 15;
+  let g; const all = GAMES.filter(x => !MATH.includes(x.id)), last = ui.save.party?.surprise, turns = calm() ? 1 : 15;
   for (let k = 0; k < turns; k++) { let n; do n = all[Math.floor(Math.random() * all.length)]; while (n === g || (k === turns - 1 && n.id === last)); g = n; box.innerHTML = `<div><img src="img/games/${g.id}.webp" alt=""><b>${t(g.name)}</b></div>`; sfx.tap(); await pause(60 + k * k * 1.6); if (!box.isConnected) return; }
   box.classList.add('done'); sfx.heal(); await pause(900); if (!box.isConnected) return; choices().surprise = g.id; ui.store(); spinning = false; open(g);
 }

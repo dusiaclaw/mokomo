@@ -26,8 +26,8 @@ export const GAMES = [
   { id: 'hops', name: 'Number Path', text: 'Jump along the numbers by tens and ones to the answer.', how: 'Your Mok stands on the first number of the sum. Jump forward for plus and back for minus, by tens or by ones. When you think you are on the answer, press “Here!”. Can you find the shortest way?', best: 1, arena: 'lake', own: true, one: true, solo: true, act: 'Here!', pad: 'none', levels: ['Up to 20', 'Whole tens', 'Up to 100'], keep: 'hopsLevel', move: [['lr', 'One step'], ['ud', 'Ten steps']], icons: ['🔢', '🦘', '📍', '⭐'] },
   { id: 'garden', name: 'Berry Garden', text: 'Plant rows of berries and see how the times tables work.', how: 'The sum tells you how many rows to lay out, and how many plants go in each row. Then plant them and watch the rows grow. Count on from row to row: how many berries are there?', best: 1, arena: 'savanna', own: true, one: true, solo: true, act: 'Plant', pad: 'none', levels: ['Up to 12', 'Up to 20', 'Up to 30'], keep: 'gardenLevel', move: [['ud', 'More or fewer rows'], ['lr', 'More or fewer in each row']], icons: ['📏', '🌱', '🍓'] },
 ];
-/** The math games, for one player: they have their own group on the Games page. */
-export const MATH = ['maze', 'hops', 'garden'];
+/** The math games have their own group on the Games page. They are for one player; Number Hunt can also be played by two. */
+export const MATH = ['maze', 'hops', 'garden', 'math'];
 /** The big games: they have their own row under Safari. All others are the minigames of the Moki Park. */
 export const BIG = ['dance', 'kart'];
 // The four lands of the Moki Park. x and y: where the name stands on the painted map (percent).
@@ -35,5 +35,5 @@ export const LANDS = [
   { id: 'sport', name: 'Champions Stadium', x: 27, y: 38, games: ['penalty', 'volley', 'hockey', 'sumo'] },
   { id: 'wild', name: 'Adventure Mountain', x: 73, y: 38, games: ['tower', 'flight', 'crumble', 'treasure', 'trails', 'spin'] },
   { id: 'fair', name: 'Fun Fair', x: 24, y: 91, games: ['splat', 'snow', 'whack', 'catch', 'potato'] },
-  { id: 'wood', name: 'Clever Forest', x: 77, y: 91, games: ['math', 'memory', 'boss', 'egg'] },
+  { id: 'wood', name: 'Clever Forest', x: 77, y: 91, games: ['memory', 'boss', 'egg'] },
 ];

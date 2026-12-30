@@ -479,3 +479,6 @@ kbd.mid{font-size:14px;padding:0 6px}
 @media (max-width:1000px){.aid.above{top:60px}}
 @media (max-height:560px) and (min-aspect-ratio:11/10){.quiz:not(.apart){width:calc(100vw - 20px);grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr;gap:6px 14px}.quiz:not(.apart)>*{grid-column:1}.quiz>.how{align-self:start}.quiz:not(.apart)>.aid{grid-column:2;grid-row:1/5;padding-top:4px}.quiz:not(.apart)>.later{right:auto;left:8px;top:6px}.quiz:not(.apart) .four{grid-template-columns:1fr 1fr}.quiz:not(.apart):has(.aid[hidden]){grid-template-columns:minmax(0,1fr);width:min(520px,calc(100vw - 20px))}
   .quiz .pic{height:46vh}.aid.above{top:4px;padding:4px 10px}.above .seg{display:none}.above .pic{height:26vh}}
+
+/* The clip of a game, over its picture */
+.games button{position:relative}.clip{position:absolute;left:0;top:0;width:100%;object-fit:cover;opacity:0;transition:opacity .25s;pointer-events:none}.clip.on{opacity:1}
