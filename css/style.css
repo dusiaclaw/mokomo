@@ -405,7 +405,7 @@ dialog h2{font-size:26px}
   #page{padding:4px 16px 104px}
   .benchtop h2{font-size:24px}.benchtop .btn{padding-inline:14px}
   .bench{grid-template-columns:repeat(3,1fr)}.bench button{font-size:15px;padding-inline:2px}.bench img{height:66px}
-  .bench.index{display:flex;overflow-x:auto;margin-inline:-16px;padding:0 16px 6px;scrollbar-width:none}.bench.index button{flex:0 0 82px}
+  .bench.index{display:flex;overflow-x:auto;margin-inline:-16px;padding:0 16px 6px;scrollbar-width:none}.bench.index button{flex:0 0 auto;min-width:82px;padding-inline:6px}.bench.index img{width:70px;margin-inline:auto}
   .split,.lobby{grid-template-columns:minmax(0,1fr);gap:14px}
   .hole{height:270px;min-height:0}
   .pair{grid-template-columns:1fr;gap:10px}.pair figure{gap:4px}.pair img,.pair .hole{height:min(33dvh,300px)}

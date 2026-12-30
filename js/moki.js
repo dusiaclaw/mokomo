@@ -723,6 +723,33 @@ export const MOKI = {
       ]
     }
   },
+  "moskelekotikon": {
+    "name": "Moskelekotikon",
+    "by": ["c1"],
+    "el": "dark",
+    "el2": "ghost",
+    "title": "The Midnight Knight",
+    "size": 1.15,
+    "height": "2.4 m",
+    "weight": "71 kg",
+    "look": "A skeleton cat on a skeleton horse with a red saddle. Blue fire burns on both tails, in the eyes and in the mouth of the horse, and the blade of his sword is made of it too.",
+    "text": "He gallops through the night and rattles so loudly that everybody hears him three streets away. He calls it a surprise attack.",
+    "fact": "He used to be Moskelekot. The horse eats only hay, and all of it falls straight out again.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/moskelekotikon.webp",
+    "gift": {"atk":8},
+    "extra": "kick",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":28,"def":18,"spd":20,"luk":10},
+      "moves": [
+        {"id":"flamesword","p":0,"a":0,"u":0},
+        {"id":"nightgallop","p":0,"a":0,"u":0},
+        {"id":"midnightneigh","p":0,"a":0,"u":0},
+        {"id":"knightsoath","p":0,"a":0,"u":0}
+      ]
+    }
+  },
   "mim": {
     "name": "Mim",
     "by": ["c3"],

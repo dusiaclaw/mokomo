@@ -44,6 +44,7 @@ const PALETTE = {
   glove: ['#ffd0c4', '#e23b3b', '#ffffff'], plunger: ['#ffb3a3', '#d8452f', '#c98f52'], boomerang: ['#f6c27a', '#c9803a', '#7a4a22'], rainbow: ['#ff5a5a', '#ffe04a', '#4ab8ff'], unseen: ['#ffffff', '#dfe8f0', '#c3d0dc'],
   charge: ['#f3e2c0', '#d8b98a', '#b8946a'], tornado: ['#f4fbff', '#bcd3e0', '#8aa7b8'], punches: ['#ffffff', '#ff6a5a', '#ffd24a'],
   claws: ['#ffffff', '#c3ccd8', '#8fb4d8'], zapclaws: ['#fffbd0', '#ffd21f', '#ff9a1a'], flop: ['#fffbd0', '#ffd21f', '#e6a93a'], teeth: ['#ffffff', '#c8e070', '#7fae3a'], sting: ['#ffffff', '#8f98ff', '#2a2f63'],
+  flamesword: ['#c9f2ff', '#3fa4f2', '#1c62cf'], swordrain: ['#c9f2ff', '#3fa4f2', '#1c62cf'], nightgallop: ['#7fc4ff', '#2b3350', '#1c62cf'], neigh: ['#c9f2ff', '#3f7fe0', '#3a2f7a'], oath: ['#c9f2ff', '#3fa4f2', '#d9a04a'],
   bone: ['#fffdf4', '#e4dfd0', '#7fc4ff'], ghostclaws: ['#d6f1ff', '#58b0ff', '#2a6fe0'], blueflame: ['#c9f2ff', '#3fa4f2', '#1c62cf'], pile: ['#fffdf4', '#e4dfd0', '#cfc9ba'], lives: ['#eafaff', '#9fd6ff', '#5fb0f5'],
   hairball: ['#eaf8ff', '#a9d8ea', '#8f959c'], stare: ['#ffffff', '#a8e6f5', '#5aa8d8'], burp: ['#f0f59a', '#bfd04a', '#8fae3a'], stink: ['#d6e07a', '#a3bf3f', '#7b8f2e'], megastink: ['#e4e07a', '#9cbf3a', '#6f7f24'], paws: ['#ffe27a', '#f8b833', '#fff6c0'],
   wisps: ['#d9f6ff', '#3fa4f2', '#1c62cf'], boo: ['#ffffff', '#dfeaff', '#7fb4f5'], candle: ['#fff8e6', '#5fb8f8', '#f0e2c0'], snuff: ['#eef3fb', '#b9c8de', '#8296b8'],
@@ -152,7 +153,7 @@ const pawprint = mergeGeometries([new THREE.SphereGeometry(1, 18, 12).scale(0.62
 const fang = new THREE.ConeGeometry(0.17, 0.55, 14).translate(0, 0.275, 0);
 const GLOWS = ['electric', 'psychic', 'fairy'];
 /** Things with a shape are lit so that they look round; all other particles glow evenly. */
-const LIT = { wisps: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, blueflame: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, stare: { roughness: 0.15, emissive: '#3f8fb0', emissiveIntensity: 0.5 }, burp: { roughness: 0.4, emissive: '#5a6a10', emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }, paws: { roughness: 0.4, emissive: '#8a5a00', emissiveIntensity: 0.6 }, heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
+const LIT = { neigh: { roughness: 0.5, emissive: '#24489f', emissiveIntensity: 0.85, transparent: true, opacity: 0.88 }, wisps: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, blueflame: { roughness: 0.5, emissive: '#1f6fe0', emissiveIntensity: 0.85, transparent: true, opacity: 0.85 }, stare: { roughness: 0.15, emissive: '#3f8fb0', emissiveIntensity: 0.5 }, burp: { roughness: 0.4, emissive: '#5a6a10', emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }, paws: { roughness: 0.4, emissive: '#8a5a00', emissiveIntensity: 0.6 }, heart: { roughness: 0.22, emissive: '#7a1230', emissiveIntensity: 0.55 }, alarm: { roughness: 0.25, emissive: '#8a4a00', emissiveIntensity: 0.6 }, food: { roughness: 0.55, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true },
   sword: { roughness: 0.6, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, dough: { roughness: 0.6, emissive: '#6b4417', emissiveIntensity: 0.45 },
   sprinkle: { roughness: 0.3, emissive: '#4a2a2a', emissiveIntensity: 0.45 }, pebble: { roughness: 0.9, flatShading: true, emissive: '#2a261f', emissiveIntensity: 0.5 }, candy: { roughness: 0.2, emissive: '#5a1a3a', emissiveIntensity: 0.4 }, banana: { roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.5, vertexColors: true }, bubble: { roughness: 0.05, emissive: '#6f9fb0', emissiveIntensity: 0.35, transparent: true, opacity: 0.5 }, snow: { roughness: 0.8, emissive: '#8fb4cc', emissiveIntensity: 0.45 }, care: { roughness: 0.3, emissive: '#2a5a2a', emissiveIntensity: 0.4 }, tunes: { roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.4 },
   acorn: { roughness: 0.45, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, coin: { roughness: 0.25, metalness: 0.3, emissive: '#8a5a00', emissiveIntensity: 0.6 },
@@ -173,7 +174,11 @@ const sword = sculpt(melt(0.04, egg([0, 0.5, 0], [0.24, 1.05, 0.1]), stick([-0.4
 const bone = sculpt(melt(0.09, stick([-0.75, 0, 0], 0.15, [0.75, 0, 0], 0.15), ...[-1, 1].flatMap(s => [-1, 1].map(q => egg([s * 0.86, q * 0.16, 0], [0.21, 0.2, 0.19])))), 0.085, (x, y, z, up) => up > 0 ? '#fbf8ee' : '#c9c3b4');
 const tongue = sculpt(melt(0.18, egg([0, -0.45, 0], [0.42, 0.5, 0.42]), stick([0, -0.2, 0], 0.32, [0.1, 1.35, 0], 0.03), stick([0.1, -0.3, 0], 0.24, [0.5, 0.65, 0], 0.03), stick([-0.1, -0.3, 0], 0.24, [-0.46, 0.45, 0.05], 0.03)), 0.12, () => '#ffffff'); tongue.deleteAttribute('color');
 const ghostcat = sculpt(melt(0.1, egg([0, 0, 0], [0.72, 0.6, 0.45]), ...[-1, 1].map(s => stick([s * 0.42, 0.35, 0], 0.22, [s * 0.58, 0.92, 0], 0.05)), stick([0, -0.3, 0], 0.4, [0.12, -1.15, 0], 0.06)), 0.1, () => '#ffffff'); ghostcat.deleteAttribute('color');
+/** A big sword with a wooden cross and a blade of fire; the blade points up. */
+const bladeB = sculpt(melt(0.07, stick([0, 0, 0], 0.13, [0, 1.05, 0], 0.17), stick([0, 1.05, 0], 0.17, [-0.05, 2.2, 0], 0.015), ...Array.from({ length: 8 }, (_, i) => { const s = i % 2 ? 1 : -1, y = 0.08 + i * 0.21, k = 1 - Math.max(0, i - 4) * 0.13; return stick([s * 0.08, y, 0], 0.1 * k, [s * 0.29 * k, y + 0.38, 0], 0.015); })), 0.05, () => '#ffffff').scale(1, 1, 0.6); bladeB.deleteAttribute('color');
+const hiltB = sculpt(melt(0.05, stick([-0.42, -0.04, 0], 0.075, [0.42, -0.04, 0], 0.075), stick([0, -0.04, 0], 0.06, [0, -0.6, 0], 0.06), egg([0, -0.64, 0], [0.1, 0.085, 0.1])), 0.035, (x, y, z, up) => (up > 0 ? '#c08a3c' : '#8a5a22'));
 const GEO = {
+  flamesword: tongue, swordrain: tongue, nightgallop: [tongue, new THREE.IcosahedronGeometry(0.9, 2)], neigh: tongue, oath: tongue,
   pickle: pickleSlice, cheese: cheeseString, cutlery: star, flycutlery: [forkB, knifeB], friedegg: new THREE.IcosahedronGeometry(0.8, 2), breakfast: [toastSlice, eggHalf, pickleSlice], mayo: new THREE.SphereGeometry(0.85, 14, 10),
   wisps: tongue, boo: new THREE.IcosahedronGeometry(0.8, 2).scale(0.8, 1.2, 0.8), candle: [tongue, new THREE.IcosahedronGeometry(0.7, 2)], snuff: new THREE.IcosahedronGeometry(0.9, 2), flares: new THREE.OctahedronGeometry(0.9), firering: tongue, firepunch: tongue, darkray: new THREE.OctahedronGeometry(1).scale(0.5, 1.2, 0.5),
   bone, ghostclaws: tongue, blueflame: tongue, pile: bone, lives: ghostcat,
@@ -192,7 +197,7 @@ const GEO = {
   rock: new THREE.DodecahedronGeometry(0.95), ghost: new THREE.IcosahedronGeometry(0.8, 2).scale(0.8, 1.2, 0.8), dark: new THREE.TetrahedronGeometry(1.1), steel: new THREE.CylinderGeometry(0.8, 0.8, 0.45, 6), fairy: star,
 };
 
-const KEEP = new Set([...Object.values(GEO).flat(), scratch, furball, fang, shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
+const KEEP = new Set([bladeB, hiltB, ...Object.values(GEO).flat(), scratch, furball, fang, shoe, mitt, pump, boomerang, ballB, ...Object.values(BIG).flat().map(p => p[0])]); // used again and again
 
 export class FX {
   static has(el) { return el in PALETTE && el in GEO; }
@@ -255,7 +260,7 @@ export class FX {
 
   spray(from, to, el) {
     const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' || el === 'flycutlery' || el === 'burp' ? 26 : el === 'stink' || el === 'stare' ? 34 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
-    if (el === 'alarm' || el === 'hypno' || el === 'burp') this.waves(from, to, el); if (el === 'stink' || el === 'megastink') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to);
+    if (el === 'alarm' || el === 'hypno' || el === 'burp' || el === 'neigh') this.waves(from, to, el); if (el === 'stink' || el === 'megastink') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to);
     const m = cloud(el, n);
     const ps = Array.from({ length: n }, () => { return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
     const side = V(dir.z, 0, -dir.x);
@@ -284,6 +289,13 @@ export class FX {
     }));
   }
   /** A burning tongue in three layers for the attacks with flames. */
+  /** A sword with a blade of fire (see bladeB). tick(s) makes it flicker. */
+  swordOf(colors) {
+    const g = new THREE.Group(), wood = new THREE.Mesh(hiltB, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: '#5a3a12', emissiveIntensity: 0.4 })); wood.castShadow = true; g.add(wood);
+    const fire = [[1, 1, 0.55], [0.64, 0.86, 0.8], [0.3, 0.68, 1]].map(([w, h, o], i) => { const m = new THREE.Mesh(bladeB, new THREE.MeshBasicMaterial({ color: colors[2 - i], transparent: true, opacity: o, depthWrite: false, fog: false })); m.renderOrder = 3 + i; g.add(m); return { m, w, h, i }; });
+    g.tick = s => fire.forEach(({ m, w, h, i }) => { const q = s * (11 + i * 3) + i * 1.7; m.scale.set(w * (1 + Math.sin(q * 1.3) * 0.1), h * (1 + Math.sin(q) * 0.06), w); }); g.tick(0);
+    return g;
+  }
   flameOf(colors) { const g = new THREE.Group(); [[1, 1, 0.5], [0.68, 0.78, 0.75], [0.38, 0.55, 1]].forEach(([w, h, o], i) => { const m = new THREE.Mesh(tongue, new THREE.MeshBasicMaterial({ color: colors[2 - i], transparent: true, opacity: o, depthWrite: false, fog: false })); m.scale.set(w, h, w); m.position.y = (h - 1) * 0.6; m.renderOrder = 3 + i; g.add(m); }); return g; }
   /** Five little blue flames swarm out in wide bows and all meet on the target. */
   wisps(from, to) {
@@ -450,6 +462,20 @@ export class FX {
         if (u >= 1 && !hit) { hit = true; this.ring(to, '#ff7a1a', { r: 4, life: 0.6, y: 1 }); this.burst(V(to.x, 1.15, to.z - dir.z * 0.5), 'firepunch', { n: 30, speed: 5.5, life: 0.8, size: 0.17, grav: 1 }); }
       });
     }
+    if (el === 'flamesword') { // a giant sword of fire swings down on the target and leaves a glowing bow in the air
+      const g = new THREE.Group(), blade = this.swordOf(PALETTE.flamesword), way = Math.sign(dir.z) || 1, R = 2.5, bows = [[1.0, 2.55, 0], [1.5, 2.4, 1], [1.9, 2.25, 2]].map(([a, b, i]) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 48, 1, 0, 2.3), new THREE.MeshBasicMaterial({ color: PALETTE.flamesword[2 - i], transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); m.position.x = 0.02 * i; m.rotation.set(0, -Math.PI / 2, 0); m.renderOrder = 3 + i; return m; }), arc = new THREE.Group(); arc.add(...bows); arc.rotation.y = way > 0 ? 0 : Math.PI; g.add(arc, blade); g.position.set(to.x, 0.95, to.z - way * R); let done = false;
+      return this.run(g, 1.15, (p, dt, s) => {
+        const u = Math.max(0, Math.min(1, (s - 0.24) / 0.2)), e = u * u * (3 - 2 * u), off = Math.max(0.001, Math.min(1, s / 0.16) * Math.min(1, (1.15 - s) / 0.25)), after = Math.max(0, (s - 0.44) / 0.5);
+        blade.rotation.set(way * (-0.55 + e * 2.15 + Math.sin(after * 14) * 0.05 * (1 - Math.min(1, after))), 0, 0); blade.scale.setScalar(1.2 * off); blade.tick(s);
+        bows.forEach((m, i) => { m.geometry.setDrawRange(0, 0); const n = Math.floor(48 * e) * 6; m.geometry.setDrawRange(48 * 6 - n, n); m.material.opacity = Math.max(0, [0.45, 0.6, 0.85][i] * (1 - after)); });
+        if (u >= 1 && !done) { done = true; const at = V(to.x, 1, to.z - way * 0.4); this.burst(at, 'flamesword', { n: 40, speed: 5.5, life: 0.85, size: 0.16, grav: 1.5 }); this.ring(to, '#3fa4f2', { r: 4.2, life: 0.6 }); this.ring(to, '#c9f2ff', { r: 2.6, life: 0.5, y: 1 }); }
+      });
+    }
+    if (el === 'nightgallop') { // blue flames shoot up from every hoofprint
+      const g = new THREE.Group(), N = 14, side = V(dir.z, 0, -dir.x), list = Array.from({ length: N }, (_, i) => { const m = this.flameOf(PALETTE.blueflame); m.position.set(from.x, 0, from.z).addScaledVector(dir, 0.3 + (far - 0.6) * i / (N - 1)).addScaledVector(side, (i % 2 ? 1 : -1) * 0.32); g.add(m); return { m, i, puffed: false }; });
+      setTimeout(() => { if (this.alive) { this.ring(to, '#3fa4f2', { r: 4.6, life: 0.6 }); this.ring(to, '#2b3350', { r: 3.2, life: 0.55, y: 0.9 }); this.burst(V(to.x, 0.9, to.z), 'nightgallop', { n: 34, speed: 5, life: 0.8, size: 0.17, up: 1.5, grav: -1 }); } }, 430);
+      return this.run(g, 1.5, (p, dt, s) => list.forEach(q => { const u = s - 0.1 - q.i * 0.025, k = Math.max(0.001, Math.min(1, Math.max(0, u) / 0.12) * Math.max(0, Math.min(1, (1.0 - u) / 0.45))), h = k * (0.42 + Math.sin(s * 19 + q.i * 2.1) * 0.06); q.m.scale.set(0.34 * k + 0.001, h, 0.34 * k + 0.001); q.m.position.y = h * 0.9; if (u > 0 && !q.puffed) { q.puffed = true; this.burst(V(q.m.position.x, 0.12, q.m.position.z), 'nightgallop', { n: 6, speed: 1.6, life: 0.6, size: 0.14, up: 1, grav: -1 }); } }));
+    }
     if (el === 'flop') { // the ground shakes, and everything the belly has saved up jumps out
       setTimeout(() => { if (!this.alive) return; this.ring(to, '#fff3b0', { r: 5.5, life: 0.7 }); this.ring(to, '#ffd21f', { r: 3.6, life: 0.55, y: 0.6 }); this.burst(V(to.x, 0.15, to.z), 'charge', { n: 34, speed: 5, life: 0.9, size: 0.26, up: 1.2, grav: -2 }); }, 400);
       const g = new THREE.Group(), list = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(flash, new THREE.MeshBasicMaterial({ color: PALETTE.flop[i % 2], transparent: true, fog: false })), a = i / 10 * Math.PI * 2; m.rotation.set(0, -a, 0); g.add(m); return { m, a, i }; }); g.position.set(to.x, 0, to.z);
@@ -483,6 +509,10 @@ export class FX {
 
   /** What appears around a Mok that helps itself (looks.js, "aura"): care, shields, smoke, tunes, paws, bones, nine lives. */
   around(at, el, big = 1) { // big: the size of the Mok
+    if (el === 'oath') { // seven swords rise from the ground, turn around him and lean together over his head
+      const g = new THREE.Group(), N = 7, list = Array.from({ length: N }, (_, i) => { const m = this.swordOf(PALETTE.swordrain), j = new THREE.Group(); j.add(m); g.add(j); return { j, m, i }; }); g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
+      return this.run(g, 1.75, (p, dt, s) => list.forEach(({ j, m, i }) => { const k = Math.max(0.001, Math.min(1, Math.max(0, s - i * 0.04) / 0.28) * Math.min(1, (1.75 - s) / 0.3)), e = Math.max(0, Math.min(1, (s - 0.55) / 0.4)), lean = e * e * (3 - 2 * e); j.rotation.y = i / N * Math.PI * 2 + s * 1.5; m.position.set(0, 0.15 + k * 0.75 + lean * 0.35, 1.75); m.rotation.x = -lean * 0.62; m.scale.setScalar(0.62 * k); m.tick(s + i); }));
+    }
     if (el === 'firering') { // a wall of fire rises in a circle; nobody comes near
       const g = new THREE.Group(), N = 12, list = Array.from({ length: N }, (_, i) => { const m = this.flameOf(PALETTE.firering); g.add(m); return { m, a: i / N * Math.PI * 2, i }; }); g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
       return this.run(g, 1.7, (p, dt, s) => list.forEach(({ m, a, i }) => { const k = Math.max(0.001, Math.min(1, Math.max(0, s - i * 0.02) / 0.3) * Math.min(1, (1.7 - s) / 0.35)), b = a + s * 1.8, h = 0.62 + Math.sin(s * 17 + i * 2.3) * 0.12; m.position.set(Math.cos(b) * 1.55, 0.75 * h * k, Math.sin(b) * 1.55); m.scale.set(0.55 * k, h * k, 0.55 * k); m.rotation.y = -b; }));
@@ -517,6 +547,7 @@ export class FX {
   sky(to, el) {
     if (el === 'waterfall') return this.waterfall(to);
     if (el === 'avalanche') return this.avalanche(to);
+    if (el === 'swordrain') return this.swordrain(to);
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
     if (el === 'ember' || el === 'drake') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
@@ -589,6 +620,24 @@ export class FX {
     return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
       this.ring(to, PALETTE.waterfall[1], { r: 6, life: 0.9 }); this.ring(to, PALETTE.waterfall[0], { r: 4, life: 0.7 });
       this.burst(V(to.x, 0.6, to.z), 'waterfall', { n: 80, speed: 7, life: 1.2, size: 0.17, up: 5, grav: -11 });
+    });
+  }
+
+  /** Eight burning swords fall around the target and stay stuck in the ground; the ninth is the biggest. Resolves when that one lands. */
+  swordrain(to) {
+    const g = new THREE.Group(), N = 9, list = Array.from({ length: N }, (_, i) => { const last = i === N - 1, a = i * 2.4, r = last ? 0 : 1.25 + (i * 0.37 % 1) * 0.8, m = this.swordOf(PALETTE.swordrain); g.add(m); return { m, last, i, x: Math.cos(a) * r, z: Math.sin(a) * r, size: last ? 1.9 : 0.95 + (i * 0.61 % 1) * 0.25, land: last ? 1.05 : 0.42 + i * 0.065, tip: [Math.sin(a) * 0.16, a * 1.3, Math.cos(a) * 0.16], done: false }; });
+    g.position.set(to.x, 0, to.z); let landed; const hit = new Promise(ok => { landed = ok; });
+    const end = this.run(g, 1.95, (p, dt, s) => {
+      if (s >= 1.05) landed();
+      list.forEach(q => {
+        const u = s - q.land, fall = Math.max(0, -u / 0.38), k = Math.max(0.001, Math.min(1, (1.95 - s) / 0.25)), wob = u > 0 ? Math.sin(u * 45) * 0.1 * Math.max(0, 1 - u * 2.5) : 0; q.m.visible = u > -0.38;
+        q.m.position.set(q.x, (q.last ? 1.5 : 1.75) * q.size + fall * 10, q.z); q.m.rotation.set(Math.PI + q.tip[0] * (q.last ? 0 : 1) + wob, q.last ? Math.PI / 2 : q.tip[1], q.last ? 0 : q.tip[2]); q.m.scale.setScalar(q.size * k); q.m.tick(s + q.i);
+        if (u > 0 && !q.done) { q.done = true; if (!q.last) this.burst(V(to.x + q.x, 0.2, to.z + q.z), 'swordrain', { n: 9, speed: 2.6, life: 0.5, size: 0.11, up: 2, grav: -4 }); }
+      });
+    });
+    return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
+      this.ring(to, PALETTE.swordrain[1], { r: 6, life: 0.8 }); this.ring(to, PALETTE.swordrain[0], { r: 4, life: 0.6 });
+      this.burst(V(to.x, 0.8, to.z), 'swordrain', { n: 70, speed: 7, life: 1.1, size: 0.2, up: 4, grav: -7 });
     });
   }
 

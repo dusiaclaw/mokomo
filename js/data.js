@@ -162,6 +162,12 @@ export const MOVES = {
   pileofbones: { name: 'Pile of Bones', el: 'ghost', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'pile', effect: 'guard', first: true, text: 'Goes first and falls apart. Whoever hits a pile of bones does 65% less damage this turn.' },
   ninelives: { name: 'Nine Lives', el: 'ghost', kind: 'self', cost: 26, heal: 27, acc: 100, uses: 2, fx: 'aura', look: 'lives', text: 'A cat has nine of them. Restores a good quarter of its health.' },
   sting: { name: 'Sting', el: 'bug', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'melee', look: 'sting', effect: 'weak', text: 'One quick stab with the stinger. The target hits 25% softer for 3 turns.' },
+  // The skeleton cat on his horse
+  flamesword: { name: 'Flame Sword', el: 'ghost', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'melee', look: 'flamesword', text: 'One big swing with a blade of blue fire. It never gets blunt.' },
+  swordrain: { name: 'Sword Rain', el: 'ghost', kind: 'hit', cost: 40, power: 52, acc: 70, uses: 3, fx: 'sky', look: 'swordrain', text: 'Nine flaming swords fall from the sky. An umbrella does not help.' },
+  nightgallop: { name: 'Night Gallop', el: 'dark', kind: 'hit', cost: 24, power: 24, acc: 96, uses: 5, fx: 'melee', look: 'nightgallop', first: true, text: 'Clip-clop, clip-clop, crash! Every hoofprint burns blue. Goes before normal moves.' },
+  midnightneigh: { name: 'Midnight Neigh', el: 'dark', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'neigh', effect: 'weak', text: 'The horse neighs, and fire comes out. The startled target hits 25% softer for 3 turns.' },
+  knightsoath: { name: 'Knight’s Oath', el: 'dark', kind: 'self', cost: 15, acc: 100, uses: 3, fx: 'aura', look: 'oath', effect: 'power', text: 'The horse rears up and seven swords salute. Hits 35% harder for 3 turns.' },
   // The ghost with the candle
   wisps: { name: 'Will-o’-Wisps', el: 'ghost', kind: 'hit', cost: 23, power: 16, acc: 93, uses: 6, fx: 'spray', look: 'wisps', effect: 'burn', text: 'His five little flames fly off and all land on the target. It burns for 3 turns.' },
   boo: { name: 'Boo!', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'boo', effect: 'weak', text: 'Opens his mouth as wide as it goes. The scared target hits 25% softer for 3 turns.' },

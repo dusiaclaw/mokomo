@@ -414,6 +414,70 @@ function doughLimbs(r, put, shade, id, { arm, reach, leg: [lx, ly, lz], thick })
   }
 }
 
+// --- The bones of Moskelekot, on his own feet and on his horse ---
+const BONES = { flatShading: false, vertexColors: true, roughness: 0.5, skin: { size: 1.1, scales: 0, relief: 0, crayon: 0.1, spots: 0 } }, ivory = (x, y, z, up) => up > 0 ? mix('#e4dfd0', '#fbf8ee', up * 0.8) : mix('#e4dfd0', '#a5a19b', -up * 0.85);
+/** Takes holes out of a shape; soft rounds their edges. */
+const hollow = (a, soft, ...holes) => { const f = (x, y, z) => { let p = a(x, y, z); for (const h of holes) { const q = -h(x, y, z), k = Math.max(soft - Math.abs(p - q), 0) / soft; p = Math.max(p, q) + k * k * soft / 4; } return p; }; f.min = a.min; f.max = a.max; return f; };
+/** One long bone from a to b with two knobs at each end. */
+const knobby = (a, b, t, knob = 1.45) => { const d = V(...b).sub(V(...a)).normalize(), s = V(d.y, -d.x, 0); if (s.lengthSq() < 0.01) s.set(1, 0, 0); s.normalize().multiplyScalar(t * 0.95); const e = [a, b].flatMap(p => [-1, 1].map(q => egg([p[0] + s.x * q, p[1] + s.y * q, p[2]], [t * knob, t * knob, t * knob]))); return melt(t * 0.9, stick(a, t, b, t), ...e); };
+/** The skeleton cat without its movements; HIP is the height of its hips in b; coarse above 1 makes it with fewer triangles. Every bone is a piece of its own, so everything can bend, rattle and turn. */
+function boneCat(r, b, id, HIP, coarse = 1) {
+  const plain = [[], [], [1, 1, 1]], blue = ['#1c62cf', '#3fa4f2', '#c9f2ff'], cut = hollow, bone = knobby, shape = (f, cell, paint) => sculpt(f, cell * coarse, paint), put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, BONES);
+  const pelvis = r.joint(b, 0, HIP, 0);
+  const basin = cut(melt(0.07, ...[-1, 1].flatMap(s => [egg([s * 0.135, 0.075, -0.01], [0.115, 0.105, 0.075]), stick([s * 0.15, 0, 0], 0.055, [s * 0.15, -0.055, 0], 0.052), stick([s * 0.13, -0.065, 0.02], 0.036, [0, -0.085, 0.045], 0.036)]), egg([0, 0.05, -0.05], [0.09, 0.12, 0.06])), 0.03, ...[-1, 1].map(s => egg([s * 0.115, 0.03, 0.02], [0.046, 0.032, 0.3])));
+  put(pelvis, once(id + '-pelvis', () => shape(basin, 0.024, ivory)));
+
+  // The spine: three free vertebrae, the chest, the neck. Each carries the next one, so that he can bend.
+  const ring = once(id + '-vertebra', () => shape(melt(0.02, egg([0, 0, 0], [0.062, 0.03, 0.055]), stick([0, 0, -0.04], 0.02, [0, -0.012, -0.09], 0.012), stick([-0.05, 0, -0.02], 0.016, [-0.085, 0.004, -0.03], 0.01), stick([0.05, 0, -0.02], 0.016, [0.085, 0.004, -0.03], 0.01)), 0.018, ivory));
+  const chain = (from, n, step, z = 0) => { const list = []; let j = from; for (let i = 0; i < n; i++) { j = r.joint(j, 0, i ? step : 0, i ? z : 0); put(j, ring); list.push(j); } return list; };
+  const start = r.joint(pelvis, 0, 0.165, -0.05), low = chain(start, 3, 0.062), chest = r.joint(low[2], 0, 0.055, 0), back = (y) => -0.028 - 0.05 * Math.sin(span(y, 0, 0.44) * PI);
+  for (let i = 0; i < 7; i++) { const y = 0.012 + i * 0.064; put(chest, ring, [0, y, back(y)]); }
+  // Six pairs of ribs; the lowest two pairs do not reach the breastbone
+  const cage = r.joint(chest, 0, 0, 0), RIBS = [[0.41, 0.15, 0.13], [0.35, 0.205, 0.175], [0.285, 0.24, 0.2], [0.22, 0.255, 0.205], [0.155, 0.245, 0.185], [0.095, 0.21, 0.15]];
+  put(cage, once(id + '-ribs', () => mergeGeometries(RIBS.flatMap(([y, w, d], i) => [-1, 1].map(s => {
+    const far = i > 3 ? 0.76 - (i - 4) * 0.12 : 1, pts = Array.from({ length: 10 }, (_, q) => { const u = q / 9 * far, a = u * PI * 0.93, x = Math.sin(a) ** 0.85 * w + 0.02; return [s * x, y + 0.035 * Math.sin(u * PI * 0.5) - 0.075 * u * u, 0.055 - Math.cos(a) * d * (u < 0.5 ? 0.72 : 1) + (u < 0.5 ? 0 : 0)]; });
+    return tint(tube(pts, u => 0.0245 * (1 - 0.12 * Math.abs(u - 0.5)) * (i > 3 ? blunt(u, 0.88) : 1), 22, 8), ivory);
+  })))));
+  put(cage, once(id + '-sternum', () => shape(melt(0.04, egg([0, 0.385, 0.185], [0.062, 0.042, 0.028]), stick([0, 0.36, 0.195], 0.034, [0, 0.2, 0.25], 0.03), stick([0, 0.2, 0.25], 0.03, [0, 0.125, 0.245], 0.016)), 0.018, ivory)));
+  const SH = [0.225, 0.41, 0.0]; put(cage, once(id + '-collar', () => mergeGeometries([-1, 1].map(s => shape(melt(0.02, stick([s * 0.03, 0.41, 0.17], 0.022, [s * 0.13, 0.445, 0.12], 0.02), stick([s * 0.13, 0.445, 0.12], 0.02, [s * SH[0], SH[1] + 0.01, SH[2]], 0.032), egg([s * 0.15, 0.32, -0.12], [0.072, 0.1, 0.022]), stick([s * 0.17, 0.38, -0.11], 0.026, [s * SH[0], SH[1], SH[2]], 0.03)), 0.02, ivory))))); // collar bones and shoulder blades
+  const neck = chain(r.joint(chest, 0, 0.475, -0.03), 2, 0.06, 0.005);
+
+  // Skull: a cat's ears, deep sockets with a blue light in each, and a jaw that opens
+  const head = r.head = r.joint(neck[1], 0, 0.03, 0.01), hold = r.joint(head, 0, 0, 0);
+  const socket = s => egg([s * 0.128, 0.285, 0.24], [0.098, 0.092, 0.13]), hole = melt(0.012, stick([0, 0.205, 0.32], 0.012, [-0.026, 0.165, 0.32], 0.017), stick([0, 0.205, 0.32], 0.012, [0.026, 0.165, 0.32], 0.017));
+  const solid = melt(0.07, egg([0, 0.33, -0.01], [0.305, 0.235, 0.27]), egg([0, 0.175, 0.13], [0.185, 0.085, 0.135]), ...[-1, 1].map(s => egg([s * 0.2, 0.2, 0.1], [0.085, 0.06, 0.12]))), flat = [-1, 1].map(s => melt(0.035, stick([s * 0.12, 0.49, -0.01], 0.05, [s * 0.265, 0.715, -0.01], 0.014), stick([s * 0.265, 0.42, -0.01], 0.05, [s * 0.265, 0.715, -0.01], 0.014), stick([s * 0.19, 0.46, -0.015], 0.055, [s * 0.262, 0.7, -0.015], 0.016)));
+  const sockets = [-1, 1].map(socket), skull = cut(melt(0.035, solid, ...flat), 0.05, ...sockets, (() => { const f = (x, y, z) => Math.max(hole(x, y, 0.32), Math.abs(z - 0.27) - 0.075); return f; })());
+  put(hold, once(id + '-skull', () => shape(skull, 0.025, (x, y, z, up) => { const deep = Math.min(sockets[0](x, y, z), sockets[1](x, y, z)), nose = Math.abs(x) < 0.07 && z > 0.17 ? hole(x, y, 0.32) : 1; return mix(mix(ivory(x, y, z, up), '#0d2450', span(-0.002 - deep, 0, 0.03)), '#2b2d38', span(0.014 - nose, 0, 0.016)); })));
+  for (const s of [-1, 1]) {
+    const at = r.joint(hold, s * 0.128, 0.283, 0.165); at.rotation.y = s * 0.22; r.livelyEye(at, 0, 0, 0, 0.074, [], '#0d2450', 0, -s * 0.2, '#2b86f0', 0.42, { pupil: blue[2] });
+  }
+  // Teeth stand on a bow; the two fangs are the biggest
+  const enamel = { flatShading: false, roughness: 0.28 }, fang = (x, y, h, w, down, bow) => { const a = Math.asin(Math.max(-1, Math.min(1, x / bow))), g = new THREE.ConeGeometry(w, h, 10).translate(0, h / 2 - 0.006, 0); if (down) g.rotateX(PI); return g.scale(1, 1, 0.75).rotateY(a).translate(x, y, 0.105 + Math.cos(a) * bow * 0.85); };
+  r.add(hold, once(id + '-teeth-up', () => mergeGeometries([[-0.142, 0.045], [-0.045, 0.045], [-0.015, 0.04], [0.015, 0.04], [0.045, 0.045], [0.142, 0.045]].map(([x, h]) => fang(x, 0.118, h, 0.019, true, 0.17)).concat([-1, 1].map(s => fang(s * 0.092, 0.122, 0.115, 0.03, true, 0.17))))), '#fffdf4', ...plain, 0, enamel);
+  const jaw = r.joint(hold, 0, 0.165, 0.0, r.jaws); jaw.userData.open = 0.6;
+  put(jaw, once(id + '-jaw', () => shape(melt(0.03, rope([[-0.215, 0.02, 0.0], [-0.2, -0.09, 0.03], [-0.13, -0.155, 0.16], [0, -0.17, 0.235], [0.13, -0.155, 0.16], [0.2, -0.09, 0.03], [0.215, 0.02, 0.0]], u => 0.036 + 0.014 * Math.sin(u * PI), 18), egg([0, -0.165, 0.215], [0.085, 0.045, 0.045])), 0.021, ivory)));
+  r.add(jaw, once(id + '-teeth-down', () => mergeGeometries([-0.11, -0.066, -0.022, 0.022, 0.066, 0.11].map((x, i) => fang(x, -0.135, i === 0 || i === 5 ? 0.062 : 0.044, 0.019, false, 0.16)))), '#fffdf4', ...plain, 0, enamel);
+  r.add(hold, new THREE.SphereGeometry(1, 20, 14), '#23242e', [0, 0.1, 0.035], [], [0.14, 0.06, 0.1], 0, { flatShading: false, roughness: 0.9 });
+
+  // Arms, raised as in the drawing. The hands have three fingers and a thumb.
+  const EL = [0.2, 0.165, 0.02], HA = [0.295, 0.42, 0.05], fore = HA.map((v, i) => v - EL[i]);
+  const hand = once(id + '-hand', () => shape(melt(0.014, egg([0, 0.035, 0], [0.058, 0.045, 0.03]), ...[[-0.04, -0.075], [0, 0.0], [0.04, 0.075]].flatMap(([x, w]) => [stick([x, 0.06, 0], 0.016, [(x + w) / 2 * 1.05, 0.105, 0], 0.014), egg([w * 0.86, 0.125, 0.0], [0.022, 0.03, 0.021]), egg([w * 1.08, 0.175 - Math.abs(w) * 0.12, 0.006], [0.02, 0.027, 0.019])]), stick([-0.045, 0.02, 0], 0.016, [-0.09, 0.05, 0.012], 0.014), egg([-0.112, 0.075, 0.016], [0.021, 0.027, 0.02])), 0.0135, ivory));
+  const hands = [-1, 1].map(s => {
+    const a = r.joint(cage, s * SH[0], SH[1], SH[2], r.arms), m = r.joint(a, 0, 0, 0); m.scale.x = s; const up = r.joint(m, 0, 0, 0), e = r.joint(up, ...EL); put(up, once(id + '-upper-arm', () => shape(bone([0.01, 0.005, 0], EL.map(v => v * 0.93), 0.03), 0.018, ivory)));
+    put(e, once(id + '-forearm', () => shape(bone(fore.map(v => v * 0.07), fore.map(v => v * 0.93), 0.027), 0.018, ivory))); const h = r.joint(e, ...fore); h.rotation.z = -0.12; const wave = r.joint(h, 0, 0, 0, r.hands); put(wave, hand); r.limber(a, EL, HA, { root: up, elbowJoint: e, idle: ['drawn', 'drawn', 'wave', 'drawn', 'open', 'drawn', 'wave'] }); return wave;
+  });
+
+  // Legs with real knees and ankles
+  const T = 0.3, S = 0.265, thigh = once(id + '-thigh', () => shape(bone([0, -0.012, 0], [0, -T + 0.03, 0], 0.036), 0.021, ivory)), shin = once(id + '-shin', () => shape(melt(0.02, bone([0, -0.028, 0], [0, -S + 0.025, 0], 0.031), egg([0, 0.004, 0.026], [0.037, 0.037, 0.028])), 0.02, ivory));
+  const foot = once(id + '-foot', () => shape(melt(0.018, egg([0, -0.028, -0.02], [0.05, 0.036, 0.055]), ...[-0.058, 0, 0.058].flatMap(x => [stick([x * 0.4, -0.03, 0.01], 0.024, [x * 0.9, -0.036, 0.075], 0.022), egg([x * 1.12, -0.038, 0.115 - Math.abs(x) * 0.25], [0.033, 0.03, 0.046])])), 0.018, ivory));
+  const legs = [-1, 1].map(s => { const h = r.joint(pelvis, s * 0.152, -0.065, 0), k = r.joint(h, 0, -T, 0), f = r.joint(k, 0, -S, 0); put(h, thigh); put(k, shin); put(f, foot, [], [0, s * 0.22, 0]); return { h, k, f, s }; });
+
+  // The tail: ten vertebrae and a blue flame that never goes out
+  const root = r.joint(pelvis, 0.035, 0.05, -0.1); root.rotation.set(-1.85, -1.1, 0, 'YXZ'); const link = once(id + '-link', () => shape(melt(0.016, egg([0, 0.028, 0], [0.04, 0.033, 0.04]), egg([0, 0.028, 0], [0.047, 0.014, 0.047])), 0.0155, ivory)), links = []; for (let i = 0, j = root; i < 10; i++) { j = r.joint(j, 0, i ? 0.057 * (1 - (i - 1) * 0.02) : 0, 0); const q = 1.12 - i * 0.03; put(j, link, [], [], [q, 1, q]); links.push(j); }
+  const fire = r.joint(links[9], 0, 0.05, 0), tongues = [[1, 0], [0.7, 1], [0.42, 2]].map(([k, i]) => { const j = r.joint(fire, 0, 0, 0); r.add(j, once(id + '-flame' + i, () => shape(melt(0.05, egg([0, 0.1, 0], [0.092, 0.1, 0.092]), stick([0, 0.12, 0], 0.07, [0.012, 0.33, 0], 0.007), ...[0, 1, 2, 3, 4].map(n => { const a = n * 1.257 + 0.4, c = Math.cos(a), d = Math.sin(a), h = 0.21 + (n * 0.37 % 1) * 0.07; return stick([c * 0.05, 0.1, d * 0.05], 0.042, [c * 0.1, h, d * 0.1], 0.006); })), 0.022, () => '#ffffff').scale(k, k * (1 - i * 0.04), k)), blue[i], ...plain, 0.85, { flatShading: false, roughness: 0.6, transparent: true, opacity: [0.5, 0.72, 1][i], depthWrite: i === 2 }).renderOrder = 3 + i; return j; });
+  return { pelvis, low, cage, neck, hold, hands, legs, root, links, tongues };
+}
+
 class Rig {
   constructor(cid) {
     this.cid = cid;
@@ -2231,63 +2295,7 @@ const builders = {
 
   // A skeleton cat after a family drawing and its design sheet. Every bone is a piece of its own, so everything can bend, rattle and turn.
   moskelekot(r) {
-    const plain = [[], [], [1, 1, 1]], coat = { flatShading: false, vertexColors: true, roughness: 0.5, skin: { size: 1.1, scales: 0, relief: 0, crayon: 0.1, spots: 0 } }, put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, coat);
-    const ivory = (x, y, z, up) => up > 0 ? mix('#e4dfd0', '#fbf8ee', up * 0.8) : mix('#e4dfd0', '#a5a19b', -up * 0.85), blue = ['#1c62cf', '#3fa4f2', '#c9f2ff'];
-    const cut = (a, soft, ...holes) => { const f = (x, y, z) => { let p = a(x, y, z); for (const h of holes) { const q = -h(x, y, z), k = Math.max(soft - Math.abs(p - q), 0) / soft; p = Math.max(p, q) + k * k * soft / 4; } return p; }; f.min = a.min; f.max = a.max; return f; };
-    // One long bone from a to b with two knobs at each end
-    const bone = (a, b, t, knob = 1.45) => { const d = V(...b).sub(V(...a)).normalize(), s = V(d.y, -d.x, 0); if (s.lengthSq() < 0.01) s.set(1, 0, 0); s.normalize().multiplyScalar(t * 0.95); const e = [a, b].flatMap(p => [-1, 1].map(q => egg([p[0] + s.x * q, p[1] + s.y * q, p[2]], [t * knob, t * knob, t * knob]))); return melt(t * 0.9, stick(a, t, b, t), ...e); };
-    const b = r.joint(r.body, 0, 0, 0), HIP = 0.72; b.scale.setScalar(0.9); const pelvis = r.joint(b, 0, HIP, 0);
-    const basin = cut(melt(0.07, ...[-1, 1].flatMap(s => [egg([s * 0.135, 0.075, -0.01], [0.115, 0.105, 0.075]), stick([s * 0.15, 0, 0], 0.055, [s * 0.15, -0.055, 0], 0.052), stick([s * 0.13, -0.065, 0.02], 0.036, [0, -0.085, 0.045], 0.036)]), egg([0, 0.05, -0.05], [0.09, 0.12, 0.06])), 0.03, ...[-1, 1].map(s => egg([s * 0.115, 0.03, 0.02], [0.046, 0.032, 0.3])));
-    put(pelvis, once('moskelekot-pelvis', () => sculpt(basin, 0.024, ivory)));
-
-    // The spine: three free vertebrae, the chest, the neck. Each carries the next one, so that he can bend.
-    const ring = once('moskelekot-vertebra', () => sculpt(melt(0.02, egg([0, 0, 0], [0.062, 0.03, 0.055]), stick([0, 0, -0.04], 0.02, [0, -0.012, -0.09], 0.012), stick([-0.05, 0, -0.02], 0.016, [-0.085, 0.004, -0.03], 0.01), stick([0.05, 0, -0.02], 0.016, [0.085, 0.004, -0.03], 0.01)), 0.018, ivory));
-    const chain = (from, n, step, z = 0) => { const list = []; let j = from; for (let i = 0; i < n; i++) { j = r.joint(j, 0, i ? step : 0, i ? z : 0); put(j, ring); list.push(j); } return list; };
-    const start = r.joint(pelvis, 0, 0.165, -0.05), low = chain(start, 3, 0.062), chest = r.joint(low[2], 0, 0.055, 0), back = (y) => -0.028 - 0.05 * Math.sin(span(y, 0, 0.44) * PI);
-    for (let i = 0; i < 7; i++) { const y = 0.012 + i * 0.064; put(chest, ring, [0, y, back(y)]); }
-    // Six pairs of ribs; the lowest two pairs do not reach the breastbone
-    const cage = r.joint(chest, 0, 0, 0), RIBS = [[0.41, 0.15, 0.13], [0.35, 0.205, 0.175], [0.285, 0.24, 0.2], [0.22, 0.255, 0.205], [0.155, 0.245, 0.185], [0.095, 0.21, 0.15]];
-    put(cage, once('moskelekot-ribs', () => mergeGeometries(RIBS.flatMap(([y, w, d], i) => [-1, 1].map(s => {
-      const far = i > 3 ? 0.76 - (i - 4) * 0.12 : 1, pts = Array.from({ length: 10 }, (_, q) => { const u = q / 9 * far, a = u * PI * 0.93, x = Math.sin(a) ** 0.85 * w + 0.02; return [s * x, y + 0.035 * Math.sin(u * PI * 0.5) - 0.075 * u * u, 0.055 - Math.cos(a) * d * (u < 0.5 ? 0.72 : 1) + (u < 0.5 ? 0 : 0)]; });
-      return tint(tube(pts, u => 0.0245 * (1 - 0.12 * Math.abs(u - 0.5)) * (i > 3 ? blunt(u, 0.88) : 1), 22, 8), ivory);
-    })))));
-    put(cage, once('moskelekot-sternum', () => sculpt(melt(0.04, egg([0, 0.385, 0.185], [0.062, 0.042, 0.028]), stick([0, 0.36, 0.195], 0.034, [0, 0.2, 0.25], 0.03), stick([0, 0.2, 0.25], 0.03, [0, 0.125, 0.245], 0.016)), 0.018, ivory)));
-    const SH = [0.225, 0.41, 0.0]; put(cage, once('moskelekot-collar', () => mergeGeometries([-1, 1].map(s => sculpt(melt(0.02, stick([s * 0.03, 0.41, 0.17], 0.022, [s * 0.13, 0.445, 0.12], 0.02), stick([s * 0.13, 0.445, 0.12], 0.02, [s * SH[0], SH[1] + 0.01, SH[2]], 0.032), egg([s * 0.15, 0.32, -0.12], [0.072, 0.1, 0.022]), stick([s * 0.17, 0.38, -0.11], 0.026, [s * SH[0], SH[1], SH[2]], 0.03)), 0.02, ivory))))); // collar bones and shoulder blades
-    const neck = chain(r.joint(chest, 0, 0.475, -0.03), 2, 0.06, 0.005);
-
-    // Skull: a cat's ears, deep sockets with a blue light in each, and a jaw that opens
-    const head = r.head = r.joint(neck[1], 0, 0.03, 0.01), hold = r.joint(head, 0, 0, 0);
-    const socket = s => egg([s * 0.128, 0.285, 0.24], [0.098, 0.092, 0.13]), hole = melt(0.012, stick([0, 0.205, 0.32], 0.012, [-0.026, 0.165, 0.32], 0.017), stick([0, 0.205, 0.32], 0.012, [0.026, 0.165, 0.32], 0.017));
-    const solid = melt(0.07, egg([0, 0.33, -0.01], [0.305, 0.235, 0.27]), egg([0, 0.175, 0.13], [0.185, 0.085, 0.135]), ...[-1, 1].map(s => egg([s * 0.2, 0.2, 0.1], [0.085, 0.06, 0.12]))), flat = [-1, 1].map(s => melt(0.035, stick([s * 0.12, 0.49, -0.01], 0.05, [s * 0.265, 0.715, -0.01], 0.014), stick([s * 0.265, 0.42, -0.01], 0.05, [s * 0.265, 0.715, -0.01], 0.014), stick([s * 0.19, 0.46, -0.015], 0.055, [s * 0.262, 0.7, -0.015], 0.016)));
-    const sockets = [-1, 1].map(socket), skull = cut(melt(0.035, solid, ...flat), 0.05, ...sockets, (() => { const f = (x, y, z) => Math.max(hole(x, y, 0.32), Math.abs(z - 0.27) - 0.075); return f; })());
-    put(hold, once('moskelekot-skull', () => sculpt(skull, 0.025, (x, y, z, up) => { const deep = Math.min(sockets[0](x, y, z), sockets[1](x, y, z)), nose = Math.abs(x) < 0.07 && z > 0.17 ? hole(x, y, 0.32) : 1; return mix(mix(ivory(x, y, z, up), '#0d2450', span(-0.002 - deep, 0, 0.03)), '#2b2d38', span(0.014 - nose, 0, 0.016)); })));
-    for (const s of [-1, 1]) {
-      const at = r.joint(hold, s * 0.128, 0.283, 0.165); at.rotation.y = s * 0.22; r.livelyEye(at, 0, 0, 0, 0.074, [], '#0d2450', 0, -s * 0.2, '#2b86f0', 0.42, { pupil: blue[2] });
-    }
-    // Teeth stand on a bow; the two fangs are the biggest
-    const enamel = { flatShading: false, roughness: 0.28 }, fang = (x, y, h, w, down, bow) => { const a = Math.asin(Math.max(-1, Math.min(1, x / bow))), g = new THREE.ConeGeometry(w, h, 10).translate(0, h / 2 - 0.006, 0); if (down) g.rotateX(PI); return g.scale(1, 1, 0.75).rotateY(a).translate(x, y, 0.105 + Math.cos(a) * bow * 0.85); };
-    r.add(hold, once('moskelekot-teeth-up', () => mergeGeometries([[-0.142, 0.045], [-0.045, 0.045], [-0.015, 0.04], [0.015, 0.04], [0.045, 0.045], [0.142, 0.045]].map(([x, h]) => fang(x, 0.118, h, 0.019, true, 0.17)).concat([-1, 1].map(s => fang(s * 0.092, 0.122, 0.115, 0.03, true, 0.17))))), '#fffdf4', ...plain, 0, enamel);
-    const jaw = r.joint(hold, 0, 0.165, 0.0, r.jaws); jaw.userData.open = 0.6;
-    put(jaw, once('moskelekot-jaw', () => sculpt(melt(0.03, rope([[-0.215, 0.02, 0.0], [-0.2, -0.09, 0.03], [-0.13, -0.155, 0.16], [0, -0.17, 0.235], [0.13, -0.155, 0.16], [0.2, -0.09, 0.03], [0.215, 0.02, 0.0]], u => 0.036 + 0.014 * Math.sin(u * PI), 18), egg([0, -0.165, 0.215], [0.085, 0.045, 0.045])), 0.021, ivory)));
-    r.add(jaw, once('moskelekot-teeth-down', () => mergeGeometries([-0.11, -0.066, -0.022, 0.022, 0.066, 0.11].map((x, i) => fang(x, -0.135, i === 0 || i === 5 ? 0.062 : 0.044, 0.019, false, 0.16)))), '#fffdf4', ...plain, 0, enamel);
-    r.add(hold, new THREE.SphereGeometry(1, 20, 14), '#23242e', [0, 0.1, 0.035], [], [0.14, 0.06, 0.1], 0, { flatShading: false, roughness: 0.9 });
-
-    // Arms, raised as in the drawing. The hands have three fingers and a thumb.
-    const EL = [0.2, 0.165, 0.02], HA = [0.295, 0.42, 0.05], fore = HA.map((v, i) => v - EL[i]);
-    const hand = once('moskelekot-hand', () => sculpt(melt(0.014, egg([0, 0.035, 0], [0.058, 0.045, 0.03]), ...[[-0.04, -0.075], [0, 0.0], [0.04, 0.075]].flatMap(([x, w]) => [stick([x, 0.06, 0], 0.016, [(x + w) / 2 * 1.05, 0.105, 0], 0.014), egg([w * 0.86, 0.125, 0.0], [0.022, 0.03, 0.021]), egg([w * 1.08, 0.175 - Math.abs(w) * 0.12, 0.006], [0.02, 0.027, 0.019])]), stick([-0.045, 0.02, 0], 0.016, [-0.09, 0.05, 0.012], 0.014), egg([-0.112, 0.075, 0.016], [0.021, 0.027, 0.02])), 0.0135, ivory));
-    const hands = [-1, 1].map(s => {
-      const a = r.joint(cage, s * SH[0], SH[1], SH[2], r.arms), m = r.joint(a, 0, 0, 0); m.scale.x = s; const up = r.joint(m, 0, 0, 0), e = r.joint(up, ...EL); put(up, once('moskelekot-upper-arm', () => sculpt(bone([0.01, 0.005, 0], EL.map(v => v * 0.93), 0.03), 0.018, ivory)));
-      put(e, once('moskelekot-forearm', () => sculpt(bone(fore.map(v => v * 0.07), fore.map(v => v * 0.93), 0.027), 0.018, ivory))); const h = r.joint(e, ...fore); h.rotation.z = -0.12; const wave = r.joint(h, 0, 0, 0, r.hands); put(wave, hand); r.limber(a, EL, HA, { root: up, elbowJoint: e, idle: ['drawn', 'drawn', 'wave', 'drawn', 'open', 'drawn', 'wave'] }); return wave;
-    });
-
-    // Legs with real knees and ankles
-    const T = 0.3, S = 0.265, thigh = once('moskelekot-thigh', () => sculpt(bone([0, -0.012, 0], [0, -T + 0.03, 0], 0.036), 0.021, ivory)), shin = once('moskelekot-shin', () => sculpt(melt(0.02, bone([0, -0.028, 0], [0, -S + 0.025, 0], 0.031), egg([0, 0.004, 0.026], [0.037, 0.037, 0.028])), 0.02, ivory));
-    const foot = once('moskelekot-foot', () => sculpt(melt(0.018, egg([0, -0.028, -0.02], [0.05, 0.036, 0.055]), ...[-0.058, 0, 0.058].flatMap(x => [stick([x * 0.4, -0.03, 0.01], 0.024, [x * 0.9, -0.036, 0.075], 0.022), egg([x * 1.12, -0.038, 0.115 - Math.abs(x) * 0.25], [0.033, 0.03, 0.046])])), 0.018, ivory));
-    const legs = [-1, 1].map(s => { const h = r.joint(pelvis, s * 0.152, -0.065, 0), k = r.joint(h, 0, -T, 0), f = r.joint(k, 0, -S, 0); put(h, thigh); put(k, shin); put(f, foot, [], [0, s * 0.22, 0]); return { h, k, f, s }; });
-
-    // The tail: ten vertebrae and a blue flame that never goes out
-    const root = r.joint(pelvis, 0.035, 0.05, -0.1); root.rotation.set(-1.85, -1.1, 0, 'YXZ'); const link = once('moskelekot-link', () => sculpt(melt(0.016, egg([0, 0.028, 0], [0.04, 0.033, 0.04]), egg([0, 0.028, 0], [0.047, 0.014, 0.047])), 0.0155, ivory)), links = []; for (let i = 0, j = root; i < 10; i++) { j = r.joint(j, 0, i ? 0.057 * (1 - (i - 1) * 0.02) : 0, 0); const q = 1.12 - i * 0.03; put(j, link, [], [], [q, 1, q]); links.push(j); }
-    const fire = r.joint(links[9], 0, 0.05, 0), tongues = [[1, 0], [0.7, 1], [0.42, 2]].map(([k, i]) => { const j = r.joint(fire, 0, 0, 0); r.add(j, once('moskelekot-flame' + i, () => sculpt(melt(0.05, egg([0, 0.1, 0], [0.092, 0.1, 0.092]), stick([0, 0.12, 0], 0.07, [0.012, 0.33, 0], 0.007), ...[0, 1, 2, 3, 4].map(n => { const a = n * 1.257 + 0.4, c = Math.cos(a), d = Math.sin(a), h = 0.21 + (n * 0.37 % 1) * 0.07; return stick([c * 0.05, 0.1, d * 0.05], 0.042, [c * 0.1, h, d * 0.1], 0.006); })), 0.022, () => '#ffffff').scale(k, k * (1 - i * 0.04), k)), blue[i], ...plain, 0.85, { flatShading: false, roughness: 0.6, transparent: true, opacity: [0.5, 0.72, 1][i], depthWrite: i === 2 }).renderOrder = 3 + i; return j; });
+    const b = r.joint(r.body, 0, 0, 0), T = 0.3, S = 0.265; b.scale.setScalar(0.9); const { pelvis, low, cage, neck, hold, hands, legs, root, links, tongues } = boneCat(r, b, 'moskelekot', 0.72);
 
     const glide = (now, want, k) => now + (want - now) * k; let last = null, go = 0, step = 0, turn = 0, rattle = 0, down = 0;
     r.ticks.push((k, lift) => {
@@ -2310,6 +2318,106 @@ const builders = {
       tongues.forEach((j, i) => { const q = k * (7.5 + i * 2.1) + i * 1.9, big = 1 + lift * 0.35 + (a === 'cast' ? 0.3 * Math.sin(p * PI) : 0); j.scale.set(big * (1 + Math.sin(q * 1.2) * 0.07), big * (1 + Math.sin(q) * 0.13), big * (1 + Math.cos(q * 1.1) * 0.07)); j.rotation.set(Math.sin(q * 0.5) * 0.09, q * 0.12, Math.cos(q * 0.6) * 0.09); });
     });
     r.weight = 0.85; r.core = 0.95; r.loose = true; r.mouth.set(0, 1.62, 0.4); r.rear = V(0, 0.68, -0.3);
+  },
+
+  // Moskelekot has grown up: the same cat, now riding a horse of bones, after a family drawing and its design sheet. Blue fire burns on both tails, in the mouth of the horse and on his sword.
+  moskelekotikon(r) {
+    const id = 'moskelekotikon', plain = [[], [], [1, 1, 1]], blue = ['#1c62cf', '#3fa4f2', '#c9f2ff'], enamel = { flatShading: false, roughness: 0.28 }, put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, BONES), lie = (j, d) => j.quaternion.setFromUnitVectors(V(0, -1, 0), V(...d).normalize());
+    const HY = 0.86, HZ = -0.37, b = r.joint(r.body, 0, 0, 0), horse = r.joint(b, 0, HY, HZ), trunk = r.joint(horse, 0, -HY, -HZ); b.scale.setScalar(0.92); // the horse turns around its hips, so that it can rear up; everything on the trunk is measured from the ground
+
+    // Backbone, ribs, breastbone, shoulder blades and the big round hips
+    put(trunk, once(id + '-spine', () => { const v = sculpt(melt(0.025, egg([0, 0, 0], [0.062, 0.046, 0.04]), stick([0, 0.02, 0], 0.024, [0, 0.082, -0.012], 0.014), stick([-0.04, 0.01, 0], 0.02, [-0.095, 0.012, 0], 0.013), stick([0.04, 0.01, 0], 0.02, [0.095, 0.012, 0], 0.013)), 0.026, ivory); return mergeGeometries(Array.from({ length: 10 }, (_, i) => v.clone().translate(0, 1.1 - 0.018 * Math.sin(i / 9 * PI), 0.3 - i * 0.082))); }));
+    put(trunk, once(id + '-barrel', () => mergeGeometries(Array.from({ length: 7 }, (_, i) => [-1, 1].map(s => {
+      const far = i > 4 ? 0.8 - (i - 5) * 0.12 : 1, w = [0.185, 0.21, 0.225, 0.23, 0.23, 0.22, 0.205][i], pts = Array.from({ length: 10 }, (_, q) => { const a = q / 9 * far * PI * 0.95; return [s * (Math.sin(a) ** 0.85 * w + 0.015), 0.87 + Math.cos(a) * 0.235, 0.31 - i * 0.078 - 0.07 * Math.sin(a * 0.5) + (i < 1 ? 0.07 * (1 - Math.cos(a)) * 0.5 : 0)]; });
+      return tint(tube(pts, u => 0.0255 * (i > 4 ? blunt(u, 0.9) : 1), 18, 7), ivory);
+    })).flat())));
+    put(trunk, once(id + '-breast', () => sculpt(melt(0.04, stick([0, 0.76, 0.4], 0.03, [0, 0.645, 0.3], 0.036), stick([0, 0.645, 0.3], 0.036, [0, 0.632, -0.06], 0.026)), 0.022, ivory)));
+    put(trunk, once(id + '-shoulders', () => mergeGeometries([-1, 1].map(s => sculpt(melt(0.05, stick([s * 0.19, 0.83, 0.385], 0.058, [s * 0.165, 1.0, 0.31], 0.044), egg([s * 0.135, 1.06, 0.27], [0.038, 0.1, 0.085])), 0.024, ivory)))));
+    put(trunk, once(id + '-hips', () => sculpt(melt(0.05, ...[-1, 1].flatMap(s => [egg([s * 0.118, 0.965, -0.385], [0.066, 0.15, 0.15]), stick([s * 0.09, 1.04, -0.36], 0.05, [0, 1.09, -0.37], 0.045)])), 0.025, ivory)));
+
+    // Legs: shoulder and knee in front; hip, knee and heel behind. Dark hooves with a notch.
+    const FK = [0, -0.39, -0.03], BK = [0.012, -0.23, 0.13], BH = [0, -0.21, -0.2], part = (v, k) => v.map(q => q * k), long = (v, t, cap = 0) => { const a = knobby(part(v, 0.07), part(v, 0.93), t); return cap ? melt(0.02, a, egg([0, -0.005, cap], [t * 1.15, t * 1.2, t * 0.8])) : a; };
+    const cannon = z => melt(0.025, knobby([0, -0.03, 0], [z * 0.12, -0.265, z * 0.75], 0.041), stick([0, -0.265, z * 0.75], 0.044, [0, -0.35, z], 0.05), egg([0, -0.005, z ? -0.03 : 0.036], [0.047, 0.05, 0.034]));
+    const hoof = once(id + '-hoof', () => sculpt(hollow(wedge([0, 0.052, 0.012], [0.078, 0.06], [0.092, 0.066], 0.052, 0.022), 0.012, stick([0, -0.03, 0.12], 0.02, [0, 0.12, 0.085], 0.012)), 0.02, (x, y, z, up) => mix('#4b4c50', '#77787c', Math.max(0, up) * 0.7 + y * 2)));
+    const geo = (name, make, cell = 0.029) => once(id + '-' + name, () => sculpt(make(), cell, ivory)), fronts = [-1, 1].map(s => {
+      const h = r.joint(trunk, s * 0.18, 0.81, 0.385), k = r.joint(h, ...FK); put(h, geo('front-upper', () => long(FK, 0.05))); put(k, geo('front-lower', () => cannon(0))); put(k, hoof, [0, -0.42, 0.01]); return { h, k, s };
+    }), backs = [-1, 1].map(s => {
+      const h = r.joint(trunk, s * 0.165, HY, HZ), k = r.joint(h, s * BK[0], BK[1], BK[2]), f = r.joint(k, ...BH); put(h, geo('back-upper', () => long([0, BK[1], BK[2]], 0.055))); put(k, geo('back-middle', () => long(BH, 0.046, 0.03))); put(f, geo('back-lower', () => cannon(0.07))); put(f, hoof, [0, -0.42, 0.08]); return { h, k, f, s };
+    });
+
+    // Neck of seven bones, a long skull and a jaw full of fire
+    const collar = r.joint(trunk, 0, 1.07, 0.32), ring = geo('neck', () => melt(0.022, egg([0, 0.03, 0], [0.058, 0.036, 0.058]), egg([0, 0.032, 0], [0.078, 0.017, 0.074]), stick([0, 0.03, -0.05], 0.024, [0, 0.038, -0.105], 0.013))), neck = []; for (let i = 0, j = collar; i < 7; i++) { j = r.joint(j, 0, i ? 0.063 : 0, 0); const q = 1.12 - i * 0.045; put(j, ring, [], [], [q, 1, q]); neck.push(j); }
+    const head = r.joint(neck[6], 0, 0.07, 0.0), sockets = [-1, 1].map(s => egg([s * 0.158, 0.035, 0.2], [0.09, 0.074, 0.08])), nostrils = [-1, 1].map(s => egg([s * 0.038, 0.05, 0.565], [0.025, 0.036, 0.055]));
+    const bones = melt(0.06, egg([0, 0, 0.11], [0.13, 0.125, 0.16]), stick([0, 0.005, 0.2], 0.1, [0, -0.012, 0.5], 0.068), egg([0, -0.012, 0.54], [0.08, 0.068, 0.075]), ...[-1, 1].map(s => egg([s * 0.108, 0.035, 0.2], [0.066, 0.083, 0.095])));
+    put(head, once(id + '-horse-skull', () => sculpt(hollow(bones, 0.02, ...sockets, ...nostrils), 0.018, (x, y, z, up) => {
+      const eye = Math.min(...sockets.map(f => f(x, y, z))), nose = Math.min(...nostrils.map(f => f(x, y, z)));
+      return mix(mix(ivory(x, y, z, up), '#0d2450', span(0.002 - eye, 0, 0.012)), '#1d1e24', span(0.013 - nose, 0, 0.01));
+    })));
+    const pupils = [-1, 1].map(s => {
+      const at = r.joint(head, s * 0.112, 0.035, 0.2); at.rotation.y = s * 1.12; r.livelyEye(at, 0, 0, 0, 0.066, [], '#0d2450', 0, -s * 0.35, '#0d2450', 0.02, { pupil: blue[2] }); const g = r.gaze[r.gaze.length - 1];
+      return [[1, 0], [0.55, 1]].map(([k, i]) => r.tag(r.add(g, once(id + '-pupil', () => sculpt(melt(0.012, egg([0, -0.01, 0], [0.025, 0.026, 0.009]), stick([0, 0, 0], 0.019, [0.004, 0.05, -0.012], 0.003)), 0.009, () => '#ffffff')), i ? blue[2] : '#2b86f0', [0, i ? 0.006 : 0.01, 0.063 + i * 0.005], [0, 0, -s * 0.6], [k, k, 1], 0.7, { flatShading: false, roughness: 0.5 }), i ? 'pupil' : 'glow'));
+    });
+    const tooth = (x, y, z, h) => new THREE.CapsuleGeometry(0.0155, h, 2, 7).scale(1, 1, 0.8).translate(x, y, z), row = [[0.014, 0.598], [0.043, 0.582], [0.064, 0.55]].flatMap(([x, z]) => [[-x, z], [x, z]]), cheek = [0.44, 0.4, 0.36, 0.32, 0.28].flatMap(z => [[-0.062, z], [0.062, z]]);
+    r.add(head, once(id + '-horse-teeth-up', () => mergeGeometries([...row.map(([x, z]) => tooth(x, -0.077, z, 0.028)), ...cheek.map(([x, z]) => tooth(x, -0.071 - (0.44 - z) * 0.12, z, 0.018))])), '#fffdf4', ...plain, 0, enamel);
+    const hinge = r.joint(head, 0, -0.045, 0.07), jaw = r.joint(hinge, 0, 0, 0, r.jaws); hinge.rotation.x = 0.36; jaw.userData.open = 0.38;
+    put(jaw, once(id + '-horse-jaw', () => sculpt(melt(0.04, ...[-1, 1].flatMap(s => [stick([s * 0.088, 0.01, 0], 0.032, [s * 0.082, -0.1, 0.06], 0.042), stick([s * 0.082, -0.1, 0.06], 0.042, [s * 0.038, -0.062, 0.4], 0.027)]), egg([0, -0.055, 0.44], [0.062, 0.034, 0.058])), 0.024, ivory)));
+    r.add(jaw, once(id + '-horse-teeth-down', () => mergeGeometries([...row.slice(0, 4).map(([x, z]) => tooth(x * 0.9, -0.022, z - 0.115, 0.024)), ...cheek.slice(0, 8).map(([x, z]) => tooth(x * 0.95, -0.03, z - 0.1, 0.012))])), '#fffdf4', ...plain, 0, enamel);
+
+    // Flames: one shape for the tail and one for the mouth
+    const flame = (R, H, lean = 0.012) => melt(R * 0.5, egg([0, R, 0], [R, R * 1.1, R]), stick([0, R * 1.2, 0], R * 0.76, [lean, H, 0], 0.007), ...[0, 1, 2, 3, 4].map(n => { const a = n * 1.257 + 0.4, c = Math.cos(a), d = Math.sin(a), h = H * (0.62 + (n * 0.37 % 1) * 0.22); return stick([c * R * 0.5, R, d * R * 0.5], R * 0.46, [c * R * 1.08, h, d * R * 1.08], 0.006); }));
+    const throat = r.joint(head, 0, -0.1, 0.36), breath = blaze(r, throat, id + '-breath', flame(0.07, 0.36, -0.02), 0.024, blue); throat.rotation.x = PI / 2 + 0.3;
+    const croup = r.joint(trunk, 0, 1.075, -0.47), link = geo('horse-link', () => melt(0.016, egg([0, 0.03, 0], [0.044, 0.036, 0.044]), egg([0, 0.03, 0], [0.053, 0.015, 0.053])), 0.024), tail = []; for (let i = 0, j = croup; i < 9; i++) { j = r.joint(j, 0, i ? 0.059 : 0, 0); const q = 1.1 - i * 0.04; put(j, link, [], [], [q, 1, q]); tail.push(j); }
+    const burn = blaze(r, r.joint(tail[8], 0, 0.045, 0), id + '-tail-flame', flame(0.092, 0.36), 0.027, blue);
+
+    // The red saddle cloth
+    put(trunk, once(id + '-saddle', () => sheet((u, v) => {
+      const a = u * 2 - 1, t = Math.abs(a), s = Math.sign(a) || 1, c = Math.min(1, t / 0.5) * PI / 2, low = Math.max(0, t - 0.5) * 2, wave = Math.sin(v * 13 + s) * 0.012 * low;
+      return [s * (0.262 * Math.sin(c) + 0.028 * low + wave), 1.205 - 0.2 * (1 - Math.cos(c)) - low * (0.215 + Math.sin(v * 9 + s * 2) * 0.008), 0.2 - v * 0.4 + (v - 0.5) * -0.03 * low];
+    }, 36, 10, () => 0.026, (u, v) => { const e = Math.min(u, 1 - u) * 1.6, w = Math.min(v, 1 - v); return mix('#8f1f26', '#bf2f34', span(Math.min(e, w), 0.02, 0.1)); })));
+
+    // The rider
+    const seat = r.joint(trunk, 0, 1.265, 0); seat.scale.setScalar(0.58); const { pelvis, low, cage, neck: nape, hold, hands, legs, root, links, tongues } = boneCat(r, seat, id, 0, 1.6);
+    r.arms.forEach(a => a.scale.setScalar(1.22)); r.arms[1].userData.limber.idle = ['drawn'];
+    legs.forEach(({ h }) => h.scale.setScalar(1.5));
+    // The sword is in his left hand, as in the drawing: a wooden cross and a blade of fire
+    const grip = hands[1]; r.hands.splice(1, 1); grip.remove(grip.children[0]);
+    put(grip, once(id + '-fist', () => sculpt(melt(0.013, egg([0, 0.045, -0.012], [0.056, 0.058, 0.03]), ...[0.012, 0.05, 0.088].flatMap(y => [stick([0.052, y, 0.0], 0.02, [0.046, y, 0.062], 0.02), stick([0.046, y, 0.062], 0.021, [-0.026, y, 0.078], 0.018)]), stick([-0.05, 0.05, 0.0], 0.02, [-0.05, 0.1, 0.05], 0.018), egg([-0.03, 0.112, 0.07], [0.024, 0.02, 0.018])), 0.02, ivory)));
+    const sword = r.joint(grip, 0, 0.03, 0.038); put(sword, once(id + '-hilt', () => sculpt(melt(0.018, stick([0, -0.1, 0], 0.024, [0, 0.13, 0], 0.024), egg([0, -0.115, 0], [0.038, 0.032, 0.038]), wedge([0, 0.142, 0], [0.165, 0.165], [0.032, 0.032], 0.027, 0.012)), 0.018, (x, y, z, up) => mix('#8a5a22', '#c08a3c', 0.5 + up * 0.5))));
+    const flat = (f, k) => { const g = (x, y, z) => f(x, y, z * k) / k; g.min = [f.min[0], f.min[1], f.min[2] / k]; g.max = [f.max[0], f.max[1], f.max[2] / k]; return g; }, blade = once(id + '-blade', () => sculpt(flat(melt(0.03, stick([0, 0, 0], 0.05, [0, 0.42, 0], 0.066), stick([0, 0.42, 0], 0.066, [-0.02, 0.86, 0], 0.006), ...Array.from({ length: 8 }, (_, i) => { const s = i % 2 ? 1 : -1, y = 0.03 + i * 0.082, k = 1 - Math.max(0, i - 4) * 0.13; return stick([s * 0.03, y, 0], 0.04 * k, [s * 0.112 * k, y + 0.15, 0], 0.006); })), 1.7), 0.021, () => '#ffffff'));
+    const edge = [[1, 1], [0.64, 0.86], [0.3, 0.68]].map(([w, h], i) => { const j = r.joint(sword, 0, 0.16, 0); r.add(j, blade, blue[i], ...plain, 0.85, { flatShading: false, roughness: 0.6, transparent: true, opacity: [0.62, 0.78, 1][i], depthWrite: i === 2 }).renderOrder = 3 + i; return { j, w, h, i }; });
+
+    const glide = (now, want, k) => now + (want - now) * k; let last = null, go = 0, step = 0, rear = 0, down = 0, rattle = 0, roar = 1, fire = 1;
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.1, k - last)), soft = q => first ? 1 : 1 - Math.exp(-dt * q); last = k; if (!r.act) r.trick = null;
+      const kart = r.steer !== undefined, free = !r.act && !r.pace && !kart, c = ((k % 19) + 19) % 19, neigh = free && c > 12 && c < 14 ? Math.sin((c - 12) / 2 * PI) : 0, paw = free && c > 5 && c < 7.4 ? Math.sin((c - 5) / 2.4 * PI) : 0;
+      go = glide(go, kart ? 0 : a === 'lunge' ? (p < 0.52 ? 1.25 : p < 0.95 ? 0.7 : 0) : r.pace ? 0.45 + r.pace * 0.55 : 0, soft(11)); step += dt * (a === 'lunge' ? 21 : 12);
+      rear = glide(rear, a === 'aura' ? Math.sin(p * PI) * 0.62 : a === 'win' ? 0.38 + Math.sin(r.act.t * 4.6) * 0.16 : a === 'cast' ? Math.sin(span(p, 0, 0.44) * PI) * 0.42 : a === 'lunge' ? Math.sin(span(p, 0, 0.26) * PI) * 0.4 : a === 'dodge' ? 0.3 * Math.sin(p * PI) : neigh * 0.42, soft(first ? 1 : 15));
+      rattle = glide(rattle, a === 'hit' ? 1 : a === 'aura' ? 0.4 : neigh * 0.4, soft(14)); down = glide(down, a === 'crumble' && p > 0.06 && p < 0.72 ? 1 : 0, soft(a === 'crumble' && p < 0.5 ? 17 : 10)); const up = 1 - down, shake = n => Math.sin(k * (47 + n * 5) + n * 2.1) * rattle;
+      // The horse: gallops, rears up, paws the ground, and falls into a heap of bones
+      const bounce = Math.abs(Math.sin(step)) * 0.05 * go, tilt = rear * up - Math.sin(step + 0.6) * 0.1 * go; horse.position.y = HY + bounce - 0.52 * down; horse.rotation.set(-tilt, 0, shake(1) * 0.015 + 0.05 * down);
+      fronts.forEach(({ h, k: n, s }, i) => { const q = step + i * 0.7, tuck = Math.min(1, rear / 0.4) * up, beat = Math.sin(k * 9 + i * 2) * 0.22 * tuck, scrape = i ? paw * (0.35 + 0.35 * Math.sin(k * 8)) : 0; h.rotation.set((-Math.sin(q) * 0.75 * go - tuck * (0.75 + i * 0.25) - beat - scrape) * up - 1.32 * down, 0, s * (0.03 + 0.35 * down) + shake(i + 2) * 0.03); n.rotation.x = (Math.max(0, Math.cos(q)) * 1.25 * go + tuck * 1.35 + beat + scrape * 1.6) * up + 0.1 * down; });
+      backs.forEach(({ h, k: n, f, s }, i) => { const q = step + 2.6 + i * 0.6, bend = Math.max(0, Math.cos(q)) * go; h.rotation.set((-Math.sin(q) * 0.6 * go + tilt * (1 - Math.min(1, go))) * up + 0.75 * down, 0, s * 0.35 * down + shake(i + 4) * 0.03); n.rotation.x = bend * 0.55 * up + 0.35 * down; f.rotation.x = (bend * 0.35) * up + 0.42 * down; });
+      const bite = a === 'cast' ? Math.sin(span(p, 0.4, 1) * PI) : a === 'lunge' ? Math.sin(span(p, 0.25, 0.65) * PI) * 0.7 : 0, nodding = Math.sin(k * 1.35) * 0.05 + Math.sin(step * 2) * 0.05 * go;
+      collar.rotation.set(1.02 + nodding + bite * 0.25 - rear * 0.25 + 0.62 * down, Math.sin(k * 0.7) * 0.1 * up, 0); neck.forEach((j, i) => { if (i) j.rotation.set(-0.095 - bite * 0.02 + Math.sin(k * 1.35 - i * 0.4) * 0.01 + 0.06 * down, Math.sin(k * 0.7 - i * 0.2) * 0.02, shake(i) * 0.03); });
+      head.rotation.set(0.32 - bite * 0.45 + rear * 0.3 + Math.sin(k * 1.35 - 1) * 0.05 - 0.75 * down, Math.sin(k * 0.55) * 0.12 * up, shake(6) * 0.04 + 0.35 * down); jaw.rotation.x += neigh * 0.3;
+      roar = glide(roar, a === 'cast' ? (p > 0.38 && p < 0.9 ? 1.75 : 0.7) : a === 'win' || neigh > 0.2 ? 1.5 : down > 0.5 ? 0.35 : 1, soft(12)); breath(k, roar); burn(k + 3, 1 + lift * 0.3 - 0.4 * down);
+      croup.rotation.set(-1.72 + Math.sin(k * 1.1) * 0.06 + lift * 0.2 + rear * 0.3, Math.sin(k * 0.95) * 0.16, 0); tail.forEach((j, i) => { j.rotation.set(i ? 0.19 + Math.sin(k * 1.7 - i * 0.5) * 0.035 - 0.07 * down : 0, 0, Math.sin(k * 1.4 - i * 0.55) * 0.055 + Math.sin(step - i * 0.6) * 0.06 * go); });
+      pupils.flat().forEach((m, i) => { const q = i % 2 ? 0.55 : 1; m.scale.y = q * (1 + Math.sin(k * 9 + i) * 0.12); });
+
+      // The rider keeps his balance: he leans against every movement of the horse
+      const lean = a === 'lunge' ? Math.sin(span(p, 0.2, 0.62) * PI) * 0.12 : a === 'cast' ? (Math.sin(span(p, 0.4, 1) * PI) - Math.sin(span(p, 0, 0.42) * PI)) * 0.08 : 0;
+      pelvis.position.y = Math.abs(Math.sin(step + 0.5)) * 0.09 * go; pelvis.rotation.set(tilt * 0.55, 0, Math.sin(k * 1.5) * 0.03);
+      low.forEach((j, i) => { j.rotation.set(lean + 0.01 + Math.sin(k * 1.3 + i) * 0.012 + tilt * 0.1 + down * 0.3, Math.sin(k * 0.8) * 0.03, -Math.sin(k * 1.5) * 0.02 + shake(i) * 0.04 + down * 0.1); j.position.x = shake(i + 3) * 0.008; });
+      const air = 1 + Math.sin(k * 2.1) * 0.018; cage.scale.set(air, 1, air); cage.rotation.z = shake(5) * 0.035; nape.forEach((j, i) => { j.rotation.set(-lean * 0.8, 0, Math.sin(k * 1.5 + 1) * 0.04 + shake(i) * 0.06); });
+      const round = free && c > 8.6 && c < 10.4 ? ease(span(c, 8.6, 10.2)) * PI * 2 : 0; hold.rotation.set(-0.5 * down, round + (a === 'win' ? r.act.t * 5 : 0), shake(2) * 0.05 + 0.3 * down); hold.position.y = (a === 'hit' ? Math.sin(Math.min(1, p * 1.5) * PI) * 0.17 : a === 'win' ? 0.1 + Math.abs(Math.sin(r.act.t * 4.6 - 0.5)) * 0.1 : 0) + Math.sin(round / 2) * 0.05; // his head still turns all the way round
+      legs.forEach(({ h, k: n, f, s }, i) => { const fly = Math.abs(Math.sin(step + 0.5)) * 0.25 * go + rear * 0.1; lie(h, [s * (0.8 + fly), -0.6, 0.3 + Math.sin(k * 1.6 + i) * 0.03]); lie(n, [s * (0.06 + fly * 0.6), -1, -0.12 + Math.sin(k * 1.9 + i * 2) * 0.05 - rear * 0.3]); n.quaternion.premultiply(turned.copy(h.quaternion).invert()); f.quaternion.copy(h.quaternion).multiply(n.quaternion).invert(); f.rotateY(s * 0.5); f.rotateX(0.18); });
+      root.rotation.set(-1.45 + Math.sin(k * 1.2) * 0.08 + lift * 0.25, -0.75 + Math.sin(k * 0.9) * 0.25, 0); links.forEach((j, i) => { j.rotation.set(i ? 0.17 + Math.sin(k * 1.9 - i * 0.55) * 0.045 : 0, 0, Math.sin(k * 1.5 - i * 0.6) * 0.06); });
+      tongues.forEach((j, i) => { const q = k * (7.5 + i * 2.1) + i * 1.9; j.scale.set(1 + Math.sin(q * 1.2) * 0.07, 1 + Math.sin(q) * 0.13, 1 + Math.cos(q * 1.1) * 0.07); j.rotation.set(Math.sin(q * 0.5) * 0.09, q * 0.12, Math.cos(q * 0.6) * 0.09); });
+      // The blade flickers, and grows when he strikes
+      fire = glide(fire, a === 'lunge' || a === 'aura' || a === 'win' ? 1.22 : a === 'cast' ? 1.12 : down > 0.5 ? 0.45 : 1, soft(12)); edge.forEach(({ j, w, h, i }) => { const q = k * (8 + i * 2) + i * 1.7; j.scale.set(w * (1 + Math.sin(q * 1.3) * 0.08) * (0.6 + fire * 0.4), h * fire * (1 + Math.sin(q) * 0.05), w * (1 + Math.cos(q) * 0.08)); });
+      const f = r.arms[1].userData.limber.f, high = Math.max(0, f.y); sword.rotation.set(-Math.atan2(f.z, Math.max(0.3, f.y)) * high * 0.8, 0, (Math.atan2(f.x, Math.max(0.3, f.y)) + 0.26) * high + Math.sin(k * 1.3) * 0.05); // upright beside his head, but straight ahead when he strikes
+    });
+    r.weight = 1.3; r.core = 0.95; r.loose = true; r.mouth.set(0, 0.9, 1.05); r.rear = V(0, 0.95, -0.6);
   },
 
   // A little ghost with a candle, after a child's drawing and its design sheet. Blue flames float around him, and his mouth never keeps still.
