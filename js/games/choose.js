@@ -23,15 +23,16 @@ const ALL = Object.keys(SONGS), SHOWN = 4;
 let token = 0;
 /** o: { song, levels: [{ who, color, bar, level }], records, names, back, start, chosen(id), level(i, k) } */
 export function songPage(o) {
-  let at = Math.max(0, ALL.indexOf(o.song)), sound = null, later = 0; const mine = ++token;
+  let at = Math.max(0, ALL.indexOf(o.song)), sound = null, later = 0, asked = 0; const mine = ++token; menuMusic(null); // only the song that is being chosen is heard here
   page.innerHTML = `<div class="choose songpage"><header><button class="btn" id="back">← ${t('Back')}</button><h2>${t('Choose a song')}</h2></header>
     <section class="now"><div class="disc"><i></i><img alt=""></div><div class="what"><h3></h3><p class="bpm"></p></div>
       <div class="feet">${o.levels.map((l, i) => `<div style="--c:${l.color}"><b>${l.who}</b>${l.bar}<span class="shoes" data-feet="${i}"></span><small data-best="${i}"></small></div>`).join('')}</div>
       <button class="btn main" id="dance">${t('Dance!')}</button></section>
     <div class="reel" role="listbox" aria-label="${t('Songs')}"><button class="turn" data-turn="-1" aria-label="${t('Song before')}">▲</button>${ALL.map((id, i) => `<button role="option" data-pick="${i}"><img src="img/arenas/${SONGS[id].pic}.webp" alt="" width="320" height="200" draggable="false"><b>${songName(id)}</b><small class="num">${SONGS[id].bpm.toFixed(0)}</small></button>`).join('')}<button class="turn down" data-turn="1" aria-label="${t('Next song')}">▼</button></div></div>`;
   const box = $('.songpage'), items = [...box.querySelectorAll('[data-pick]')], n = ALL.length;
-  const hush = () => { clearTimeout(later); sound?.stop(); sound = null; };
-  const listen = id => { hush(); later = setTimeout(async () => { const s = SONGS[id], secs = s.power.length * 30 / s.bpm, p = await playOnce(s.file, s.at + Math.round(secs * 0.2 / (240 / s.bpm)) * 240 / s.bpm, 22, 0.05); if (mine !== token || !box.isConnected || ALL[at] !== id) return p.stop(); sound = p; later = setTimeout(() => listen(id), 25500); }, 420); };
+  const hush = () => { asked++; clearTimeout(later); // a song that is still being fetched is no longer wanted either
+    sound?.stop(); sound = null; };
+  const listen = id => { hush(); const wanted = asked; later = setTimeout(async () => { const s = SONGS[id], secs = s.power.length * 30 / s.bpm, p = await playOnce(s.file, s.at + Math.round(secs * 0.2 / (240 / s.bpm)) * 240 / s.bpm, 22, 0.05); if (mine !== token || !box.isConnected || wanted !== asked) return p.stop(); sound = p; later = setTimeout(() => listen(id), 25500); }, 420); };
   const show = (first = false) => {
     const id = ALL[at], s = SONGS[id]; o.chosen(id); $('.disc img', box).src = `img/arenas/${s.pic}.webp`; $('h3', box).textContent = songName(id); $('.bpm', box).textContent = `${s.bpm.toFixed(0)} BPM · ${Math.round(s.power.length * 30 / s.bpm)} s`; $('.disc', box).style.setProperty('--beat', 240 / s.bpm + 's');
     items.forEach((b, i) => { let d = i - at; if (d > n / 2) d -= n; if (d < -n / 2) d += n; const a = Math.abs(d); b.setAttribute('aria-selected', !d); b.tabIndex = d ? -1 : 0; b.style.setProperty('--d', d); b.style.setProperty('--a', a); b.style.visibility = a > SHOWN ? 'hidden' : ''; });
