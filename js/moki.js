@@ -279,7 +279,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.4,
     "build": {
-      "skills": {"hp":26,"atk":28,"def":22,"spd":14,"luk":10},
+      "skills": {"hp":35,"atk":28,"def":22,"spd":12,"luk":3},
       "moves": [
         {"id":"swordattack","p":2,"a":0,"u":1},
         {"id":"ownobrona","p":0,"a":0,"u":0},
