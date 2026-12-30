@@ -40,19 +40,20 @@ function keep() {
   keys.forEach((a, i) => keys.slice(i + 1).forEach(b => { const r = known.get(`${a} ${b}`); if (r !== undefined) rates[`${a} ${b}`] = Number(r.toFixed(4)); }));
   try { localStorage.setItem(KEEP, JSON.stringify({ stamp, rates })); } catch { /* private window */ }
 }
-const foesOf = id => Object.keys(MOKI).filter(k => k !== id).map(k => fighter(MOKI[k]));
+// world: other setups than the saved ones, { id: setup }; used while all Moki are balanced together
+const foesOf = (id, world = MOKI) => Object.keys(world).filter(k => k !== id).map(k => fighter(world[k]));
 const average = l => l.reduce((s, v) => s + v, 0) / l.length;
 /** What is known already for fighter f in the place of Mok id, or null. */
-export function ready(id, f = fighter(MOKI[id])) { const a = key(f), l = foesOf(id).map(b => known.get(`${a} ${key(b)}`)); return l.includes(undefined) ? null : average(l); }
+export function ready(id, f = fighter(MOKI[id]), world) { const a = key(f), l = foesOf(id, world).map(b => known.get(`${a} ${key(b)}`)); return l.includes(undefined) ? null : average(l); }
 /** How often f wins in the place of Mok id, 0 to 1. */
-export async function rateOf(id, f = fighter(MOKI[id])) {
-  const a = key(f), todo = foesOf(id).filter(b => !known.has(`${a} ${key(b)}`)), parts = [];
+export async function rateOf(id, f = fighter(MOKI[id]), world) {
+  const a = key(f), todo = foesOf(id, world).filter(b => !known.has(`${a} ${key(b)}`)), parts = [];
   for (let i = 0; i < todo.length; i += 3) parts.push(todo.slice(i, i + 3));
   await Promise.all(parts.map(async foes => { const r = await play(f, foes, N); foes.forEach((b, i) => put(a, key(b), r[i])); }));
-  return ready(id, f);
+  return ready(id, f, world);
 }
 /** Quick estimates for many fighters at once. */
-export const estimate = (id, list, n) => { const foes = foesOf(id); return Promise.all(list.map(async f => average(await play(f, foes, n)))); };
+export const estimate = (id, list, n, world) => { const foes = foesOf(id, world); return Promise.all(list.map(async f => average(await play(f, foes, n)))); };
 /** All Moki, one after the other; done(id) after each. */
 export async function rateAll(done) { for (const id of Object.keys(MOKI)) { if (ready(id) === null) await rateOf(id); done(id); } keep(); }
 /** The exact results that a build has just measured: { other Mok: rate }. */

@@ -1,12 +1,13 @@
-// The buttons "Recommended": looks for a small change that brings a Mok between 50% and 60% won battles. No screen code here, so it can be tested on its own (tests/builder.test.mjs).
+// The buttons "Recommended": looks for a small change that brings a Mok between 45% and 55% won battles, and the button "Balance all", which does that for all Moki together. No screen code here, so it can be tested on its own (tests/builder.test.mjs).
 // A setup is { el, el2, extra, also, gift, skills, moves }. lab = { exact(setup), test([setups], battles), tick(rate) }; tick may throw to stop the search.
 import { MOVES, SKILLS, SKILL_POINTS, SKILL_MAX, ATTACK_POINTS, MAX_MOVES, UPGRADE_COST, UPGRADE_MAX } from '../../js/data.js';
 import { moveCost, canUpgrade } from '../../js/rules.js';
 import { canLearn, MIN_POINTS } from './check.mjs';
 
-export const GOAL = [50, 60];
+export const GOAL = [45, 55]; // the average of all Moki is always 50%, because every win is the defeat of another Mok
 export const fits = r => { const p = Math.round(r * 100); return p >= GOAL[0] && p <= GOAL[1]; };
-const off = r => Math.abs(r - 0.55), cost = moves => moves.reduce((s, m) => s + moveCost(m), 0), ids = SKILLS.map(k => k.id), UPS = ['p', 'a', 'u'];
+export const off = r => Math.abs(r - (GOAL[0] + GOAL[1]) / 200); // how far from the middle of the goal
+const cost = moves => moves.reduce((s, m) => s + moveCost(m), 0), ids = SKILLS.map(k => k.id), UPS = ['p', 'a', 'u'];
 const canAdd = (m, k) => canUpgrade[k](MOVES[m.id]) && m[k] < UPGRADE_MAX, withUp = (moves, i, k, d) => moves.map((m, j) => (j === i ? { ...m, [k]: m[k] + d } : m));
 
 // ---------- setups that are allowed ----------
@@ -50,7 +51,7 @@ const near = {
 };
 const STEPS = { stats: [8, 4, 2], attacks: [1], swap: [1] };
 
-/** Goes in small steps towards 55% and stops as soon as the goal is safely reached. */
+/** Goes in small steps towards the middle of the goal and stops as soon as the goal is safely reached. */
 async function climb(start, kind, lab) {
   let now = start, rate = await lab.exact(now);
   for (let round = 0, k = 0; round < 20 && k < STEPS[kind].length && off(rate) > 0.035; round++) {
@@ -82,4 +83,20 @@ export async function recommend(s, kind, lab) {
     if (r?.setup && (!best || off(r.rate) < off(best.rate))) best = { kinds: way, ...r };
   }
   return { ...mine, instead: best };
+}
+
+/** Balances all Moki together: always the one that is furthest off, against the others as they are by then. Stats are tried first, then upgrades, then other attacks.
+ *  setups = { id: setup }. lab = { rates(setups): { id: rate }, of(id, setups): a lab for recommend(), tell({ id: rate }) }; tell may throw to stop.
+ *  Returns the best state on the way: { setups, rates }. */
+export async function balance(setups, lab) {
+  let world = { ...setups }, best = null; const tries = {}, score = r => { const l = Object.values(r); return l.filter(v => !fits(v)).length * 10 + l.reduce((s, v) => s + off(v), 0); };
+  for (let turn = 0; turn < Object.keys(world).length * 3; turn++) {
+    const rates = await lab.rates(world); lab.tell(rates);
+    if (!best || score(rates) < score(best.rates)) best = { setups: world, rates };
+    const id = Object.keys(world).filter(k => !fits(rates[k]) && (tries[k] || 0) < 3).sort((a, b) => off(rates[b]) - off(rates[a]))[0]; if (!id) break;
+    tries[id] = (tries[id] || 0) + 1;
+    const r = await recommend(world[id], 'stats', lab.of(id, world)), pick = [r, r.instead].filter(x => x?.setup).sort((a, b) => (b.ok - a.ok) || off(a.rate) - off(b.rate))[0];
+    if (pick && off(pick.rate) < off(rates[id]) - 0.005) world = { ...world, [id]: pick.setup };
+  }
+  return best;
 }

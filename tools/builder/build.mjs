@@ -73,7 +73,19 @@ async function attack({ id = null, form, drop }) {
   return { id, move: all[id] || null, ...await save(FILES[1], movesFile(before, all), before, `Moki-Builder: ${drop ? `attack ${old.name} deleted` : `attack ${all[id].name} (${old ? 'changed, ' : 'new, '}${all[id].status})`}`) };
 }
 
-async function change(order) { tell('check', 0.03); const s = await state(); return s.blocked ? { ok: false, problems: [s.blocked] } : order.attack ? attack(order.attack) : build(order); }
+/** New stats and attacks for many Moki at once ("Balance all"): [{ id, skills, moves }]. */
+async function balanced(list) {
+  const next = { ...MOKI }, before = await readFile(path.join(ROOT, FILES[0]), 'utf8'), done = {};
+  for (const { id, skills, moves } of list) {
+    const old = Object.hasOwn(MOKI, id) ? MOKI[id] : {}, wrong = problems(id, { ...old, skills, moves }, MOKI); if (wrong.length) return { ok: false, problems: wrong };
+    next[id] = done[id] = { ...old, build: { ...old.build, skills: Object.fromEntries(Object.keys(old.build.skills).map(k => [k, skills[k]])), moves: moves.map(({ id, p, a, u }) => ({ id, p, a, u })) } };
+  }
+  const text = mokiFile(next); if (text === mokiFile(MOKI)) return { ok: false, problems: ['Nothing has changed.'] };
+  const names = Object.values(done).map(m => m.name);
+  return { all: done, ...await save(FILES[0], text, before, `Moki-Builder: balance of ${names.length} Moki (${names.join(', ')})`, list[0].id) };
+}
+
+async function change(order) { tell('check', 0.03); const s = await state(); return s.blocked ? { ok: false, problems: [s.blocked] } : order.attack ? attack(order.attack) : order.all ? balanced(order.all) : build(order); }
 
 let input = ''; if (process.argv[2] === 'build') for await (const part of process.stdin.setEncoding('utf8')) input += part;
 console.log(JSON.stringify(process.argv[2] === 'build' ? await change(JSON.parse(input)) : await state()));

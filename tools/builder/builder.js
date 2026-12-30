@@ -16,7 +16,7 @@ import { paintKey } from '/js/fingerprint.js';
 import { say, sayLines } from './polish.js';
 import { attacks, statusChip } from './attacks.js';
 import * as win from './winrate.js';
-import { recommend, fits, GOAL } from './advice.js';
+import { recommend, balance, fits, off, GOAL } from './advice.js';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build'), undo = $('#undo');
 let peek = []; // what the explaining screen showed last: [Mok, what]
@@ -35,12 +35,14 @@ const total = () => e.moves.reduce((s, m) => s + moveCost(m), 0);
 const told = () => {
   if (note.tell) return note.tell();
   if (!note.good) return sayLines(note.text); const { name, commit, winrate: w, kind } = note, again = say('Reload the game to see it.');
+  if (kind === 'all') return `${say('{0} Moki are built and saved ({1}).', name, commit)} ${again}`;
   if (kind === 'gone') return say('{0} is deleted ({1}).', name, commit);
   if (kind) return `${say('{0} is saved ({1}).', name, commit)} ${say(kind === 'draft' ? 'Moki of its type can choose it now, in the tab Moki. It is still a draft: Claude can finish it when you ask.' : 'Moki of its type can choose it now, in the tab Moki.')}`;
   return [say('{0} is built and saved ({1}). It wins {2}% of test battles.', name, commit, w), say(w > GOAL[1] ? 'That is strong: try “Recommended”.' : w < GOAL[0] ? 'That is a little weak: try “Recommended”.' : 'Nicely balanced.'), again].join(' ');
 };
 function status() {
   const forge = tab === 'attacks', list = !forge && home, ch = forge ? attacks.changed() : changed(), bad = forge ? (ch ? attacks.problems() : []) : problems(id, e, MOKI, say);
+  if (list && $('#balance')) $('#balance').disabled = busy || !!blocked;
   undo.disabled = busy || !ch; undo.textContent = say('Undo my changes');
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
   go.textContent = say('Build'); document.body.classList.toggle('home', list); showWin();
@@ -99,23 +101,47 @@ async function suggest(kind) {
   const take = to => { const l = changes(from, to.setup), end = pct(to.rate); e.skills = { ...to.setup.skills }; e.moves = structuredClone(to.setup.moves); draw(`[data-advice="${kind}"]`); note = { good: true, tell: () => (l.length ? `${was === null ? '' : `${pct(was)}% → `}${end}%: ${l.join(', ')}. ${say('Press Build to keep it.')}` : say('{0} already wins {1}%. Nothing needs to change.', who, end)) }; status(); };
   if (r.ok) return take(r);
   // Not possible this way: say how far it goes and what would help
-  const other = r.instead, better = other && !other.ok && (!r.setup || Math.abs(other.rate - 0.55) < Math.abs(r.rate - 0.55)) ? other : r, l = other?.ok ? changes(from, other.setup) : [];
+  const other = r.instead, better = other && !other.ok && (!r.setup || off(other.rate) < off(r.rate)) ? other : r, l = other?.ok ? changes(from, other.setup) : [];
   const far = r.setup ? { stats: say('With other stats alone, {0} gets to {1}%.', who, pct(r.rate)), attacks: say('With other upgrades alone, {0} gets to {1}%.', who, pct(r.rate)), swap: say('With other attacks alone, {0} gets to {1}%.', who, pct(r.rate)) }[kind] : say('These attacks do not fit into the points. Choose others first.');
-  const best = better.setup && (was === null || Math.abs(better.rate - 0.55) < Math.abs(was - 0.55) - 0.005) ? better : null;
+  const best = better.setup && (was === null || off(better.rate) < off(was) - 0.005) ? better : null;
   const help = other?.ok ? `<p>${{ stats: say('Change the stats instead:'), attacks: say('Change the upgrades of the attacks instead:'), swap: say('Change the attacks instead:'), 'swap+stats': say('Change attacks and stats together:') }[other.kinds.join('+')]}</p><ul>${l.map(x => `<li>${safe(x)}</li>`).join('')}</ul><p>${say('Then {0} wins {1}%.', who, pct(other.rate))}</p>`
-    : `<ul><li>${say('Choose another second type, or none.')}</li><li>${say('Borrow another attack from another type.')}</li><li>${say(better.rate > 0.55 ? 'Make a weaker attack of its type in the tab New attacks.' : 'Make a stronger attack of its type in the tab New attacks.')}</li></ul><p>${say('Then press Recommended again.')}</p>`;
+    : `<ul><li>${say('Choose another second type, or none.')}</li><li>${say('Borrow another attack from another type.')}</li><li>${say(better.rate > 0.5 ? 'Make a weaker attack of its type in the tab New attacks.' : 'Make a stronger attack of its type in the tab New attacks.')}</li></ul><p>${say('Then press Recommended again.')}</p>`;
   const p = popup(`<form method="dialog"><h2>${say('This alone is not enough')}</h2><p>${far} ${say('The goal is {0}% to {1}%.', ...GOAL)}</p><h3>${say('What you can do')}</h3>${help}
     <div class="choices">${other?.ok ? `<button class="btn main" value="other">${say('Do this for me')}</button>` : ''}${best ? `<button class="btn" value="best">${say('Take the best one found: {0}%', pct(best.rate))}</button>` : ''}<button class="btn" value="">${say('Leave it as it is')}</button></div></form>`);
   p.onclose = () => { p.remove(); if (p.returnValue === 'other') take(other); else if (p.returnValue === 'best') take(best); };
+}
+/** Balances all Moki together, shows what would change and builds it on a yes. */
+async function balanceAll() {
+  if (busy || blocked) return;
+  const ids = Object.keys(MOKI), start = Object.fromEntries(ids.map(k => { const m = MOKI[k]; return [k, structuredClone({ el: m.el, el2: m.el2 || null, extra: m.extra, also: m.also, gift: m.gift, skills: m.build.skills, moves: m.build.moves })]; }));
+  let stopped = false, r; const check = () => { if (stopped) throw Error('stopped'); };
+  const d = popup(`<form method="dialog"><h2>${say('Balancing all Moki…')}</h2><div class="gauge"><i></i></div><p role="status">${say('Playing thousands of test battles…')}</p><p class="tip">${say('This can take a minute or two. Nothing is saved yet.')}</p><button class="btn">${say('Cancel')}</button></form>`);
+  d.onclose = () => { d.remove(); if (r === undefined) { stopped = true; win.stopAll(); } };
+  const line = d.querySelector('[role=status]'); let count = '';
+  try {
+    r = await balance(start, {
+      async rates(w) { const out = {}; for (const k of ids) { check(); out[k] = await win.rateOf(k, win.fighter(w[k]), w); } return out; },
+      of: (k, w) => ({ exact: s => win.rateOf(k, win.fighter(s), w), test: (l, n) => win.estimate(k, l.map(win.fighter), n, w), tick(rate) { check(); line.textContent = `${count} ${say('{0} wins {1}% at the moment…', MOKI[k].name, pct(rate))}`; } }),
+      tell(rates) { check(); const n = ids.filter(k => fits(rates[k])).length; d.querySelector('i').style.width = `${n / ids.length * 100}%`; count = line.textContent = say('{0} of {1} Moki are between {2}% and {3}%.', n, ids.length, ...GOAL); },
+    });
+  } catch (x) { if (!stopped) { r = null; d.close(); note = { good: false, text: x.message }; status(); } return rateThem(); }
+  d.close();
+  const what = ids.map(k => [k, changes(start[k], r.setups[k])]).filter(x => x[1].length), miss = ids.filter(k => !fits(r.rates[k])), now = k => `<b class="num ${rank(r.rates[k])}">${percent(win.ready(k))} → ${percent(r.rates[k])}</b>`;
+  if (!what.length) { note = { good: true, tell: () => say('Nothing needs to change.') }; return status(); }
+  const p = popup(`<form method="dialog"><h2>${say('{0} Moki would change', what.length)}</h2><p>${say('Then {0} of {1} Moki are between {2}% and {3}%.', ids.length - miss.length, ids.length, ...GOAL)}</p>
+    <div class="plan">${what.map(([k, l]) => `<div><img src="${thumbs[k]}" alt=""><b>${MOKI[k].name}</b>${now(k)}<span>${l.map(safe).join(', ')}</span></div>`).join('')}</div>
+    ${miss.length ? `<p>${say('Still outside:')} ${miss.map(k => `${MOKI[k].name} ${percent(r.rates[k])}`).join(', ')}. ${say('Another type, another borrowed attack or a new attack would help here.')}</p>` : ''}
+    <div class="choices"><button class="btn main" value="yes">${say('Build all of them')}</button><button class="btn" value="">${say('Leave it as it is')}</button></div></form>`);
+  p.classList.add('planned'); p.onclose = () => { p.remove(); if (p.returnValue === 'yes') send({ all: what.map(([k]) => ({ id: k, skills: r.setups[k].skills, moves: r.setups[k].moves })) }); };
 }
 const advice = (kind, hint) => `<button class="btn advice" data-advice="${kind}" title="${hint}">✦ ${say('Recommended')}</button>`;
 
 // ---------- the list of all Moki ----------
 function list() {
   drawn = null; stage.hide();
-  page.innerHTML = `<section class="panel listing"><div class="headline"><h2>${say('All Moki')}</h2><p class="tip">${say('The number shows how often a Mok wins against all the others. The goal is {0}% to {1}%.', ...GOAL)}</p></div>
+  page.innerHTML = `<section class="panel listing"><div class="headline"><h2>${say('All Moki')}</h2><p class="tip">${say('The number shows how often a Mok wins against all the others. The goal is {0}% to {1}%.', ...GOAL)}</p><button class="btn" id="balance" title="${say('Changes stats, upgrades and, if needed, attacks of all Moki together. You see everything before it is saved.')}">⚖ ${say('Balance all')}</button></div>
     <div class="slides"><div class="entries">${Object.entries(MOKI).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pl')).map(([k, m]) => `<button class="entry" data-load="${k}" data-el="${m.el}"><img src="${thumbs[k]}" alt=""><span><b>${m.name}</b><span>${chip(m.el)}${m.el2 ? chip(m.el2) : ''}</span></span><b class="num ${rank(win.ready(k))}" data-win="${k}">${percent(win.ready(k))}</b></button>`).join('')}</div></div></section>`;
-  loads(); status();
+  loads(); $('#balance').onclick = balanceAll; status();
 }
 /** Opens a Mok as soon as its 3D shapes are here. */
 let opening;
@@ -244,6 +270,7 @@ function takeOver(r, order) {
     else { delete OWN_MOVES[k]; delete MOVES[k]; e.moves = e.moves.filter(x => x.id !== k); if (e.extra === k) e.extra = MOKI[id].extra; }
     attacks.open(m ? k : null); win.restart(); return rateThem();
   }
+  if (order.all) { for (const [k, m] of Object.entries(r.all)) MOKI[k].build = m.build; e = fresh(id); return rateThem(); } // the rates of the plan are known already
   const m = MOKI[id], repainted = paintKey(m.paint) !== paintKey(r.mok.paint);
   for (const k of Object.keys(m)) delete m[k]; Object.assign(m, r.mok);
   if (repainted) { thumbs[id] = 'data:image/webp;base64,' + order.picture; if (STORED[id]) STORED[id][1] = paintKey(m.paint); }
@@ -251,8 +278,8 @@ function takeOver(r, order) {
 }
 /** Sends a change to the build program, which answers with a line for every step and then the result. */
 async function send(order) {
-  const { attack } = order, name = attack?.drop ? say(MOVES[attack.id].name) : attack ? attack.form[getLang() === 'pl' ? 'namePl' : 'name'].trim() || attack.form.name.trim() || attack.form.namePl.trim() : e.name;
-  busy = true; note = null; status(); const bar = progress(say('Building {0}…', name)); bar.at('check', 0.02);
+  const { attack } = order, name = order.all ? order.all.length : attack?.drop ? say(MOVES[attack.id].name) : attack ? attack.form[getLang() === 'pl' ? 'namePl' : 'name'].trim() || attack.form.name.trim() || attack.form.namePl.trim() : e.name;
+  busy = true; note = null; status(); const bar = progress(order.all ? say('Building {0} Moki…', name) : say('Building {0}…', name)); bar.at('check', 0.02);
   let r; try {
     const read = (await fetch('/api/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) })).body.pipeThrough(new TextDecoderStream()).getReader(); let rest = '';
     for (;;) { const { value, done } = await read.read(); const lines = (rest + (value || '')).split('\n'); rest = done ? '' : lines.pop(); for (const l of lines) if (l) { const x = JSON.parse(l); if (x.step) bar.at(x.step, x.at); else r = x; } if (done) break; }
@@ -261,7 +288,7 @@ async function send(order) {
   if (r.ok) { takeOver(r, order); bar.at('done', 1); await new Promise(ok => setTimeout(ok, 500)); }
   busy = false; bar.close();
   if (!r.ok) { note = { good: false, text: (r.problems || ['That did not work.']).join('\n') }; return status(); }
-  note = { good: true, name, commit: r.commit, winrate: r.winrate, kind: attack ? attack.drop ? 'gone' : attack.form.status : '' }; draw();
+  note = { good: true, name, commit: r.commit, winrate: r.winrate, kind: order.all ? 'all' : attack ? attack.drop ? 'gone' : attack.form.status : '' }; draw();
 }
 /** The small picture of the Mok in its new colours, for the file img/moki/<id>.webp. */
 function picture() { const m = MOKI[id], was = m.paint; m.paint = e.paint; try { return stage.portraits([id])[id].split(',')[1]; } finally { m.paint = was; } }
