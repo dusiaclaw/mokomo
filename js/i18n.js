@@ -10,6 +10,33 @@ export function t(text, ...fill) {
 }
 
 export const PL = {
+  // Safari: growing, faces and figures
+  'Go on with Safari': 'Graj dalej w Safari',
+  'Face': 'Twarz',
+  'Height': 'Wzrost',
+  'small': 'niski',
+  'tall': 'wysoki',
+  'Figure': 'Figura',
+  'thin': 'szczupła',
+  'round': 'okrągła',
+  'Friendly': 'Przyjazna',
+  'Eyelashes': 'Z rzęsami',
+  'Big grin': 'Szeroki uśmiech',
+  'Sparkling eyes': 'Błyszczące oczy',
+  'Cool': 'Na luzie',
+  'Freckles': 'Z piegami',
+  'Glasses': 'W okularach',
+  'Tap a Mok to see it.': 'Dotknij Moka, żeby go zobaczyć.',
+  '{0} wants to grow!': '{0} chce urosnąć!',
+  'It keeps its level, but looks different and learns other attacks.': 'Zachowa swój poziom, ale będzie wyglądać inaczej i pozna inne ataki.',
+  'Let it grow!': 'Niech rośnie!',
+  'Not yet': 'Jeszcze nie',
+  '{0} has become {1}!': '{0} to teraz {1}!',
+  'It has grown into {0}. You can catch another one.': 'Teraz to już {0}. Możesz złapać następnego.',
+  'It can grow at level {0}.': 'Może urosnąć na poziomie {0}.',
+  '{0} grows into this Mok at level {1}.': '{0} zmienia się w tego Moka na poziomie {1}.',
+  'It does not live in the wild. Another Mok grows into it.': 'Nie żyje na wolności. Zmienia się w niego inny Mok.',
+  'Some Moki grow into another one at a certain level. You never meet those in the wild.': 'Niektóre Moki na pewnym poziomie zmieniają się w inne. Tych na wolności nie spotkasz.',
   // Home page
   'Home': 'Start',
   'Safari, dancing, karts, math and many minigames': 'Safari, taniec, gokarty, matematyka i dużo minigier',

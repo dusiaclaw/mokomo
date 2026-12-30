@@ -17,7 +17,7 @@ import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './game
 import { COLORS } from './games/world.js';
 import { initGames, drawGames, leaveSetup, playing, theMatch, play } from './games/party.js';
 import { STARTERS } from './safari/rules.js';
-import { initSafari, drawSafari, leaveSafari, exploring } from './safari/safari.js';
+import { initSafari, drawSafari, leaveSafari, exploring, latest, goOn } from './safari/safari.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -115,15 +115,16 @@ function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = sav
 function drawHome() {
   stage.hide(); const all = visible(), mine = save.active, crowd = [...save.bench, ...all].filter((id, i, l) => id !== mine && l.indexOf(id) === i), foe = crowd[Math.floor(Math.random() * crowd.length)] ?? mine;
   const mok = (id, more = '') => `<img class="mok1 ${more}" src="${thumbs[id] || ''}" alt="" draggable="false">`, tile = (to, name, text, picture, scene = '') => `<button class="tile to-${to}" data-tile="${to}"><span class="scene" style="background-image:url(img/${picture}.webp)">${scene}</span><span class="label"><b>${name}</b><i>${text}</i></span></button>`;
-  if (save.first) return drawFirst();
-  page.innerHTML = `<div class="home"><h2 class="hidden">${t('Home')}</h2>
+  if (save.first) return drawFirst(); const trip = latest();
+  page.innerHTML = `<div class="home ${trip ? 'trips-on' : ''}"><h2 class="hidden">${t('Home')}</h2>
+    ${trip ? `<button class="goon" id="goon"><span>${trip.save.team.map(id => mok(id)).join('')}</span><b>${t('Go on with Safari')}</b><i>${esc(trip.save.name)} · ${t('{0} of {1} Moki', trip.count, trip.total)}</i><em aria-hidden="true">▶</em></button>` : ''}
     ${tile('games', t('Games'), t('Safari, dancing, karts, math and many minigames'), 'park', crowd.slice(0, 3).map(id => mok(id)).join(''))}
     ${tile('lobby', t('Battle'), t('Against a friend or the computer'), 'stadium', `${mok(mine)}<em>VS</em>${mok(foe, 'turned')}`)}
     ${tile('train', t('Training'), t('Make your Mok stronger'), 'menu', `${mok(mine)}<span class="bars">${SKILLS.map(k => `<u style="width:${20 + save.builds[mine].skills[k.id] / SKILL_MAX * 80}%"></u>`).join('')}</span>`)}
     ${tile('lib', t('Library'), t('Choose your team'), 'island', save.bench.slice(0, 6).map(id => mok(id)).join(''))}
     ${tile('dex', t('Mokopedia'), t('Meet all the Moki'), 'splash')}
     ${tile('settings', t('Settings'), t('Keys, types and installing'), 'lake', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="#f5e6cc" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="#f3b04b"/><circle cx="8" cy="17" r="2.8" fill="#f3b04b"/></svg>')}</div>`;
-  page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; });
+  page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; }); const more = $('#goon'); if (more) more.onclick = () => { more.disabled = true; goOn(trip.save); };
 }
 
 /** The very first start: one of three becomes the fighter. They are the same three as in Safari. */

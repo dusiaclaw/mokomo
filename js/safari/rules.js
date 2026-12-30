@@ -3,7 +3,19 @@ import { MOKI, MOVES, typesOf } from '../data.js';
 import { newBattle, resolveTurn, cpuPick } from '../rules.js';
 
 export const TEAM = 3, TOP = 20, UNLOCK = [1, 1, 5, 10], SLOTS = 8;
-export const STARTERS = ['mip', 'petarda', 'pucik'];
+export const STARTERS = ['mip', 'petarda', 'pucik']; // offered at the very first start of the game; Safari offers everybody in startersIn()
+// Who grows into whom, and at which level. A grown Mok is never met in the wild: the player has to raise it. New families only need a line here.
+export const GROWS = { komet: ['kotem', 8], sniadanko: ['breakfast', 10], algo: ['molg', 7], molg: ['golm', 13] };
+const YOUNG = Object.fromEntries(Object.entries(GROWS).map(([from, [to]]) => [to, from]));
+/** The younger form of a Mok, or undefined. */
+export const youngOf = cid => YOUNG[cid];
+/** Is this one only there by growing? Not when its younger form is missing in the pool, for example because its box is hidden. */
+export const isGrown = (cid, pool) => cid in YOUNG && pool.includes(YOUNG[cid]);
+export const startersIn = pool => pool.filter(c => !isGrown(c, pool));
+/** May this Mok of a saved adventure grow now? Not while its grown form is there already. */
+export const canGrow = (s, cid, pool) => { const m = s.caught[cid], g = GROWS[cid]; return !!(m && !m.grown && g && m.lv >= g[1] && pool.includes(g[0]) && (!s.caught[g[0]] || s.caught[g[0]].grown)); };
+/** It grows: the new form takes its place with the same level. The old page stays in the book (grown: true), but nobody is there any more until the player catches another one. */
+export function grow(s, cid) { const m = s.caught[cid], [to] = GROWS[cid]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
 // Every type lives somewhere, so a new Mok finds its home by itself. lv: how strong the wild Moki are; arena: where the battles are fought; song: from js/audio.js.
 export const REGIONS = {
   meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', song: 'jaslo' },
@@ -70,8 +82,9 @@ export const TRAINERS = [
 ];
 /** The three Moki of a trainer: all of the type, the same one more than once when there are not enough. won: how often the trainer has been beaten; each time they come back stronger. */
 export function teamOf(tr, pool, won = 0) {
-  const own = pool.filter(c => typesOf(MOKI[c]).includes(tr.el)).sort((a, b) => (typesOf(MOKI[b])[0] === tr.el) - (typesOf(MOKI[a])[0] === tr.el)); if (!own.length) return [];
-  const lv = Math.min(TOP - 1, tr.lv + Math.min(6, won * 2)); return [0, 1, 2].map(i => ({ cid: own[(i + won) % own.length], lv: Math.min(TOP, lv + (i === 2 ? 1 : 0)) }));
+  const top = Math.min(TOP - 1, tr.lv + Math.min(6, won * 2)), all = pool.filter(c => typesOf(MOKI[c]).includes(tr.el)), ripe = all.filter(c => !isGrown(c, pool) || top >= GROWS[YOUNG[c]][1]); // no grown Moki with a level at which they would still be young
+  const own = (ripe.length ? ripe : all).sort((a, b) => (typesOf(MOKI[b])[0] === tr.el) - (typesOf(MOKI[a])[0] === tr.el)); if (!own.length) return [];
+  const lv = top; return [0, 1, 2].map(i => ({ cid: own[(i + won) % own.length], lv: Math.min(TOP, lv + (i === 2 ? 1 : 0)) }));
 }
 export const forceOf = tr => tr.force ?? 0.94;
 export const trainersIn = pool => TRAINERS.filter(tr => teamOf(tr, pool).length);
@@ -92,9 +105,9 @@ export function likeness(line, drawn, near = 0.055) {
 }
 
 // ---------- wild Moki ----------
-/** Which Mok turns up in a region. pool: the Moki in the game; those that are not caught yet come more often. */
+/** Which Mok turns up in a region. pool: the Moki in the game; those that are not caught yet come more often, grown ones never. */
 export function pickWild(region, pool, caught, not = [], rnd = Math.random) {
-  const here = pool.filter(c => regionsOf(c).includes(region)), free = here.filter(c => !not.includes(c)), list = (free.length ? free : here).map(c => [c, (isRare(c) ? 0.4 : 1) * (caught[c] ? 0.4 : 1)]);
+  const here = startersIn(pool).filter(c => regionsOf(c).includes(region)), free = here.filter(c => !not.includes(c)), list = (free.length ? free : here).map(c => [c, (isRare(c) ? 0.4 : 1) * (caught[c] && !caught[c].grown ? 0.4 : 1)]);
   let r = rnd() * list.reduce((s, x) => s + x[1], 0); for (const [c, w] of list) if ((r -= w) <= 0) return c; return list.at(-1)?.[0] ?? null;
 }
 export function wildLevel(region, best, cid, rnd = Math.random) {
@@ -102,11 +115,11 @@ export function wildLevel(region, best, cid, rnd = Math.random) {
 }
 
 // ---------- saved adventures ----------
-export const LOOKS = { hair: 6, hairColor: 7, skin: 5, shirt: 7, legs: 2, legsColor: 6, cap: 2, capColor: 7 }; // how many choices there are (js/safari/person.js)
+export const LOOKS = { face: 7, height: 11, build: 11, hair: 6, hairColor: 7, skin: 5, shirt: 7, legs: 2, legsColor: 6, cap: 2, capColor: 7 }; // how many choices there are (js/safari/person.js)
 export const today = () => new Date().toLocaleDateString('sv');
 export const newMok = (lv = 1) => ({ lv, xp: 0, hp: 1, day: today() });
 /** The looks of a player, checked. A colour is the number of a paint or any colour of its own, like '#12ab9f'. */
-export const cleanLook = look => { const out = Object.fromEntries(Object.entries(LOOKS).map(([k, n]) => [k, /Color$|^skin$|^shirt$/.test(k) && /^#[0-9a-f]{6}$/i.test(look?.[k]) ? look[k].toLowerCase() : whole(look?.[k], 0, n - 1, 0)])); if (look?.capColor === undefined) out.capColor = out.shirt; return out; }; // caps used to have the colour of the shirt
+export const cleanLook = look => { const out = Object.fromEntries(Object.entries(LOOKS).map(([k, n]) => [k, /Color$|^skin$|^shirt$/.test(k) && /^#[0-9a-f]{6}$/i.test(look?.[k]) ? look[k].toLowerCase() : whole(look?.[k], 0, n - 1, k === 'height' || k === 'build' ? 5 : 0)])); if (look?.capColor === undefined) out.capColor = out.shirt; return out; }; // caps used to have the colour of the shirt
 export function newAdventure(name, look, starter) {
   return clean({ name, look, caught: { [starter]: newMok(3) }, team: [starter], starter, begun: today() });
 }
@@ -114,11 +127,11 @@ const whole = (v, a, b, or) => (Number.isInteger(v) && v >= a && v <= b ? v : or
 /** A clean copy of a saved adventure, or null when it is none. Used on everything read from storage or from a file. */
 export function clean(s) {
   if (!s || typeof s !== 'object' || typeof s.name !== 'string' || !s.name.trim() || !s.caught || typeof s.caught !== 'object') return null;
-  const caught = {}; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); caught[id] = { lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day) }; }
-  if (!Object.keys(caught).length) caught[STARTERS[0]] = newMok(3);
-  let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c)).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).slice(0, 1);
+  const caught = {}; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); caught[id] = { lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day), ...(m.grown === true && { grown: true }) }; }
+  if (!Object.values(caught).some(m => !m.grown)) caught[STARTERS[0]] = newMok(3);
+  let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c) && !caught[c].grown).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).filter(c => !caught[c].grown).slice(0, 1);
   return { name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
-    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), told: s.told === true, done: s.done === true };
+    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
 }
 const KEY = 'mokomo-safari-1';
 export function loadAll(store = localStorage) {

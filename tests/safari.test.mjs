@@ -4,8 +4,13 @@ import { MOKI, MOVES, ARENAS } from '../js/data.js'; import * as S from '../js/s
 const ids = Object.keys(MOKI);
 for (const id of ids) { assert.ok(S.regionsOf(id).length, id + ' lives nowhere'); assert.ok(S.known(id, 1).some(m => MOVES[m.id].kind === 'hit'), id + ' needs a hit at level 1'); assert.equal(S.known(id, S.UNLOCK.at(-1)).length, MOKI[id].build.moves.length); }
 for (const r of Object.values(S.REGIONS)) assert.ok(ARENAS[r.arena]); for (const id of S.STARTERS) assert.ok(MOKI[id]);
-// Everybody can be met, the caught ones less often
-for (const r in S.REGIONS) { const seen = new Set(); for (let i = 0; i < 3000; i++) seen.add(S.pickWild(r, ids, { mip: 1 })); assert.equal(seen.size, ids.filter(i => S.regionsOf(i).includes(r)).length, r); }
+// Everybody can be met, the caught ones less often, but those who have grown never
+for (const r in S.REGIONS) { const seen = new Set(); for (let i = 0; i < 3000; i++) seen.add(S.pickWild(r, ids, { mip: 1 })); assert.equal(seen.size, S.startersIn(ids).filter(i => S.regionsOf(i).includes(r)).length, r); }
+for (const [from, [to, lv]] of Object.entries(S.GROWS)) { assert.ok(MOKI[from] && MOKI[to] && lv > 3 && lv <= S.TOP); assert.ok(!S.startersIn(ids).includes(to) && S.startersIn(ids.filter(i => i !== from)).includes(to)); }
+{ const s = S.newAdventure('Kid', {}, 'algo'); assert.ok(!S.canGrow(s, 'algo', ids)); s.caught.algo.lv = 7; assert.ok(S.canGrow(s, 'algo', ids)); assert.equal(S.grow(s, 'algo'), 'molg'); assert.deepEqual(s.team, ['molg']); assert.ok(s.caught.algo.grown && s.caught.molg.lv === 7 && !S.canGrow(s, 'algo', ids) && !S.canGrow(s, 'molg', ids)); assert.deepEqual(S.fromFile(S.toFile(s)), s);
+  s.caught.algo = S.newMok(9); assert.ok(!S.canGrow(s, 'algo', ids)); s.caught.molg.lv = 13; S.grow(s, 'molg'); assert.ok(S.canGrow(s, 'algo', ids)); assert.deepEqual(S.clean({ name: 'x', caught: { algo: { lv: 9, grown: true } }, team: ['algo'] }).team, ['mip']); }
+for (const tr of S.TRAINERS) for (const m of S.teamOf(tr, ids)) if (S.isGrown(m.cid, ids)) assert.ok(m.lv >= S.GROWS[S.youngOf(m.cid)][1], `${tr.name} has ${m.cid} too early`);
+assert.deepEqual([S.cleanLook({}).height, S.cleanLook({}).build, S.cleanLook({ build: 10 }).build, S.cleanLook({ face: 99 }).face], [5, 5, 10, 0]);
 const m = S.newMok(1); assert.equal(S.gain(m, 1e6), S.TOP - 1); assert.deepEqual([m.lv, m.xp], [S.TOP, 0]);
 // Levels: each takes more battles than the one before, and weak opponents teach little
 { const fights = lv => S.xpFor(lv) / S.xpWon(lv, lv); let all = 0; for (let lv = 1; lv < S.TOP; lv++) { all += fights(lv); if (lv > 1) assert.ok(fights(lv) > fights(lv - 1)); } console.log('battles for a level:', [1, 5, 10, 19].map(l => fights(l).toFixed(1)).join(', '), '| to the top:', Math.round(all)); assert.ok(S.xpWon(12, 3) < S.xpWon(3, 3) / 2 && S.xpWon(5, 8) > S.xpWon(8, 8) * 0.9);
