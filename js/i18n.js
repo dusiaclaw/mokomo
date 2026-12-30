@@ -11,6 +11,8 @@ export function t(text, ...fill) {
 
 export const PL = {
   // Safari: growing, faces and figures
+  'Looks': 'Wygląd',
+  'Change the explorer': 'Zmień postać',
   'Go on with Safari': 'Graj dalej w Safari',
   'Face': 'Twarz',
   'Height': 'Wzrost',
