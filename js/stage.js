@@ -13,7 +13,7 @@ import { ARENAS, ELEMENTS, MOKI } from './data.js';
 import { sfx } from './audio.js';
 import { Caught } from './safari/caught.js';
 
-const RUSHES = ['cutlery', 'charge', 'tornado', 'punches', 'claws', 'zapclaws', 'ghostclaws', 'flop', 'teeth', 'sting', 'firepunch', 'flamesword', 'nightgallop'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
+const RUSHES = ['nosedive', 'hug', 'venomclaws', 'highthree', 'cutlery', 'charge', 'tornado', 'punches', 'claws', 'zapclaws', 'ghostclaws', 'flop', 'teeth', 'sting', 'firepunch', 'flamesword', 'nightgallop'], TOOTS = ['stink', 'megastink']; // animations that need more than the usual (looks.js)
 
 const ARENA_BUILDERS = { ...RUINS, ...STADIUMS, ...PLACES };
 /** Fills a scene with an arena; returns { update(t) }. */
@@ -266,8 +266,9 @@ export class Stage {
     this.setShot('side'); sfx.shoot(ev.el);
     if (ev.fx === 'spray') { this.fx.spray(from, target, ev.el); if (ev.el === 'megastink' || ev.el === 'neigh') this.kick(0.4); if (ev.el === 'mud') setTimeout(() => { if (this.scene) this.fx.puddle(SPOT[you]); }, 330); return this.wait(0.5); }
     if (['glove', 'plunger', 'boomerang', 'rainbow', 'unseen', 'hairball', 'bone'].includes(ev.el)) return this.fx.fly(from, target, ev.el);
+    if (ev.el === 'injection') return this.fx.injection(from, target);
     if (ev.el === 'mayo') return this.fx.blob(from, target);
-    if (ev.el === 'darkray') return this.fx.ray(from, target);
+    if (ev.el === 'darkray' || ev.el === 'poisonray') return this.fx.ray(from, target, ev.el);
     if (ev.el === 'petard') { const flown = this.fx.petard(from, target); flown.then(() => { if (this.scene) sfx.thud(0.8); }); return flown; }
     return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
   }

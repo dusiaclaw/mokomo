@@ -178,6 +178,23 @@ export const MOVES = {
   fireshield: { name: 'Fire Shield', el: 'ember', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'firering', effect: 'guard', first: true, text: 'Goes first. A ring of fire stops 65% of the damage this turn.' },
   firepunch: { name: 'Fire Punch', el: 'ember', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'firepunch', text: 'A fist in flames. It does not even need a glove.' },
   darkray: { name: 'Dark Ray', el: 'dark', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'bolt', look: 'darkray', effect: 'weak', text: 'A black ray from the jewel in his crown. The target hits 25% softer for 3 turns.' },
+  // The poison bird
+  poisonray: { name: 'Poison Ray', el: 'poison', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'bolt', look: 'poisonray', text: 'A green ray straight from the tip of his beak. Do not stand in the way!' },
+  nosedive: { name: 'Nosedive', el: 'sky', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'nosedive', text: 'Up into the clouds, wings in, and down like an arrow.' },
+  poisonpowder: { name: 'Poison Powder', el: 'poison', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'powder', effect: 'weak', text: 'One flap and everything is full of powder. The sneezing target hits 25% softer for 3 turns.' },
+  // The doctor and his wife
+  injection: { name: 'Injection', el: 'bloom', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'bolt', look: 'injection', text: 'Just a little prick! The giant syringe hardly hurts at all.' },
+  bitterpills: { name: 'Bitter Pills', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'pills', effect: 'weak', text: 'One before every meal. The target pulls a face and hits 25% softer for 3 turns.' },
+  herbaltea: { name: 'Herbal Tea', el: 'bloom', kind: 'self', cost: 23, heal: 23, acc: 100, uses: 2, fx: 'aura', look: 'tea', text: 'A hot cup of herbs from the garden restores 23% of his health.' },
+  reflexhammer: { name: 'Reflex Hammer', el: 'ghost', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'sky', look: 'reflexhammer', text: 'The doctor checks the reflexes, with a hammer as big as a house.' },
+  firstspark: { name: 'Love at First Spark', el: 'electric', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'lovespark', effect: 'weak', text: 'Love at first sight, with real sparks. The target hits 25% softer for 3 turns.' },
+  grandhug: { name: 'Electric Hug', el: 'electric', kind: 'hit', cost: 20, power: 25, acc: 92, uses: 8, fx: 'melee', look: 'hug', text: 'A hug from Grandma, so warm that sparks fly.' },
+  thunderheart: { name: 'Thunder Heart', el: 'electric', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'sky', look: 'thunderheart', text: 'A giant heart full of thunder and lightning falls from the sky. That is how big her love is.' },
+  // The paw without a cat
+  venomclaws: { name: 'Poison Claws', el: 'poison', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'melee', look: 'venomclaws', effect: 'weak', text: 'Three toes, three claws, all dripping with poison. The target hits 25% softer for 3 turns.' },
+  highthree: { name: 'High Three', el: 'ember', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'highthree', text: 'Like a high five, only with three toes and on fire.' },
+  pawprints: { name: 'Hot Paw Prints', el: 'ember', kind: 'hit', cost: 23, power: 16, acc: 93, uses: 6, fx: 'spray', look: 'pawprints', effect: 'burn', text: 'Glowing paw prints walk all the way to the target. It burns for 3 turns.' },
+  pawstamp: { name: 'Poison Stamp', el: 'poison', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'sky', look: 'pawstamp', text: 'A giant paw comes down and stamps the target with green poison ink.' },
   // The fire ghost from the Costa Brava
   correfoc: { name: 'Correfoc', el: 'ember', kind: 'hit', cost: 23, power: 16, acc: 93, uses: 6, fx: 'spray', look: 'correfoc', effect: 'burn', text: 'The fire run of Catalonia: a spinning wheel of sparks rolls over the target. It burns for 3 turns.' },
   tramuntana: { name: 'Tramuntana', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'tramuntana', effect: 'weak', text: 'The wild north wind of the Costa Brava. The ruffled target hits 25% softer for 3 turns.' },

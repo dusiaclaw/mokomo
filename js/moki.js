@@ -775,6 +775,110 @@ export const MOKI = {
       ]
     }
   },
+  "erem": {
+    "name": "Erem",
+    "by": ["c2"],
+    "el": "poison",
+    "el2": "sky",
+    "title": "The Poison Diver",
+    "height": "1.1 m",
+    "weight": "6 kg",
+    "look": "A slim brown bird with very long wings, a violet head like a tube, white square eyes and a beak as sharp as a pencil. Poison powder floats between his wings.",
+    "text": "He circles high above the clouds and only comes down for a nosedive. Better close your windows: his wings drop powder wherever he goes.",
+    "fact": "He can write with his beak. Sadly, nobody can read it.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/erem.webp",
+    "gift": {"spd":8},
+    "extra": "ownunik",
+    "glb": null,
+    "build": {
+      "skills": {"hp":20,"atk":28,"def":10,"spd":28,"luk":14},
+      "moves": [
+        {"id":"poisonray","p":0,"a":0,"u":0},
+        {"id":"nosedive","p":0,"a":0,"u":0},
+        {"id":"poisonpowder","p":0,"a":0,"u":0},
+        {"id":"ownunik","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "tomoko": {
+    "name": "Tomoko",
+    "by": ["c2"],
+    "el": "bloom",
+    "el2": "ghost",
+    "title": "The Doctor of the Vines",
+    "height": "1.9 m",
+    "weight": "9 kg",
+    "look": "A green ghost made of vines and thorns, with a collar of leaves. He wears round glasses, a moustache and a pointed black beard.",
+    "text": "He is a doctor and cures everything with herbs, pills and good jokes. He and his wife Kasioko are the best grandparents in the world.",
+    "fact": "His patients come back even when they are healthy. The waiting room is that cosy.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/tomoko.webp",
+    "gift": {"def":8},
+    "extra": "secondbreakfast",
+    "glb": null,
+    "build": {
+      "skills": {"hp":30,"atk":22,"def":20,"spd":12,"luk":16},
+      "moves": [
+        {"id":"injection","p":0,"a":0,"u":0},
+        {"id":"bitterpills","p":0,"a":0,"u":0},
+        {"id":"herbaltea","p":0,"a":0,"u":0},
+        {"id":"reflexhammer","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "kasioko": {
+    "name": "Kasioko",
+    "by": ["c2"],
+    "el": "electric",
+    "el2": "ghost",
+    "title": "The Heart Full of Lightning",
+    "height": "1.8 m",
+    "weight": "5 kg",
+    "look": "A ghost made of yellow lightning, with long grey hair, round glasses and a very big smile.",
+    "text": "Nobody leaves her kitchen hungry or without a hug. She and her husband Tomoko are the best grandparents in the world.",
+    "fact": "When she is happy, every lamp in the house lights up. That is why it is never dark there.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/kasioko.webp",
+    "gift": {"hp":8},
+    "extra": "polskiesmaki",
+    "glb": null,
+    "build": {
+      "skills": {"hp":28,"atk":24,"def":14,"spd":18,"luk":16},
+      "moves": [
+        {"id":"polskiesmaki","p":0,"a":0,"u":0},
+        {"id":"firstspark","p":0,"a":0,"u":0},
+        {"id":"grandhug","p":0,"a":0,"u":0},
+        {"id":"thunderheart","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "lapka": {
+    "name": "Łapka",
+    "by": ["c3"],
+    "el": "poison",
+    "el2": "ember",
+    "title": "The Paw Without a Cat",
+    "height": "0.9 m",
+    "weight": "11 kg",
+    "look": "A plump cream-coloured paw in the shape of a heart, with a brown rim and three toe pads. A blue face smiles from the big heart-shaped pad.",
+    "text": "It hops around all by itself and leaves warm paw prints everywhere. So far nobody has found the cat it belongs to.",
+    "fact": "It cannot give a high five, only a high three.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/lapka.webp",
+    "gift": {"atk":8},
+    "extra": "giantpaw",
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":28,"def":16,"spd":20,"luk":12},
+      "moves": [
+        {"id":"venomclaws","p":0,"a":0,"u":0},
+        {"id":"highthree","p":0,"a":0,"u":0},
+        {"id":"pawprints","p":0,"a":0,"u":0},
+        {"id":"pawstamp","p":0,"a":0,"u":0}
+      ]
+    }
+  },
   "emcia": {
     "name": "Emcia",
     "by": ["c2"],
