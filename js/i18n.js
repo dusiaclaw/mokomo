@@ -13,7 +13,9 @@ export const PL = {
   // Home page
   'Home': 'Start',
   'Safari, dancing, karts, math and many minigames': 'Safari, taniec, gokarty, matematyka i dużo minigier',
-  'Battle a friend or the computer': 'Walcz z kimś albo z komputerem',
+  'Against a friend or the computer': 'Z kimś albo z komputerem',
+  '{0} is your fighter now.': '{0} walczy teraz dla ciebie.',
+  'It fights for you. You can change it whenever you like.': 'Będzie dla ciebie walczyć. Możesz go zmienić, kiedy chcesz.',
   'Make your Mok stronger': 'Wzmocnij swojego Moka',
   'Choose your team': 'Wybierz swoją drużynę',
   'Meet all the Moki': 'Poznaj wszystkie Moki',
@@ -284,7 +286,7 @@ export const PL = {
   'Wand Whack': 'Cios Różdżką', 'The spell failed, the wand did not.': 'Zaklęcie nie wyszło, różdżka tak.',
   'Falling Star': 'Spadająca Gwiazda', 'Make a wish, quickly!': 'Szybko, pomyśl życzenie!',
   // Menus
-  'Mokopedia': 'Mokopedia', 'Library': 'Biblioteka', 'Training': 'Trening', 'Lobby': 'Lobby', 'Screens': 'Ekrany', 'Language': 'Język', 'Bench': 'Drużyna', '{0} of {1}': '{0} z {1}', 'Change in the Library': 'Zmień w Bibliotece', 'Add a Mok': 'Dodaj Moka', 'Fighter': 'Zawodnik',
+  'Mokopedia': 'Mokopedia', 'Library': 'Biblioteka', 'Training': 'Trening', 'Screens': 'Ekrany', 'Language': 'Język', 'Bench': 'Drużyna', '{0} of {1}': '{0} z {1}', 'Change in the Library': 'Zmień w Bibliotece', 'Add a Mok': 'Dodaj Moka', 'Fighter': 'Zawodnik',
   '{0} in 3D: drag to turn, tap to see it move': '{0} w 3D: przeciągnij, aby obrócić, dotknij, aby się poruszył',
   'Drag to turn': 'Przeciągnij, aby obrócić', 'All Moki': 'Wszystkie Moki', 'Size': 'Wzrost', 'Weight': 'Waga', 'Type': 'Typ', 'Bio': 'Opis', 'Fun fact': 'Ciekawostka', 'Author': 'Autor', 'Drawing date': 'Data rysunku', 
   'Strong against:': 'Silny przeciw:', 'Weak against:': 'Słaby przeciw:', 'Hardly hurt by:': 'Mało boli go:', 'Never hurt by:': 'Nic mu nie robi:',
@@ -324,7 +326,7 @@ export const PL = {
   'Tiny': 'Malutki', 'Shrinks': 'Zmniejsza', 'Hides': 'Ukrywa', '{0} is tiny now!': '{0} robi się malutki!', '{0} has vanished!': '{0} znika!', 'Where is {0}? Nobody sees it!': 'Gdzie jest {0}? Nikt nie widzi!',
   'Burning': 'Płonie', 'Slowed': 'Spowolniony', 'Weakened': 'Osłabiony', 'Powered up': 'Wzmocniony',
   'Draw!': 'Remis!', 'You win!': 'Wygrywasz!', 'You lose': 'Przegrywasz', 'Both Moki are down.': 'Oba Moki padły.', '{0} takes the arena.': '{0} zdobywa arenę.',
-  '{0} wants a rematch!': '{0} chce rewanżu!', 'Rematch': 'Rewanż', 'Back to lobby': 'Wróć do lobby', 'Leave the battle?': 'Opuścić walkę?', 'The battle ends for both players.': 'Walka skończy się dla obu graczy.', 'This battle will be lost.': 'Ta walka przepadnie.',
+  '{0} wants a rematch!': '{0} chce rewanżu!', 'Rematch': 'Rewanż', 'Leave the battle?': 'Opuścić walkę?', 'The battle ends for both players.': 'Walka skończy się dla obu graczy.', 'This battle will be lost.': 'Ta walka przepadnie.',
   'Keep fighting': 'Walcz dalej', 'Music': 'Muzyka', 'Effects': 'Efekty', 'All sounds': 'Wszystkie dźwięki', 'Sound off': 'Dźwięk wył.', 'Done': 'Gotowe', '{0} has left.': '{0} opuszcza grę.', 'Connection lost': 'Utracono połączenie', '{0} is no longer connected.': '{0}: brak połączenia.',
   // Elements and skills
   'Fire': 'Ogień', 'Water': 'Woda', 'Grass': 'Trawa', 'Electric': 'Prąd', 'Ice': 'Lód', 'Poison': 'Trucizna', 'Ground': 'Ziemia', 'Psychic': 'Umysł', 'Bug': 'Robak', 'Rock': 'Skała', 'Ghost': 'Duch', 'Dark': 'Mrok', 'Steel': 'Stal', 'Fairy': 'Baśń', 'Wild': 'Dzicz', 'Fighting': 'Walka wręcz', 'Flying': 'Latający', 'Dragon': 'Smok', 'Normal': 'Normalny',

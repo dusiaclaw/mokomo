@@ -16,6 +16,7 @@ import { splash, appPanel, paint, shareAddress } from './app.js';
 import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './games/keys.js';
 import { COLORS } from './games/world.js';
 import { initGames, drawGames, leaveSetup, playing, theMatch, play } from './games/party.js';
+import { STARTERS } from './safari/rules.js';
 import { initSafari, drawSafari, leaveSafari, exploring } from './safari/safari.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
@@ -50,7 +51,7 @@ if (location.hash.startsWith('#save=')) {
   history.replaceState(null, '', location.pathname + location.search);
 }
 try {
-  const s = JSON.parse(localStorage.getItem(KEY)) || {};
+  const known = localStorage.getItem(KEY), s = JSON.parse(known) || {}; save.first = known === null || s.first === true; // a new player still has to choose a first Mok
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
@@ -103,7 +104,7 @@ $('#top h1').onclick = () => $('nav [data-go=home]').click(); // the name of the
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby'), games: t('Games'), settings: t('Settings') };
+  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Battle'), games: t('Games'), settings: t('Settings') };
   document.querySelectorAll('nav button').forEach(b => { if (names[b.dataset.go]) b.textContent = names[b.dataset.go]; else b.title = b.ariaLabel = t('Home'); });
   soundName(); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
@@ -114,14 +115,21 @@ function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = sav
 function drawHome() {
   stage.hide(); const all = visible(), mine = save.active, crowd = [...save.bench, ...all].filter((id, i, l) => id !== mine && l.indexOf(id) === i), foe = crowd[Math.floor(Math.random() * crowd.length)] ?? mine;
   const mok = (id, more = '') => `<img class="mok1 ${more}" src="${thumbs[id] || ''}" alt="" draggable="false">`, tile = (to, name, text, picture, scene = '') => `<button class="tile to-${to}" data-tile="${to}"><span class="scene" style="background-image:url(img/${picture}.webp)">${scene}</span><span class="label"><b>${name}</b><i>${text}</i></span></button>`;
+  if (save.first) return drawFirst();
   page.innerHTML = `<div class="home"><h2 class="hidden">${t('Home')}</h2>
     ${tile('games', t('Games'), t('Safari, dancing, karts, math and many minigames'), 'park', crowd.slice(0, 3).map(id => mok(id)).join(''))}
-    ${tile('lobby', t('Lobby'), t('Battle a friend or the computer'), 'stadium', `${mok(mine)}<em>VS</em>${mok(foe, 'turned')}`)}
+    ${tile('lobby', t('Battle'), t('Against a friend or the computer'), 'stadium', `${mok(mine)}<em>VS</em>${mok(foe, 'turned')}`)}
     ${tile('train', t('Training'), t('Make your Mok stronger'), 'menu', `${mok(mine)}<span class="bars">${SKILLS.map(k => `<u style="width:${20 + save.builds[mine].skills[k.id] / SKILL_MAX * 80}%"></u>`).join('')}</span>`)}
     ${tile('lib', t('Library'), t('Choose your team'), 'island', save.bench.slice(0, 6).map(id => mok(id)).join(''))}
     ${tile('dex', t('Mokopedia'), t('Meet all the Moki'), 'splash')}
     ${tile('settings', t('Settings'), t('Keys, types and installing'), 'lake', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="#f5e6cc" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="#f3b04b"/><circle cx="8" cy="17" r="2.8" fill="#f3b04b"/></svg>')}</div>`;
   page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; });
+}
+
+/** The very first start: one of three becomes the fighter. They are the same three as in Safari. */
+function drawFirst() {
+  page.innerHTML = `<section class="panel first"><h2>${t('Choose your first Mok')}</h2><p>${t('It fights for you. You can change it whenever you like.')}</p><div class="starters">${STARTERS.map(id => `<button data-first="${id}"><img src="${thumbs[id] || ''}" alt=""><b>${MOKI[id].name}</b><span>${typesOf(MOKI[id]).map(elChip).join(' ')}</span><small>${t(MOKI[id].title)}</small></button>`).join('')}</div></section>`;
+  page.querySelectorAll('[data-first]').forEach(b => { b.onclick = () => { const id = sel = save.active = b.dataset.first; save.bench = [id, ...save.bench.filter(x => x !== id)].slice(0, BENCH_MAX); save.first = undefined; store(); sfx.cry(id); toast(t('{0} is your fighter now.', MOKI[id].name)); drawHome(); scrollTo(0, 0); }; });
 }
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
@@ -668,7 +676,7 @@ class Fight {
   endButtons(note = '') {
     const mine = this.again[this.side], other = this.again[1 - this.side];
     this.banner(this.endText[0], `<p>${esc(note || (this.net && other && !mine ? t('{0} wants a rematch!', this.foe.name) : mine ? t('Waiting for {0}…', this.foe.name) : this.endText[1]))}</p>
-      <div class="acts">${note ? '' : `<button class="btn main" id="again" ${mine ? 'disabled' : ''}>${t('Rematch')}</button>`}<button class="btn" id="back">${t('Back to lobby')}</button></div>`, true);
+      <div class="acts">${note ? '' : `<button class="btn main" id="again" ${mine ? 'disabled' : ''}>${t('Rematch')}</button>`}<button class="btn" id="back">${t('Back')}</button></div>`, true);
     const a = $('#again', arenaEl); if (a) a.onclick = () => { sfx.tap(); if (!this.net) return startSolo(); this.net.link.send({ t: 'again' }); this.wantAgain(this.side); };
     $('#back', arenaEl).onclick = () => { sfx.tap(); this.leave(); };
   }
@@ -686,7 +694,7 @@ class Fight {
     stopMusic(); this.open = false; clearTimeout(this.idle);
     if (this.over) { this.open = true; this.net = null; this.endButtons(t('{0} has left.', name)); return; }
     stage.setShot('orbit'); $('.dock', arenaEl).hidden = true;
-    this.banner(t('Connection lost'), `<p>${esc(t('{0} is no longer connected.', name))}</p><div class="acts"><button class="btn main" id="back">${t('Back to lobby')}</button></div>`);
+    this.banner(t('Connection lost'), `<p>${esc(t('{0} is no longer connected.', name))}</p><div class="acts"><button class="btn main" id="back">${t('Back')}</button></div>`);
     $('#back', arenaEl).onclick = () => this.leave();
   }
   leave() { this.close(); fight = null; leaveNet(); toLobby(); }

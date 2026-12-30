@@ -30,10 +30,10 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/arenas.js`: Ancient Ruins and the tools all arenas share. `js/stadiums.js`: Night Stadium, Floating Island, Volcano, Frozen Lake, Mushroom Forest. `js/places.js`: real places, such as Liguria and Kraków.
   To add an arena: a builder in one of these files, a line with `ready: true` and its best `side` in `ARENAS` in `data.js`, a sky picture `img/<id>.webp`, its small picture for the choice (`node tools/arena-pictures/make.mjs <id>`, also after changing how an arena looks), a song `audio/<id>.mp3` with its loop points in `TRACKS` in `js/audio.js`, and the Polish texts.
 - `js/fx.js`, `js/stage.js`: effects, camera
-- `js/audio.js`: sound effects and music: one song for the pages, one for the Lobby and one for each arena. Battle music follows a clock shared by both devices
+- `js/audio.js`: sound effects and music: one song for the pages, one for the Battle tab (called `lobby` in the code) and one for each arena. Battle music follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games
 - `js/app.js`: the splash screen, the question for a newer version, and installing; `js/offline.js` downloads the whole game to the device and `sw.js` starts it from there
-- `js/main.js`: the screens (the game opens on the home page, `drawHome`, with a big button for every tab; Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
+- `js/main.js`: the screens (the game opens on the home page, `drawHome`, with a big button for every tab; a new player first chooses one of three Moki there, `drawFirst`; Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
 - `js/i18n.js`: Polish texts and the language switch
 - `img/`, `audio/`: background pictures and music made with Gemini
 
