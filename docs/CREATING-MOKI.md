@@ -16,7 +16,7 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 - **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The names on the Library boxes live only in `js/creators.local.js`, which git ignores.
 - **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`). The game only has Moki the family has drawn. A shared creation lists several, such as `['c2', 'c3']`.
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
-- **Mokopedia texts:** all use "it". `look`: one or two sentences on what it looks like. `text`: two short, slightly funny sentences about how it lives. `fact`: one fun fact.
+- **Mokopedia texts:** all use "it". `look`: one or two sentences on what it looks like. `text`: two short, slightly funny sentences about how it lives. `fact`: one fun fact. The museum in Safari shows the same texts, the drawing and a statue by itself (from `by` and `drawing`).
 - **Drawing date:** `drawn`, as in `2026-12-28`. Ask the artist; if nobody knows, use the day the drawing arrived and say so.
 - **Height and weight:** as in `1.2 m` and `88 kg`.
 - Every title, look, text, fact and move needs a Polish version in `js/i18n.js`.

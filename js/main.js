@@ -172,19 +172,20 @@ const plain = a => a.join(', ').replace(/<\/?em>/g, '');
 // An encyclopedia of every Mok. Fighters are chosen in the Library and trained in Training.
 const metric = s => (getLang() === 'pl' ? s.replace('.', ',') : s);
 const locale = () => (getLang() === 'pl' ? 'pl-PL' : 'en-GB'), longDate = d => dateIn(d, locale());
+/** Everything the Mokopedia tells about a Mok. more: a button beside its name. */
+const mokInfo = (c, more = '') => `
+      <header><div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>${more}</header>
+      <dl class="sheet"><div><dt>${t('Size')}</dt><dd>${metric(c.height)}</dd></div><div><dt>${t('Weight')}</dt><dd>${metric(c.weight)}</dd></div><div><dt>${t('Type')}</dt><dd>${typeChips(c)}</dd></div></dl>
+      <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
+      <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
+      <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>`;
 function drawDex() {
   const c = MOKI[sel], was = $('.index'), at = [was?.scrollLeft || 0, was?.scrollTop || 0];
   const all = visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
   page.innerHTML = `<div class="dex"><div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${MOKI[id].name}</button>`).join('')}</div>
     <article class="split" data-el="${c.el}">
     <div class="turn"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><p class="dim">${t('Drag to turn')}</p></div>
-    <div class="info">
-      <header><div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>${c.drawing ? `<button class="btn" id="drawing">${t('Show the drawing')}</button>` : ''}</header>
-      <dl class="sheet"><div><dt>${t('Size')}</dt><dd>${metric(c.height)}</dd></div><div><dt>${t('Weight')}</dt><dd>${metric(c.weight)}</dd></div><div><dt>${t('Type')}</dt><dd>${typeChips(c)}</dd></div></dl>
-      <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
-      <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
-      <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>
-    </div></article>${typeCount(all)}</div>`;
+    <div class="info">${mokInfo(c, c.drawing ? `<button class="btn" id="drawing">${t('Show the drawing')}</button>` : '')}</div></article>${typeCount(all)}</div>`;
   wireBench(); showMok(); scrollTo(0, 0);
   const b = $('#drawing'); if (b) b.onclick = () => { sfx.tap(); showDrawing(c); };
   const row = $('.index'), on = $('[aria-pressed=true]', row); // the list scrolls (sideways on a phone): keep the chosen Mok in view
@@ -715,7 +716,7 @@ class Fight {
 
 // ---------- games for two on one device ----------
 initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari') });
-initSafari({ day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
+initSafari({ creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);

@@ -21,12 +21,13 @@ const TONE = {
   ghost: ['#6d6880', '#3a3548', '#5a5260', '#4c4552', '#6b4a86', '#cfd2f5', '#0c0a14'],
   ember: ['#8a4335', '#e0a03c', '#4c3a38', '#594441', '#d8482a', '#ffd0a0', '#210a06'],
 };
-const glow = (color, power = 1) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: power, roughness: 0.4 });
-const loader = new THREE.TextureLoader(), picture = (src, done) => { const x = loader.load(src, done); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; };
+export const glow = (color, power = 1) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: power, roughness: 0.4 });
+const loader = new THREE.TextureLoader();
+export const picture = (src, done) => { const x = loader.load(src, done); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; };
 const disc = (el, r) => new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshStandardMaterial({ map: picture(medalOf(el)), alphaTest: 0.5, roughness: 0.45, metalness: 0.1 }));
 const flame = s => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.ConeGeometry(0.3 * s, 0.95 * s, 7), glow('#ff5a10', 0.75)), b = new THREE.Mesh(new THREE.ConeGeometry(0.17 * s, 0.62 * s, 6), glow('#ffd23f', 1)); a.position.y = 0.45 * s; a.material.transparent = true; a.material.opacity = 0.6; a.material.depthWrite = false; a.renderOrder = 1; b.position.y = 0.33 * s; g.add(b, a); return g; };
-const star = r => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * 0.3, bevelEnabled: false }).translate(0, 0, -r * 0.15); };
-const gable = (w, d, h) => new THREE.CylinderGeometry(1, 1, d, 3, 1).rotateX(PI / 2).rotateZ(PI).translate(0, 0.5, 0).scale(w / 1.732, h / 1.5, 1); // a roof with its open side to the front, standing on y = 0
+export const star = r => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: r * 0.3, bevelEnabled: false }).translate(0, 0, -r * 0.15); };
+export const gable = (w, d, h) => new THREE.CylinderGeometry(1, 1, d, 3, 1).rotateX(PI / 2).rotateZ(PI).translate(0, 0.5, 0).scale(w / 1.732, h / 1.5, 1); // a roof with its open side to the front, standing on y = 0
 const tent = (w, d, h) => new THREE.ConeGeometry(0.7071, h, 4, 1).rotateY(PI / 4).scale(w, 1, d).translate(0, h / 2, 0); // four sloping sides
 
 /** The outside. The door looks along +z; everything that moves goes into `alive` as a function of time. */

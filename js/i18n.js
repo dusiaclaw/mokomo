@@ -661,6 +661,12 @@ export const PL = {
   'Save as a file': 'Zapisz jako plik',
   'New adventure': 'Nowa przygoda',
   'Load a file': 'Wczytaj plik',
+  // The World Map
+  'World Map': 'Mapa świata', 'Tap a place to go there.': 'Dotknij miejsca, a tam trafisz.', 'You are here': 'Jesteś tutaj', 'Village spring': 'Źródło w wiosce', 'Beach spring': 'Źródło na plaży', 'Volcano spring': 'Źródło pod wulkanem', 'Museum': 'Muzeum', 'Temples': 'Świątynie', 'Trainers': 'Trenerzy', 'Trainer': 'Trener', 'Springs': 'Źródła',
+  // The museum
+  'Moki Museum': 'Muzeum Moków', '{0} Moki': 'Moki: {0}', 'Reception': 'Recepcja', 'Elevator': 'Winda', 'Exit': 'Wyjście', 'The first Mok': 'Pierwszy Mok', 'The newest Mok': 'Najnowszy Mok', '{0} Moki in this gallery': 'Moki w tej galerii: {0}', 'Entrance and exit': 'Wejście i wyjście', 'Stay here': 'Zostań tutaj',
+  'Ask at the desk which floor shows which artist.': 'Zapytaj w recepcji, na którym piętrze jest który artysta.', 'Welcome to the museum!': 'Witaj w muzeum!', 'Which floor would you like to see?': 'Które piętro chcesz zobaczyć?',
+  'Every artist has a floor. Take the stairs or the elevator, or tap a floor and I will take you there.': 'Każdy artysta ma swoje piętro. Idź schodami, jedź windą albo wybierz piętro, a zaprowadzę cię tam.',
   'Details': 'Szczegóły', 'Your adventure': 'Twoja przygoda', 'It saves itself all the time. A file takes it to another computer.': 'Zapisuje się sama przez cały czas. Plik przeniesie ją na inny komputer.',
   'All {0} places for adventures are taken. Delete one first: Leave, then Delete.': 'Wszystkie {0} miejsc na przygody jest zajętych. Najpierw usuń jedną: Wyjdź, potem Usuń.',
   'Every adventure is saved by itself in this browser. A file takes it to another computer.': 'Każda przygoda zapisuje się sama w tej przeglądarce. Plik pozwala przenieść ją na inny komputer.',

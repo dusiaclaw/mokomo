@@ -1,5 +1,5 @@
 // Run: node tests/safari.test.mjs   Checks the rules of Safari: homes, levels, battles, catching and saved adventures.
-import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { MOKI, MOVES, ARENAS } from '../js/data.js'; import * as S from '../js/safari/rules.js';
 const ids = Object.keys(MOKI);
 for (const id of ids) { assert.ok(S.regionsOf(id).length, id + ' lives nowhere'); assert.ok(S.known(id, 1).some(m => MOVES[m.id].kind === 'hit'), id + ' needs a hit at level 1'); assert.equal(S.known(id, S.UNLOCK.at(-1)).length, MOKI[id].build.moves.length); }
@@ -41,4 +41,7 @@ for (const bad of ['', '{}', 'null', '[]', '{"mokomo":"safari"}', '{"mokomo":"sa
 const odd = S.clean({ name: '<b>', caught: { nobody: {}, mip: { lv: 999, xp: -4, hp: 9 }, __proto__: { lv: 2 } }, team: ['nobody', 'mip', 'mip'], badges: { ember: 2, tide: -1, x: 5 }, at: [1e9, 0] }); assert.deepEqual(odd.team, ['mip']); assert.deepEqual([odd.caught.mip.lv, odd.caught.mip.hp, odd.at, odd.badges], [1, 1, null, { ember: 2 }]);
 const box = {}, store = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }; assert.ok(S.storeAll([{ ...s, id: 'a' }], store)); assert.equal(S.loadAll(store)[0].name, 'Kid'); store.setItem('mokomo-safari-1', '{broken'); assert.deepEqual(S.loadAll(store), []);
 { const s = S.newAdventure('Kid', {}, 'mip'); s.medals = { bloom: { n: 2, day: '2026-12-30' }, tide: { n: 1 }, sky: 5 }; s.crowned = true; assert.deepEqual(S.clean(s).medals, { bloom: { n: 2, day: '2026-12-30' } }); assert.equal(S.medalsWon(S.clean(s), ids), 1); assert.deepEqual(S.fromFile(S.toFile(S.clean(s))), S.clean(s)); }
+// The museum: every Mok stands on the floor of each of its artists, and a new artist gets a floor
+{ const g = S.galleriesIn(ids); for (const c of ids) assert.deepEqual(g.filter(f => f.ids.includes(c)).map(f => f.box).sort(), [...MOKI[c].by].sort(), `${c} is missing in the museum`); assert.ok(g.every(f => f.ids.length)); for (const c of ids) assert.ok(MOKI[c].drawing && existsSync(new URL('../' + MOKI[c].drawing, import.meta.url)), `${c} has no drawing for the museum`);
+  const { CHANGES } = await import('../js/changelog.js'), news = CHANGES.flatMap(c => c[2]).find(l => l.startsWith('New Moki · ')); assert.ok(news.includes(MOKI[S.newestIn(ids, CHANGES)].name), 'the newest Mok in the lobby'); assert.equal(S.newestIn(ids, [['9', '', ['New Moki · ' + MOKI.goran.name + ', a test']]]), 'goran'); }
 console.log('Safari rules are fine.');

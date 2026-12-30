@@ -1,5 +1,5 @@
 // The rules of Safari: regions, levels, wild Moki, catching and the saved adventures. No screen code here, so it can be tested on its own (tests/safari.test.mjs).
-import { MOKI, MOVES, typesOf } from '../data.js';
+import { MOKI, MOVES, BOXES, typesOf } from '../data.js';
 import { newBattle, resolveTurn, cpuPick } from '../rules.js';
 
 export const TEAM = 3, TOP = 20, UNLOCK = [1, 1, 5, 10], SLOTS = 8;
@@ -107,6 +107,10 @@ export const MASTERS = [
   { el: 'ghost', name: 'Grafit', temple: 'The Crooked House', says: 'My lamp went out, so I drew on in the dark. In the morning the first Ghost Moki looked at me from the paper.', at: [26, -62], turn: -0.14, lv: 15, force: 0.91, arena: 'ruins', look: { face: 4, height: 10, build: 0, hair: 3, hairColor: '#c9cdd6', skin: '#e8dcd6', shirt: '#4a4a58', legs: 0, legsColor: '#2c2c36', cap: 2, capColor: '#33333f' } },
   { el: 'ember', name: 'Karmin', temple: 'The Temple of Fire', says: 'I paint with glowing coals. The first Fire Moki jumped out of my picture and lit the volcano.', at: [-38, -25], turn: -0.05, lv: 17, force: 0.73, arena: 'volcano', look: { face: 4, height: 8, build: 5, hair: 1, hairColor: 4, skin: 4, shirt: '#c22f2f', legs: 0, legsColor: '#3a2624', cap: 2, capColor: '#c22f2f' }, last: true },
 ];
+/** The floors of the museum: one for every artist (`by` in js/moki.js) with at least one Mok. New Moki and new artists get their place by themselves. */
+export const galleriesIn = pool => [...new Set([...BOXES, ...pool.flatMap(c => MOKI[c].by)])].map(box => ({ box, ids: pool.filter(c => MOKI[c].by.includes(box)) })).filter(g => g.ids.length);
+/** The Mok that came last: named in the newest line about new Moki in js/changelog.js. */
+export function newestIn(pool, changes) { for (const [, , lines] of changes) { const line = lines.find(l => l.startsWith('New Moki · ')), ids = line ? pool.filter(c => line.includes(MOKI[c].name)) : []; if (ids.length) return ids.reduce((a, b) => (MOKI[b].name.length > MOKI[a].name.length ? b : a)); } return pool.at(-1); }
 export const mastersIn = pool => MASTERS.filter(q => teamOf(q, pool).length);
 export const medalsWon = (s, pool) => mastersIn(pool).filter(q => s.medals[q.el]).length;
 /** How many medals are still missing before this painter fights. */
