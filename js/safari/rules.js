@@ -5,7 +5,7 @@ import { newBattle, resolveTurn, cpuPick } from '../rules.js';
 export const TEAM = 3, TOP = 20, UNLOCK = [1, 1, 5, 10], SLOTS = 8;
 export const STARTERS = ['mip', 'petarda', 'pucik']; // offered at the very first start of the game; Safari offers everybody in startersIn()
 // Who grows into whom, and at which level. A grown Mok is never met in the wild: the player has to raise it. New families only need a line here.
-export const GROWS = { komet: ['kotem', 8], sniadanko: ['breakfast', 10], algo: ['molg', 7], molg: ['golm', 13] };
+export const GROWS = { komet: ['kotem', 8], sniadanko: ['breakfast', 10], algo: ['molg', 7], molg: ['golm', 13], kelan: ['deneliks', 9] };
 const YOUNG = Object.fromEntries(Object.entries(GROWS).map(([from, [to]]) => [to, from]));
 /** The younger form of a Mok, or undefined. */
 export const youngOf = cid => YOUNG[cid];
