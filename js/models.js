@@ -2479,6 +2479,85 @@ const builders = {
     r.float = true; r.weight = 0.8; r.core = 1; r.mouth.set(0, 1.36, 0.6); r.rear = V(0, 0.45, -0.6);
   },
 
+  // A fire ghost with long black hair, after a child's drawing and its design sheet. Her body is one solid whirl of rings, and a flame floats above each hand.
+  emcia(r) {
+    const put = (parent, geo, ...at) => painted3(r, parent, geo, ...at), shade = (base, light, dark) => (x, y, z, up) => up > 0 ? mix(base, light, up) : mix(base, dark, -up), gold = shade('#e3a92c', '#f0bd48', '#b37a18'), black = shade('#34363b', '#565a63', '#1b1c1f'), ink = '#1c1712', soft = { flatShading: false, roughness: 0.35 };
+    const b = r.joint(r.body, 0, 0.16, 0); b.scale.setScalar(0.96);
+
+    // The body is one solid piece of rings pressed together, measured on the design sheet, with three loose drops below: [height, sideways, half width, tilt]
+    const RINGS = [[1.42, -0.006, 0.152, 0.1], [1.363, -0.012, 0.142, 0.1], [1.31, -0.016, 0.152, 0.11], [1.252, -0.014, 0.152, 0.12], [1.192, -0.01, 0.155, 0.1], [1.131, -0.002, 0.176, 0.07], [1.066, -0.02, 0.204, 0.035], [1.013, 0.014, 0.225, 0.06], [0.954, 0.018, 0.195, 0.05], [0.9, 0, 0.18, 0.02], [0.85, 0.006, 0.225, 0.03], [0.776, -0.024, 0.218, 0.045], [0.712, -0.004, 0.202, 0], [0.64, 0.002, 0.202, 0.03], [0.572, 0.004, 0.198, 0.06], [0.51, 0, 0.206, 0.1], [0.43, -0.002, 0.145, 0.1], [0.342, 0, 0.104, 0.15], [0.274, 0.004, 0.057, 0.1], [0.21, 0.02, 0.034, 0.12], [0.131, 0.034, 0.015, -0.2], [0.046, -0.003, 0.005, 0.7]];
+    const bone = (parent, p, from = [0, 0, 0]) => { const q = new THREE.Bone(); q.position.set(...p.map((v, i) => v - from[i])); parent.add(q); return q; }, orange = (x, y, z, up) => up > 0 ? mix('#dc5a31', '#ee7a4a', up * 0.75) : mix('#dc5a31', '#a83a16', -up * 0.8), JOINTS = [[0, 1, 0], [0, 0.95, 0], [0, 0.62, 0], [0, 0.32, 0]];
+    const coil = once('emcia-body', () => {
+      const parts = RINGS.map(([y, x, w, tilt], i) => { const t = i < 18 ? 0.035 : [0.029, 0.025, 0.023, 0.026][i - 18]; return tint(mergeGeometries([new THREE.TorusGeometry(w, t, 9, i < 18 ? 34 : 16).rotateX(PI / 2), new THREE.SphereGeometry(1, 16, 4).scale(w, t * 0.75, w)]), orange).scale(1, 1, 0.94).rotateZ(tilt).translate(x, y, 0); });
+      const close = RINGS.slice(0, 18).map(([y, x, w], i, l) => [x, y, Math.min(w, l[i - 1]?.[2] ?? w, l[i + 1]?.[2] ?? w) + 0.004]).reverse(); // fills the grooves, so that nobody can look through her
+      parts.push(spun([[0, 0.33, 0, 0], ...close.map(([x, y, w]) => [x, y, w, w * 0.94]), [0, 1.43, 0, 0]], 50, 24, () => '#a5381a'));
+      parts.forEach(q => q.deleteAttribute('uv')); const g = mergeGeometries(parts), p = g.attributes.position, id = [], w = [];
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = ease(span(y, 1, 0.72)), c = ease(span(y, 0.72, 0.42)), d = ease(span(y, 0.38, 0.12)); id.push(0, 1, 2, 3); w.push(1 - a, a - a * c, a * c * (1 - d), a * c * d); }
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(id, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4)); return g;
+    });
+    const top = r.joint(b, 0, 0, 0), spine = [bone(top, JOINTS[0])]; for (let i = 1; i < 4; i++) spine.push(bone(spine[i - 1], JOINTS[i], JOINTS[i - 1]));
+    const trunk = new THREE.SkinnedMesh(coil, r.mat('#ffffff', 0, { flatShading: false, vertexColors: true, roughness: 0.5 })); trunk.castShadow = true; trunk.frustumCulled = false; top.add(trunk); b.updateWorldMatrix(true, true); trunk.bind(new THREE.Skeleton(spine));
+
+    // The head: an oval face on a short neck
+    const NECK = [0, 1.5, 0.02], C = [0, 1.755, 0.06], Q = [0.207, 0.25, 0.205], loc = p => p.map((v, i) => v - NECK[i]);
+    put(b, once('emcia-neck', () => tint(tube([[0, 1.38, 0.01], [0, 1.46, 0.015], [0, 1.6, 0.03]], () => 0.064, 8, 18), gold)));
+    const head = r.head = bone(b, NECK);
+    put(head, once('emcia-face', () => tint(new THREE.SphereGeometry(1, 40, 28).scale(...Q), gold)), loc(C));
+    const face = (x, y, out = 0) => [x, y - NECK[1], C[2] - NECK[2] + Q[2] * Math.sqrt(Math.max(0.01, 1 - (x / Q[0]) ** 2 - ((y - C[1]) / Q[1]) ** 2)) + out];
+    const eyes = [-1, 1].map(s => { const j = r.joint(head, ...face(s * 0.098, 1.803, -0.004)); j.rotation.set(-0.12, s * 0.42, 0, 'YXZ'); const e = r.joint(j, 0, 0, 0, r.eyes); r.add(e, new THREE.SphereGeometry(0.029, 20, 14), ink, [], [], [0.92, 1.25, 0.45], 0, { flatShading: false, roughness: 0.15 }); r.add(e, new THREE.SphereGeometry(0.0085, 10, 8), '#ffffff', [-0.007, 0.014, 0.0125], [], [1, 1, 0.5], 0.6, soft); return { j, s }; });
+    for (const s of [-1, 1]) { const w = r.joint(head, ...face(s * 0.094, 1.87, 0.006), r.brows); w.userData = { tilt: 0.17, y: w.position.y }; r.add(r.joint(w, 0, 0, 0), new THREE.CapsuleGeometry(0.0085, 0.062, 5, 10).rotateZ(PI / 2), ink, [], [0, s * 0.45, 0], [1, 1, 0.8], 0, soft); }
+    const say = lips(r, head, (x, y) => face(x, 1.686 + y, -0.001), 0.108, '#4a2a0c', { dark: '#5a1f10', tongue: '#e8664a', deep: 0.85, fat: 0.34 }), F = (open, wide, corner, skew = 0) => ({ open, wide, corner, skew }), now = F(0, 1, 0.75);
+
+    // The hair: one thick curtain around the head, parted in the middle and open in front, with a hem of broad locks
+    const hairShape = (() => {
+      const dome = egg([0, 1.78, -0.015], [0.318, 0.335, 0.287]), most = (p, e, k) => { const h = Math.max(k - Math.abs(p - e), 0) / k; return Math.max(p, e) + h * h * k / 4; };
+      const f = (x, y, z) => {
+        const a = Math.atan2(x, z), far = Math.min(1, Math.hypot(x, z) / 0.25), thin = 1 + 0.015 * ease(span(y, 1.78, 1.6)) - 0.085 * ease(span(y, 1.5, 1.1)), smooth = y > 1.78 ? dome(x, y, z) : dome(x / thin, 1.78, (z + 0.015) / thin - 0.015);
+        const back = ease(span(Math.abs(a), 1.45, 1.9)), lock = (c, w) => Math.exp(-(((a - c) / w) ** 2)), low = 1 - ease(span(y, 1.45, 1.75));
+        const side = smooth + 0.009 * (0.5 + 0.5 * Math.cos(a * 8)) ** 5 * far * far * (0.4 + 0.6 * back) + 0.02 * Math.exp(-((x / 0.04) ** 2)) * (y > 1.78 || z < 0 ? 1 - 0.6 * low * back : 0) + 0.034 * low * (lock(1.12, 0.1) + lock(-1.12, 0.1)) + 0.026 * low * (lock(1.7, 0.1) + lock(-1.7, 0.1));
+        const hem = 1.27 - 0.1 * ease(span(Math.abs(a), 1.75, 2.35)) - 0.17 * lock(0.84, 0.24) - 0.11 * lock(1.42, 0.2) - 0.125 * lock(-0.84, 0.24) - 0.075 * lock(-1.42, 0.2);
+        const gap = 0.207 * Math.sin(span(y, 2.0, 1.72) * PI / 2) - (x > 0 ? 0.03 : 0.004) * ease(span(y, 1.6, 1.25)), front = Math.min(gap - Math.abs(x), z - 0.03);
+        return most(most(most(side, -(smooth + 0.078), 0.03), front, 0.06), hem - y, 0.05);
+      }; f.min = [-0.34, 1.05, -0.32]; f.max = [0.34, 2.13, 0.3]; return f;
+    })();
+    const SWAY = [0, 1.62, -0.02], locks = [0, 1, 2].map(() => bone(head, SWAY, NECK)), hair = once('emcia-hair', () => sculpt(hairShape, 0.0235, black, (x, y, z) => { const k = ease(span(y, 1.66, 1.28)), back = ease(span(z, 0.06, -0.16)), l = x < 0 ? 1 : 0; return [1 - k, k * back, k * (1 - back) * l, k * (1 - back) * (1 - l)]; }));
+    const mesh = new THREE.SkinnedMesh(hair, r.mat('#ffffff', 0, { flatShading: false, vertexColors: true, roughness: 0.38 })); mesh.castShadow = true; mesh.frustumCulled = false; b.add(mesh); b.updateWorldMatrix(true, true); mesh.bind(new THREE.Skeleton([head, ...locks]));
+
+    // Thin arms, always raised, with open hands
+    const SH = [0.17, 1.13, 0.005], EL = [0.165, 0.092, 0.012], HA = [0.262, 0.19, 0.02], at = V(), low = V();
+    const flameShape = melt(0.045, egg([0, 0.085, 0], [0.076, 0.086, 0.068]), stick([0, 0.12, 0], 0.056, [-0.016, 0.24, 0], 0.028), stick([-0.016, 0.24, 0], 0.028, [-0.002, 0.355, 0], 0.004), stick([0.03, 0.1, 0], 0.036, [0.07, 0.215, 0], 0.005), stick([-0.03, 0.1, 0], 0.036, [-0.066, 0.185, 0], 0.005));
+    const hands = [-1, 1].map((s, i) => {
+      const m = v => [v[0] * s, v[1], v[2]], a = r.joint(b, ...m(SH), r.arms);
+      put(a, once('emcia-arm' + i, () => tint(tube([[-0.08, -0.015, 0], [0.05, 0.012, 0.004], EL, HA].map(m), u => 0.052 - 0.017 * u, 26, 16), gold)));
+      const h = r.joint(a, ...m(HA)); put(r.joint(h, 0, 0, 0, r.hands), once('emcia-hand' + i, () => sculpt(melt(0.024, stick([-0.008 * s, -0.008, 0], 0.036, [0.035 * s, 0.034, 0], 0.036), egg([0.054 * s, 0.056, 0], [0.034, 0.045, 0.052]), ...[-0.044, -0.015, 0.015, 0.044].map((z, n) => stick([0.074 * s, 0.085, z], 0.017, [(n % 3 ? 0.122 : 0.112) * s, n % 3 ? 0.17 : 0.153, z * 1.1], 0.0135)), stick([0.022 * s, 0.045, 0.034], 0.018, [0.022 * s, 0.128, 0.046], 0.014)), 0.0155, gold)));
+      r.limber(a, m(EL), m(HA), { out: s, hands: [h], ahead: 0.5, idle: ['drawn'] });
+      const j = r.joint(b, 0, 0, 0); return { a, j, e: V(...m(EL)), h: V(...m(HA)).sub(V(...m(EL))), now: 1, s, live: blaze(r, j, 'emcia-flame', flameShape, 0.021, ['#b81409', '#e2560f', '#f7b41c'], [0.96, 0.96, 1]) };
+    });
+
+    let last = null, lag = 0, whirl = 0, turn = 0, blow = 0;
+    r.lips.push(() => { // a sly smile, whatever happens
+      const k = r.now + r.phase, a = r.act?.name || r.mood, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, slot = ((Math.floor(k / 2.6) * 7) % 5 + 5) % 5; let f = last === null ? F(0, 1, 0.75) : [F(0, 1, 0.75), F(0, 0.95, 0.65, 0.9), F(0.3, 1, 0.9), F(0, 1.05, 0.95), F(0, 0.8, 0.5, -0.6)][slot];
+      if (a === 'cast') f = p < 0.38 ? F(0.05, 0.8, 0.5) : F(0.95, 0.8, 0.3); else if (a === 'aura') f = r.trick === 'siesta' ? F(0.12 + Math.max(0, Math.sin(k * 8)) * 0.4, 0.4, 0.1) : F(0.6 + Math.sin(k * 9) * 0.25, 1, 0.9); else if (a === 'win') f = F(0.75 + Math.sin(k * 14) * 0.2, 1.05, 1.1); else if (a === 'lunge' || a === 'roll') f = F(0.5, 1, 0.6);
+      else if (a === 'hit' || a === 'crumble') f = F(0.6, 0.6, -0.9); else if (a === 'dodge') f = F(0.65, 0.4, 0); else if (a === 'faint') f = F(0.05, 0.7, -0.9); const q = r.quick ?? 1; for (const i in f) now[i] += (f[i] - now[i]) * q; say(now);
+    });
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, first = last === null, dt = first ? 0 : Math.max(0, Math.min(0.1, k - last)), sm = v => first ? 1 : 1 - Math.exp(-dt * v); last = k; r.quick = sm(a ? 20 : 9); if (!r.act) r.trick = null;
+      const arc = Math.sin(p * PI), nap = r.trick === 'siesta' && a === 'aura' ? Math.min(1, p * 5) * Math.min(1, (1 - p) * 6) : 0;
+      // The whirl: every ring follows the one above a little later, and the tail swings the widest
+      lag += ((a === 'lunge' ? 0.5 * arc : a === 'cast' ? 0.22 * Math.sin(p * PI * 2) : a === 'hit' ? -0.3 * arc : 0) + (r.pace || 0) * 0.25 - lag) * sm(8); whirl += ((nap ? 0 : a === 'lunge' || a === 'aura' || a === 'win' || a === 'roll' ? 1 : a === 'cast' ? 0.6 : 0) - whirl) * sm(6); turn += dt * whirl * 13;
+      if (whirl < 0.12) turn += (Math.round(turn / PI / 2) * PI * 2 - turn) * sm(4); top.rotation.y = turn; const cy = Math.cos(turn), sy = Math.sin(turn); // she always swings to the same side, however far she has turned
+      spine.forEach((q, i) => { if (!i) return; const n = [0, 0.35, 0.8, 1.6][i], z = Math.sin(k * 1.7 - i * 0.8) * 0.035 * n * (1 + whirl * 0.5), x = Math.cos(k * 1.3 - i * 0.8) * 0.02 * n + lag * 0.42 * n; q.rotation.set(x * cy - z * sy, 0, z * cy + x * sy); }); const puff = 1 + Math.sin(k * 2.3) * 0.008; top.scale.set(puff, 1, puff);
+      // Hair stays behind when the head turns, and the north wind lifts it
+      blow += ((r.trick === 'tramuntana' && a === 'cast' ? 1 : 0) - blow) * sm(7); const h = head.rotation, wind = blow * (0.75 + Math.sin(k * 23) * 0.15);
+      locks.forEach((l, i) => { const o = i - 1.5; l.rotation.set(-h.x * 0.85 + Math.sin(k * 1.5 + i) * 0.015 + (i ? 0.25 : 0.65) * (wind + Math.max(0, lag) * 0.9), -h.y * 0.75, -h.z * 0.85 + Math.sin(k * 1.3 + i * 1.7) * 0.018 + (i ? o * 2 * (wind * 0.3 + lift * 0.12 + whirl * 0.08) : 0)); });
+      eyes.forEach(({ j, s }) => { j.position.x = face(s * 0.098, 1.803)[0] + r.look.x * 0.022; j.position.y = 1.803 - NECK[1] + r.look.y * 0.02; const big = a === 'dodge' ? 1.35 : a === 'cast' || a === 'lunge' ? 0.85 : 1; j.scale.set(1, Math.max(0.12, (big + (j.scale.y - big) * (1 - sm(14))) * (1 - nap * 0.88)), 1); });
+      // The flames float above the hands and always point upwards
+      hands.forEach((e, i) => { const L = e.a.userData.limber; low.copy(e.h).applyQuaternion(L.F.quaternion).add(e.e).applyQuaternion(L.S.quaternion).add(e.a.position); at.copy(e.h).normalize().applyQuaternion(L.F.quaternion).applyQuaternion(L.S.quaternion); e.j.position.set(low.x + at.x * 0.06 + e.s * 0.022, low.y + 0.13 + Math.max(0, at.y) * 0.07 + Math.sin(k * 2.2 + i * 2) * 0.012, low.z + at.z * 0.09);
+        const want = (a === 'cast' ? (p < 0.42 ? 1.55 : 0.75) : a === 'faint' ? 1 - 0.8 * p : a === 'hit' ? 0.45 : 1 + lift * 0.35) * (1 - nap * 0.6); e.now += (want - e.now) * sm(10); e.live(k + i * 1.7, e.now); });
+    });
+    r.float = true; r.weight = 0.8; r.core = 1; r.mouth.set(0, 1.75, 0.35); r.rear = V(0, 0.6, -0.4);
+  },
+
   // A brown fire creature in a black mask, with a crown of bones, after a child's drawing and its design sheet. Eight flames burn on him.
   ogem(r) {
     const plain = [[], [], [1, 1, 1]], put = (parent, geo, ...at) => painted3(r, parent, geo, ...at), red = ['#d92a1c', '#ff7a1a', '#ffe060'], see = [0.82, 0.85, 1], shiny = { flatShading: false, vertexColors: true, roughness: 0.3 };

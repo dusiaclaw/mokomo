@@ -554,6 +554,14 @@ export const PL = {
   'A big blob straight from his nose. The slippery target hits 25% softer for 3 turns.': 'Wielki kleks prosto z jego nosa. Śliski cel przez 3 tury bije o 25% słabiej.',
   'Brain Food': 'Paliwo dla Mózgu',
   'Nobody can think on an empty stomach. Hits 35% harder for 3 turns.': 'Z pustym brzuchem nie da się myśleć. Przez 3 tury bije o 35% mocniej.',
+  // Emcia
+  'Correfoc': 'Correfoc', 'The fire run of Catalonia: a spinning wheel of sparks rolls over the target. It burns for 3 turns.': 'Kataloński bieg z ogniem: po celu przetacza się wirujące koło pełne iskier. Cel płonie przez 3 tury.',
+  'Tramuntana': 'Tramuntana', 'The wild north wind of the Costa Brava. The ruffled target hits 25% softer for 3 turns.': 'Dziki północny wiatr z Costa Brava. Potargany cel przez 3 tury bije o 25% słabiej.',
+  'Saint John’s Fire': 'Ogień Świętego Jana', 'On the shortest night of the year, bonfires burn on every beach. This one comes from above.': 'W najkrótszą noc roku na każdej plaży płoną ogniska. To jedno spada z góry.',
+  'Siesta': 'Sjesta', 'Much too hot to fight. A nap under the parasol restores 23% of its health.': 'Za gorąco na walkę. Drzemka pod parasolem przywraca 23% zdrowia.',
+  'The Flame of the Costa Brava': 'Płomień z Costa Brava', 'A fire ghost with long black hair and a sly smile. Her body is a whirl of orange-red rings, and a flame burns above each of her hands.': 'Ognisty duch z długimi czarnymi włosami i chytrym uśmiechem. Jej ciało to wir pomarańczowo-czerwonych pierścieni, a nad każdą dłonią płonie płomień.',
+  'She lives on the Costa Brava and dances above the beach at night. Tourists take her for a lighthouse and wave at her.': 'Mieszka na Costa Brava i nocami tańczy nad plażą. Turyści biorą ją za latarnię morską i do niej machają.',
+  'She has only once dipped her lowest ring into the sea. It hissed for an hour.': 'Tylko raz zanurzyła w morzu swój najniższy pierścień. Syczał przez godzinę.',
   // Mim and Ogem
   'Will-o’-Wisps': 'Błędne Ogniki', 'His five little flames fly off and all land on the target. It burns for 3 turns.': 'Pięć jego płomyków odlatuje i wszystkie trafiają w cel. Cel płonie przez 3 tury.',
   'Boo!': 'Buu!', 'Opens his mouth as wide as it goes. The scared target hits 25% softer for 3 turns.': 'Otwiera buzię tak szeroko, jak tylko się da. Przestraszony cel przez 3 tury bije o 25% słabiej.',

@@ -47,6 +47,7 @@ const PALETTE = {
   flamesword: ['#c9f2ff', '#3fa4f2', '#1c62cf'], swordrain: ['#c9f2ff', '#3fa4f2', '#1c62cf'], nightgallop: ['#7fc4ff', '#2b3350', '#1c62cf'], neigh: ['#c9f2ff', '#3f7fe0', '#3a2f7a'], oath: ['#c9f2ff', '#3fa4f2', '#d9a04a'],
   bone: ['#fffdf4', '#e4dfd0', '#7fc4ff'], ghostclaws: ['#d6f1ff', '#58b0ff', '#2a6fe0'], blueflame: ['#c9f2ff', '#3fa4f2', '#1c62cf'], pile: ['#fffdf4', '#e4dfd0', '#cfc9ba'], lives: ['#eafaff', '#9fd6ff', '#5fb0f5'],
   hairball: ['#eaf8ff', '#a9d8ea', '#8f959c'], stare: ['#ffffff', '#a8e6f5', '#5aa8d8'], burp: ['#f0f59a', '#bfd04a', '#8fae3a'], stink: ['#d6e07a', '#a3bf3f', '#7b8f2e'], megastink: ['#e4e07a', '#9cbf3a', '#6f7f24'], paws: ['#ffe27a', '#f8b833', '#fff6c0'],
+  correfoc: ['#fff3b0', '#ff9a2b', '#e2341e'], tramuntana: ['#ffffff', '#cfe0ff', '#a48fe0'], bonfire: ['#ffe07a', '#ff7a1a', '#d92a1c'], siesta: ['#ffd24a', '#ff7a4a', '#ffffff'],
   wisps: ['#d9f6ff', '#3fa4f2', '#1c62cf'], boo: ['#ffffff', '#dfeaff', '#7fb4f5'], candle: ['#fff8e6', '#5fb8f8', '#f0e2c0'], snuff: ['#eef3fb', '#b9c8de', '#8296b8'],
   flares: ['#fff0c0', '#ff5a3a', '#e0182c'], firering: ['#ffd84a', '#ff7a1a', '#d92a1c'], firepunch: ['#ffe27a', '#ff7a1a', '#d92a1c'], darkray: ['#c79bff', '#5b2f96', '#1a1026'],
   piano: ['#ffffff', '#8a8794', '#26242c'], cake: ['#fff3e0', '#ff9fc0', '#b06a3c'], weight: ['#c9ced6', '#8d939b', '#4a4f57'],
@@ -177,7 +178,10 @@ const ghostcat = sculpt(melt(0.1, egg([0, 0, 0], [0.72, 0.6, 0.45]), ...[-1, 1].
 /** A big sword with a wooden cross and a blade of fire; the blade points up. */
 const bladeB = sculpt(melt(0.07, stick([0, 0, 0], 0.13, [0, 1.05, 0], 0.17), stick([0, 1.05, 0], 0.17, [-0.05, 2.2, 0], 0.015), ...Array.from({ length: 8 }, (_, i) => { const s = i % 2 ? 1 : -1, y = 0.08 + i * 0.21, k = 1 - Math.max(0, i - 4) * 0.13; return stick([s * 0.08, y, 0], 0.1 * k, [s * 0.29 * k, y + 0.38, 0], 0.015); })), 0.05, () => '#ffffff').scale(1, 1, 0.6); bladeB.deleteAttribute('color');
 const hiltB = sculpt(melt(0.05, stick([-0.42, -0.04, 0], 0.075, [0.42, -0.04, 0], 0.075), stick([0, -0.04, 0], 0.06, [0, -0.6, 0], 0.06), egg([0, -0.64, 0], [0.1, 0.085, 0.1])), 0.035, (x, y, z, up) => (up > 0 ? '#c08a3c' : '#8a5a22'));
+/** A fat letter Z for the siesta. */
+const zed = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.6, 0.75], [0.62, 0.75], [0.62, 0.42], [-0.12, -0.42], [0.62, -0.42], [0.62, -0.75], [-0.62, -0.75], [-0.62, -0.42], [0.12, 0.42], [-0.6, 0.42]].map(p => new THREE.Vector2(...p))), { depth: 0.16, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 }).translate(0, 0, -0.08);
 const GEO = {
+  correfoc: new THREE.OctahedronGeometry(0.9), tramuntana: new THREE.SphereGeometry(1, 10, 8).scale(1.5, 0.16, 0.6), bonfire: tongue, siesta: zed,
   flamesword: tongue, swordrain: tongue, nightgallop: [tongue, new THREE.IcosahedronGeometry(0.9, 2)], neigh: tongue, oath: tongue,
   pickle: pickleSlice, cheese: cheeseString, cutlery: star, flycutlery: [forkB, knifeB], friedegg: new THREE.IcosahedronGeometry(0.8, 2), breakfast: [toastSlice, eggHalf, pickleSlice], mayo: new THREE.SphereGeometry(0.85, 14, 10),
   wisps: tongue, boo: new THREE.IcosahedronGeometry(0.8, 2).scale(0.8, 1.2, 0.8), candle: [tongue, new THREE.IcosahedronGeometry(0.7, 2)], snuff: new THREE.IcosahedronGeometry(0.9, 2), flares: new THREE.OctahedronGeometry(0.9), firering: tongue, firepunch: tongue, darkray: new THREE.OctahedronGeometry(1).scale(0.5, 1.2, 0.5),
@@ -260,7 +264,7 @@ export class FX {
 
   spray(from, to, el) {
     const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' || el === 'flycutlery' || el === 'burp' ? 26 : el === 'stink' || el === 'stare' ? 34 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
-    if (el === 'alarm' || el === 'hypno' || el === 'burp' || el === 'neigh') this.waves(from, to, el); if (el === 'stink' || el === 'megastink') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to);
+    if (el === 'alarm' || el === 'hypno' || el === 'burp' || el === 'neigh') this.waves(from, to, el); if (el === 'stink' || el === 'megastink') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to); if (el === 'correfoc') return this.correfoc(from, to); if (el === 'tramuntana') return this.tramuntana(from, to);
     const m = cloud(el, n);
     const ps = Array.from({ length: n }, () => { return { d: Math.random() * 0.5, x: Math.random() - 0.5, y: Math.random() - 0.5, s: 0.07 + Math.random() * 0.1, r: Math.random() * 9 }; });
     const side = V(dir.z, 0, -dir.x);
@@ -323,6 +327,35 @@ export class FX {
     }); }).then(() => stickGeo.dispose());
     const smoke = new THREE.Group(), puffs = Array.from({ length: 16 }, (_, i) => { const m = new THREE.Mesh(ballB, new THREE.MeshStandardMaterial({ color: i % 3 ? '#e8485a' : '#ffb0a0', transparent: true, opacity: 0, roughness: 1, depthWrite: false, emissive: '#a01424', emissiveIntensity: 0.5 })); smoke.add(m); return { m, a: i * 2.4, d: 0.42 + i * 0.02, r: 0.4 + (i * 0.37 % 1) * 1.1, s: 0.32 + (i * 0.23 % 1) * 0.35 }; });
     return this.run(smoke, 1.7, (p, dt, s) => puffs.forEach(q => { const u = Math.max(0, s - q.d); q.m.visible = u > 0; q.m.position.set(to.x + Math.cos(q.a + s * 0.6) * q.r, 0.4 + u * 1.3 + q.s, to.z + Math.sin(q.a + s * 0.6) * q.r - away * 0.2); q.m.scale.setScalar(Math.max(0.001, q.s * Math.min(1, u * 4) * (1 + u * 0.6))); q.m.material.opacity = 0.5 * Math.min(1, u * 8) * Math.min(1, (1 - p) * 2.5); }));
+  }
+  /** Correfoc: a wheel of fireworks rolls to the target, throws sparks in all directions and burns out over it. */
+  correfoc(from, to) {
+    const g = new THREE.Group(), wheel = new THREE.Group(), N = 6, dir = Math.sign(to.z - from.z), rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 10, 40), new THREE.MeshStandardMaterial({ color: '#7a4422', roughness: 0.6, emissive: '#5a2408', emissiveIntensity: 0.6 })), halo = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.17, 10, 40), new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.4, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); wheel.add(rim, halo);
+    const jets = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, j = new THREE.Group(), spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 8).translate(0, 0.31, 0), rim.material), fire = this.flameOf(PALETTE.correfoc); j.rotation.z = a; fire.position.y = 0.68; fire.rotation.z = Math.PI * 0.62; j.add(spoke, fire); wheel.add(j); return { fire, i }; });
+    wheel.rotation.y = Math.PI / 2; g.add(wheel); const S = 90, sparks = cloud('correfoc', S), ps = Array.from({ length: S }, () => ({ t: 9, p: V(), v: V(), s: 0 })), out = new THREE.Group(); out.add(g, sparks); let next = 0, trail = 0, hit = false;
+    return this.run(out, 1.55, (p, dt, s) => {
+      const u = Math.min(1, s / 0.48), k = Math.max(0.001, Math.min(1, s / 0.1) * Math.min(1, Math.max(0, 1.2 - s) / 0.25)), spin = s * 17; g.position.lerpVectors(from, to, u); g.position.y += Math.abs(Math.sin(u * Math.PI * 2)) * 0.4 + Math.max(0, s - 0.48) * 0.5; g.position.z -= dir * 0.5 * u; g.scale.setScalar(k * (0.62 + u * 0.45)); wheel.rotation.z = -dir * spin;
+      jets.forEach(({ fire, i }) => { const q = 0.27 + Math.sin(s * 40 + i * 2) * 0.05; fire.scale.set(q, q * 1.3, q); });
+      if (s < 1.1 && (trail += dt) > 0.016) { trail = 0; for (let i = 0; i < 3; i++) { const q = ps[next = (next + 1) % S], a = i / 3 * Math.PI * 2 + spin * 1.3, c = Math.cos(a), n = Math.sin(a); q.t = 0; q.s = 0.05 + Math.random() * 0.06; q.p.set(g.position.x, g.position.y + n * 0.7, g.position.z + c * 0.7); q.v.set((Math.random() - 0.5) * 2, c * 4.5 * dir + n * 1.5, -n * 4.5 * dir + c * 1.5); } }
+      ps.forEach((q, i) => { q.t += dt; if (q.t < 0.45) { q.v.y -= 7 * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < 0.05) { q.p.y = 0.05; q.v.y *= -0.4; } } this.dummy.position.copy(q.p); this.dummy.rotation.set(q.t * 9, i, 0); this.dummy.scale.setScalar(q.t < 0.45 ? q.s * (1 - q.t / 0.45) : 0); this.dummy.updateMatrix(); sparks.put(i, this.dummy.matrix); }); sparks.done();
+      if (u >= 1 && !hit) { hit = true; this.ring(to, '#ff9a2b', { r: 4, life: 0.6, y: 0.9 }); this.burst(to, 'correfoc', { n: 34, speed: 6, life: 0.8, size: 0.1, up: 1.5, grav: -6 }); }
+    });
+  }
+  /** Tramuntana: long ribbons of wind race over to the target, turn a loop around it and carry leaves along. */
+  tramuntana(from, to) {
+    const g = new THREE.Group(), away = Math.sign(to.z - from.z), M = 72, R = 6, list = Array.from({ length: 11 }, (_, i) => {
+      const x = (i / 10 - 0.5) * 3, h = (i * 0.37 % 1) * 1.7 - 0.7, r = 0.75 + (i * 0.61 % 1) * 0.7, a0 = i * 1.9, pts = [];
+      for (let k = 0; k <= 7; k++) { const u = k / 7, v = V().lerpVectors(from, to, u); v.x += x * Math.min(1, u * 2) * (1 - u * 0.6) + Math.sin(u * 7 + a0) * 0.18; v.y = Math.max(0.2, v.y + h * u + Math.sin(u * 6 + a0) * 0.2); v.z -= away * r * u; pts.push(v); }
+      const end = pts.at(-1), a1 = Math.atan2(end.z - to.z, end.x - to.x); for (let k = 1; k <= 9; k++) { const a = a1 + (i % 2 ? 1 : -1) * k * 0.72; pts.push(V(to.x + Math.cos(a) * r, end.y + k * 0.07, to.z + Math.sin(a) * r)); }
+      for (let k = 1; k <= 2; k++) pts.push(V(end.x * 0.6 + (i % 2 ? 1 : -1) * k, end.y + 0.7 + k * 0.35, to.z + away * (1 + k * 1.6)));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), M, 0.03 + (i % 3) * 0.018, R), new THREE.MeshBasicMaterial({ color: PALETTE.tramuntana[i % 3], transparent: true, opacity: 0.85, depthWrite: false, fog: false })); m.frustumCulled = false; g.add(m); return { m, d: i * 0.022 };
+    });
+    const L = 26, leaves = cloud('tramuntana', L), ps = Array.from({ length: L }, (_, i) => ({ d: (i * 0.37 % 1) * 0.4, x: (i * 0.61 % 1) * 2.6 - 1.3, y: (i * 0.23 % 1) * 1.7 - 0.7, a: i * 2.4, r: 0.8 + (i * 0.47 % 1) })); g.add(leaves); let hit = false;
+    return this.run(g, 1.45, (p, dt, s) => {
+      list.forEach(({ m, d }) => { const u = Math.max(0, (s - d) / 1.05), head = Math.min(1, u * 1.25), tail = Math.max(0, Math.min(1, u * 1.25 - 0.36)), a = Math.floor(tail * M), b = Math.ceil(head * M); m.visible = b > a; m.geometry.setDrawRange(a * R * 6, (b - a) * R * 6); m.material.opacity = 0.85 * Math.min(1, (1 - p) * 4); });
+      ps.forEach((q, i) => { const u = Math.max(0, (s - q.d) / 0.45), w = Math.min(1, u), turn = q.a + Math.max(0, u - 1) * 5, on = u > 0 ? Math.min(1, (1 - p) * 4) : 0; this.dummy.position.lerpVectors(from, to, w); this.dummy.position.x += q.x * w * (1 - w) * 3 + Math.cos(turn) * q.r * w; this.dummy.position.y = Math.max(0.1, this.dummy.position.y + q.y * w + Math.max(0, u - 1) * 0.6); this.dummy.position.z += Math.sin(turn) * q.r * w; this.dummy.rotation.set(s * 11 + q.a, s * 7, q.a); this.dummy.scale.setScalar(0.1 * on); this.dummy.updateMatrix(); leaves.put(i, this.dummy.matrix); }); leaves.done();
+      if (s > 0.48 && !hit) { hit = true; this.ring(to, '#cfe0ff', { r: 4, life: 0.7, y: 0.5 }); }
+    });
   }
   /** Ciemny Promień: a thick black and violet ray with rings around it. Resolves at the impact; the ray goes on for a moment. */
   ray(from, to) {
@@ -513,6 +546,13 @@ export class FX {
       const g = new THREE.Group(), N = 7, list = Array.from({ length: N }, (_, i) => { const m = this.swordOf(PALETTE.swordrain), j = new THREE.Group(); j.add(m); g.add(j); return { j, m, i }; }); g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
       return this.run(g, 1.75, (p, dt, s) => list.forEach(({ j, m, i }) => { const k = Math.max(0.001, Math.min(1, Math.max(0, s - i * 0.04) / 0.28) * Math.min(1, (1.75 - s) / 0.3)), e = Math.max(0, Math.min(1, (s - 0.55) / 0.4)), lean = e * e * (3 - 2 * e); j.rotation.y = i / N * Math.PI * 2 + s * 1.5; m.position.set(0, 0.15 + k * 0.75 + lean * 0.35, 1.75); m.rotation.x = -lean * 0.62; m.scale.setScalar(0.62 * k); m.tick(s + i); }));
     }
+    if (el === 'siesta') { // a striped parasol opens, and big letters Z rise from under it
+      const g = new THREE.Group(), shade = new THREE.Group(), N = 12, lit = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color, emissiveIntensity: 0.25, side: THREE.DoubleSide, ...more }), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 12).translate(0, 1.55, 0), lit('#f3e6cc')), knob = new THREE.Mesh(ballB, lit('#ffd24a')); knob.scale.setScalar(0.11); knob.position.y = 0.5;
+      for (let i = 0; i < N; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.55, 3, 1, true, i / N * Math.PI * 2, Math.PI * 2 / N).translate(0, 0.16, 0), lit(i % 2 ? '#fff6e2' : '#f0532d')); m.castShadow = true; shade.add(m); } shade.add(knob); g.add(pole, shade);
+      const zs = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(zed, lit(PALETTE.siesta[i % 3], { transparent: true })); g.add(m); return { m, i }; }); const back = at.z > 0 ? 1 : -1; pole.position.set(0.25, 0, back * 0.6); pole.geometry.scale(1, 0.87, 1); shade.position.set(0.25, 2.6, back * 0.6); g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
+      return this.run(g, 2, (p, dt, s) => { const k = Math.max(0.001, Math.min(1, s / 0.28) * Math.min(1, (2 - s) / 0.25)), open = Math.max(0.05, Math.min(1, Math.max(0, s - 0.12) / 0.25) * Math.min(1, (2 - s) / 0.3)); pole.scale.set(1, k, 1); shade.position.y = 2.6 * k; shade.scale.set(open, 1.6 - open * 0.6, open); shade.rotation.set(0.08, s * 0.35, Math.sin(s * 2) * 0.05);
+        zs.forEach(({ m, i }) => { const u = (s - 0.25 - i * 0.24) / 1.05; m.visible = u > 0 && u < 1; if (!m.visible) return; const side = i % 2 ? 1 : -1; m.position.set(side * (0.75 + u * 0.75) + Math.sin(s * 5 + i) * 0.12, 1.45 + u * 1.4, -back * 0.3); m.rotation.set(0, (back > 0 ? Math.PI : 0) + Math.sin(s * 3 + i) * 0.3, Math.sin(s * 4 + i) * 0.25); m.scale.setScalar(0.14 + u * 0.2); m.material.opacity = Math.min(1, (1 - u) * 3); }); });
+    }
     if (el === 'firering') { // a wall of fire rises in a circle; nobody comes near
       const g = new THREE.Group(), N = 12, list = Array.from({ length: N }, (_, i) => { const m = this.flameOf(PALETTE.firering); g.add(m); return { m, a: i / N * Math.PI * 2, i }; }); g.position.set(at.x, 0, at.z); g.scale.setScalar(big);
       return this.run(g, 1.7, (p, dt, s) => list.forEach(({ m, a, i }) => { const k = Math.max(0.001, Math.min(1, Math.max(0, s - i * 0.02) / 0.3) * Math.min(1, (1.7 - s) / 0.35)), b = a + s * 1.8, h = 0.62 + Math.sin(s * 17 + i * 2.3) * 0.12; m.position.set(Math.cos(b) * 1.55, 0.75 * h * k, Math.sin(b) * 1.55); m.scale.set(0.55 * k, h * k, 0.55 * k); m.rotation.y = -b; }));
@@ -548,6 +588,7 @@ export class FX {
     if (el === 'waterfall') return this.waterfall(to);
     if (el === 'avalanche') return this.avalanche(to);
     if (el === 'swordrain') return this.swordrain(to);
+    if (el === 'bonfire') return this.bonfire(to);
     const g = new THREE.Group(), glow = (geo, color, o = 1) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, depthWrite: o === 1, fog: false })); g.add(m); return m; };
     if (el === 'ember' || el === 'drake') { glow(rough(new THREE.IcosahedronGeometry(1.15, 2), 0.16), '#ffe08a'); glow(rough(new THREE.IcosahedronGeometry(1.5, 1), 0.25), '#ff7a2b', 0.45); glow(rough(new THREE.IcosahedronGeometry(1.9, 1), 0.3), '#e2431e', 0.25); }
     else if (el === 'tide') { glow(rough(new THREE.SphereGeometry(1.5, 12, 8), 0.2).scale(1.1, 1.3, 1.1), '#2a93c9', 0.85); glow(rough(new THREE.SphereGeometry(1.2, 10, 7), 0.25).scale(1, 1.5, 1), '#a9f0ff', 0.6); }
@@ -638,6 +679,25 @@ export class FX {
     return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
       this.ring(to, PALETTE.swordrain[1], { r: 6, life: 0.8 }); this.ring(to, PALETTE.swordrain[0], { r: 4, life: 0.6 });
       this.burst(V(to.x, 0.8, to.z), 'swordrain', { n: 70, speed: 7, life: 1.1, size: 0.2, up: 4, grav: -7 });
+    });
+  }
+
+  /** Saint John's Fire: logs fall into a pile around the target, a burning torch lands on top, and the whole bonfire flares up. Resolves when it catches fire. */
+  bonfire(to) {
+    const g = new THREE.Group(), N = 8, log = new THREE.CylinderGeometry(0.15, 0.18, 2.5, 12), core = new THREE.CylinderGeometry(0.115, 0.14, 2.52, 12), bark = new THREE.MeshStandardMaterial({ color: '#7a4a28', roughness: 0.85, emissive: '#3a1c08', emissiveIntensity: 0.5 }), cut = new THREE.MeshStandardMaterial({ color: '#e0b27a', roughness: 0.7, emissive: '#5a3a14', emissiveIntensity: 0.4 });
+    const logs = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(log, bark), a = i / N * Math.PI * 2, j = new THREE.Group(); m.castShadow = true; m.add(new THREE.Mesh(core, cut)); m.position.set(0, 1.0, 1.0); m.rotation.x = -0.62; j.rotation.y = a; j.add(m); g.add(j); return { j, i, land: 0.36 + (i * 3 % N) * 0.075, done: false }; }), torch = this.flameOf(PALETTE.bonfire); g.add(torch);
+    const fires = Array.from({ length: 10 }, (_, i) => { const m = this.flameOf(PALETTE.bonfire), last = i === 9, a = i * 2.4, r = last ? 0 : 0.45 + (i * 0.37 % 1) * 0.75; g.add(m); return { m, i, x: Math.cos(a) * r, z: Math.sin(a) * r, size: last ? 1.75 : 0.75 + (i * 0.61 % 1) * 0.45 }; });
+    g.position.set(to.x, 0, to.z); let landed, lit = 0; const hit = new Promise(ok => { landed = ok; });
+    const end = this.run(g, 2.5, (p, dt, s) => {
+      if (s >= 1.05) landed(); const off = Math.max(0.001, Math.min(1, (2.5 - s) / 0.35));
+      logs.forEach(q => { const u = s - q.land, fall = Math.max(0, -u / 0.36); q.j.visible = u > -0.36; q.j.position.y = fall * fall * 10 + (u > 0 ? Math.abs(Math.sin(u * 14)) * 0.18 * Math.max(0, 1 - u * 4) : 0); q.j.scale.setScalar(off); if (u > 0 && !q.done) { q.done = true; const a = q.j.rotation.y; this.burst(V(to.x + Math.sin(a) * 1.4, 0.15, to.z + Math.cos(a) * 1.4), 'charge', { n: 5, speed: 1.6, life: 0.5, size: 0.12, up: 0.8, grav: -1 }); } });
+      torch.visible = s > 0.55 && s < 1.05; torch.position.y = 2 + (1 - Math.min(1, Math.max(0, s - 0.55) / 0.5) ** 2) * 9; torch.scale.setScalar(0.55); torch.rotation.z = s * 14;
+      const up = Math.max(0, s - 1.03); fires.forEach(q => { const k = Math.max(0.001, Math.min(1, up / 0.16) * off) * (1 + Math.max(0, 0.35 - up) * 1.1), h = q.size * k * (1 + Math.sin(s * 19 + q.i * 2.3) * 0.13); q.m.visible = up > 0; q.m.position.set(q.x, h * 0.9 + 0.1, q.z); q.m.scale.set(q.size * k * 0.85, h, q.size * k * 0.85); q.m.rotation.y = s * 1.5 + q.i; });
+      if (up > 0 && s < 2.1 && (lit += dt) > 0.09) { lit = 0; this.burst(V(to.x, 1.6, to.z), 'correfoc', { n: 6, speed: 1.8, life: 0.9, size: 0.06, up: 3.2, grav: 0.8 }); }
+    });
+    return Promise.race([end, hit]).then(() => { if (!this.live.size) return; // the battle was closed
+      this.ring(to, PALETTE.bonfire[1], { r: 6, life: 0.8 }); this.ring(to, PALETTE.bonfire[0], { r: 4, life: 0.6 });
+      this.burst(V(to.x, 0.9, to.z), 'correfoc', { n: 70, speed: 7, life: 1.2, size: 0.13, up: 4.5, grav: -6 });
     });
   }
 

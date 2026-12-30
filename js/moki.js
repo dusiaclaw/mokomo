@@ -775,6 +775,32 @@ export const MOKI = {
       ]
     }
   },
+  "emcia": {
+    "name": "Emcia",
+    "by": ["c2"],
+    "el": "ember",
+    "el2": "ghost",
+    "title": "The Flame of the Costa Brava",
+    "height": "1.7 m",
+    "weight": "4 kg",
+    "look": "A fire ghost with long black hair and a sly smile. Her body is a whirl of orange-red rings, and a flame burns above each of her hands.",
+    "text": "She lives on the Costa Brava and dances above the beach at night. Tourists take her for a lighthouse and wave at her.",
+    "fact": "She has only once dipped her lowest ring into the sea. It hissed for an hour.",
+    "drawn": "2026-12-30",
+    "drawing": "img/drawings/emcia.webp",
+    "gift": {"spd":8},
+    "extra": "dizzywaves",
+    "glb": null,
+    "build": {
+      "skills": {"hp":22,"atk":28,"def":14,"spd":22,"luk":14},
+      "moves": [
+        {"id":"correfoc","p":0,"a":0,"u":0},
+        {"id":"tramuntana","p":0,"a":0,"u":0},
+        {"id":"saintjohn","p":0,"a":0,"u":0},
+        {"id":"siesta","p":0,"a":0,"u":0}
+      ]
+    }
+  },
   "ogem": {
     "name": "Ogem",
     "by": ["c2"],

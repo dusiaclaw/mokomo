@@ -178,6 +178,11 @@ export const MOVES = {
   fireshield: { name: 'Fire Shield', el: 'ember', kind: 'self', cost: 14, acc: 100, uses: 4, fx: 'aura', look: 'firering', effect: 'guard', first: true, text: 'Goes first. A ring of fire stops 65% of the damage this turn.' },
   firepunch: { name: 'Fire Punch', el: 'ember', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'firepunch', text: 'A fist in flames. It does not even need a glove.' },
   darkray: { name: 'Dark Ray', el: 'dark', kind: 'hit', cost: 28, power: 26, acc: 90, uses: 5, fx: 'bolt', look: 'darkray', effect: 'weak', text: 'A black ray from the jewel in his crown. The target hits 25% softer for 3 turns.' },
+  // The fire ghost from the Costa Brava
+  correfoc: { name: 'Correfoc', el: 'ember', kind: 'hit', cost: 23, power: 16, acc: 93, uses: 6, fx: 'spray', look: 'correfoc', effect: 'burn', text: 'The fire run of Catalonia: a spinning wheel of sparks rolls over the target. It burns for 3 turns.' },
+  tramuntana: { name: 'Tramuntana', el: 'ghost', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'tramuntana', effect: 'weak', text: 'The wild north wind of the Costa Brava. The ruffled target hits 25% softer for 3 turns.' },
+  saintjohn: { name: 'Saint John’s Fire', el: 'ember', kind: 'hit', cost: 34, power: 40, acc: 78, uses: 4, fx: 'sky', look: 'bonfire', text: 'On the shortest night of the year, bonfires burn on every beach. This one comes from above.' },
+  siesta: { name: 'Siesta', el: 'ghost', kind: 'self', cost: 23, heal: 23, acc: 100, uses: 2, fx: 'aura', look: 'siesta', text: 'Much too hot to fight. A nap under the parasol restores 23% of its health.' },
   // The two breakfasts
   forkandknife: { name: 'Fork and Knife', el: 'plain', kind: 'hit', cost: 24, power: 29, acc: 88, uses: 7, fx: 'melee', look: 'cutlery', text: 'First the fork, then the knife. Good manners matter, even in a battle.' },
   pickleshot: { name: 'Pickle Shot', el: 'bloom', kind: 'hit', cost: 18, power: 14, acc: 95, uses: 6, fx: 'spray', look: 'pickle', effect: 'weak', text: 'A whole jar of pickle slices. The target pulls a sour face and hits 25% softer for 3 turns.' },
