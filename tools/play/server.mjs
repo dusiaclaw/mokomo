@@ -3,7 +3,8 @@
 // only the short handshake that connects two players uses the public PeerJS server.
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { createSocket } from 'node:dgram';
 import { execFile } from 'node:child_process'; import path from 'node:path';
-import { ROOT, TYPES, isGame, files, version } from './files.mjs';
+import { promisify } from 'node:util'; import { gzip } from 'node:zlib';
+import { ROOT, TYPES, isGame, files, fingerprint, version } from './files.mjs';
 
 const PORT = Number(process.env.PORT) || 8770;
 
@@ -13,6 +14,16 @@ const homeAddress = () => new Promise(ok => {
   s.connect(9, '192.0.2.1', () => { const a = s.address().address; s.close(); ok(a); });
 });
 
+// Every file has a fingerprint. A browser that has the file already asks if it is still the same, and gets a short yes instead of the file. Code and shapes travel packed.
+const pack = promisify(gzip), packed = new Map(), PACKS = ['.html', '.js', '.css', '.bin', '.webmanifest'];
+async function sendGame(req, res, name) {
+  const ext = path.extname(name), { hash } = await fingerprint(name), small = PACKS.includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), tag = `"${hash}${small ? '-z' : ''}"`;
+  const head = { 'Content-Type': TYPES[ext], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', ETag: tag, ...(PACKS.includes(ext) && { Vary: 'Accept-Encoding' }) };
+  if ((req.headers['if-none-match'] || '').split(/,\s*/).some(x => x.replace(/^W\//, '') === tag)) { res.writeHead(304, head); return res.end(); }
+  let body; if (small) { const was = packed.get(name); if (was?.hash === hash) body = was.body; else { body = await pack(await readFile(path.join(ROOT, name))); packed.set(name, { hash, body }); } head['Content-Encoding'] = 'gzip'; } else body = await readFile(path.join(ROOT, name));
+  res.writeHead(200, { ...head, 'Content-Length': body.length }); res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 const server = createServer(async (req, res) => {
   const end = (code, body, type = 'text/plain') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(req.method === 'HEAD' ? undefined : body); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return end(405, 'Not allowed');
@@ -21,7 +32,7 @@ const server = createServer(async (req, res) => {
   try {
     if (name === 'version.json') return end(200, JSON.stringify({ ...await version(), share: url }), 'application/json');
     if (name === 'files.json') return end(200, JSON.stringify(await files()), 'application/json');
-    if (isGame(name)) return end(200, await readFile(path.join(ROOT, name)), TYPES[path.extname(name)]);
+    if (isGame(name)) return await sendGame(req, res, name);
   } catch (e) { if (e.code !== 'ENOENT') console.log(e.message); }
   end(404, 'Not found');
 });

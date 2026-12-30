@@ -81,14 +81,14 @@ export function buildLand(scene) {
   { const { turn, foot, edge } = LADDER, p = at(foot[0], foot[2]), A = new THREE.Vector3(...foot), B = new THREE.Vector3(...edge), way = B.clone().sub(A), long = way.length() + 1.1, dir = way.normalize(), lift = new THREE.Vector3(-Math.sin(turn) * 0.6, 0.1, -Math.cos(turn) * 0.6), side = [Math.cos(turn), -Math.sin(turn)], q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)), on = (d, s) => [A.x + dir.x * d + lift.x + side[0] * s, A.y + dir.y * d + lift.y, A.z + dir.z * d + lift.z + side[1] * s];
     for (const s of [-0.42, 0.42]) p.add(cyl(0.07, 0.08, long + 0.3, 7), '#e2b877', on(long / 2 - 0.15, s), [q.x, q.y, q.z]); for (let d = 0.3; d < long; d += 0.42) p.add(cyl(0.05, 0.05, 0.86, 6).rotateZ(PI / 2), '#fff3d6', on(d, 0), [0, turn, 0]);
     for (const s of [-0.42, 0.42]) p.add(rock(0.13, 0, 0, 1), '#e4573d', on(long + 0.02, s)); }
-  for (const p of piles.values()) scene.add(p.mesh(null));
+  const things = [...piles.values()].map(p => p.mesh(null)); scene.add(...things);
   // Springs: a stone ring with shining water
   const springs = SPRINGS.map(([x, z]) => { const y = ground(x, z), p = new Pile(); for (let q = 0; q < 11; q++) p.add(rock(0.42, 0, 0.25, q), q % 2 ? '#b9b2a4' : '#cfc8b8', [x + Math.cos(q / 11 * PI * 2) * 1.45, y + 0.14, z + Math.sin(q / 11 * PI * 2) * 1.45]); p.add(rock(0.5, 0, 0.2, 3), '#cfc8b8', [x, y + 0.35, z]); p.add(cyl(0.3, 0.4, 0.5, 9), '#b9b2a4', [x, y + 0.75, z]); scene.add(p.mesh(null)); const w = new THREE.Mesh(new THREE.CircleGeometry(1.35, 26).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#58e0ff', emissive: '#21a8e0', emissiveIntensity: 0.6, roughness: 0.15 })); w.position.set(x, y + 0.22, z); scene.add(w); block(x, z, 1.75); return { x, y, z, w }; });
   // The volcano's own fire and smoke
   const [px, pz] = PEAK, lava = new THREE.Mesh(new THREE.CircleGeometry(CRATER, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a26' })); lava.position.set(px, 13.9, pz); scene.add(lava); glowing.push(lava); block(px, pz, CRATER - 0.4); const lamp = new THREE.PointLight('#ff7a2a', 260, 46); lamp.position.set(px, 19, pz); scene.add(lamp);
   const smoke = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: '#6f6468', transparent: true, opacity: 0.6, flatShading: true, depthWrite: false })); m.k = i / 9; scene.add(m); return m; });
   const near = new Map(); for (const b of blocks) { const R = Math.max(b[2], b[3]) + 1; for (let X = Math.floor((b[0] - R) / 5); X <= Math.floor((b[0] + R) / 5); X++) for (let Z = Math.floor((b[1] - R) / 5); Z <= Math.floor((b[1] + R) / 5); Z++) { const k = X + ',' + Z; near.has(k) ? near.get(k).push(b) : near.set(k, [b]); } }
-  return { springs,
+  return { springs, things,
     /** Pushes something round out of trees, houses and rocks. */
     push(p, r) { for (const [x, z, R] of near.get(Math.floor(p.x / 5) + ',' + Math.floor(p.z / 5)) || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01, over = R + r - d; if (over > 0) { p.x += dx / d * over; p.z += dz / d * over; } } },
     /** How far the camera can go back before a tree or a house is in the way. */

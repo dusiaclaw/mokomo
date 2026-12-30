@@ -34,7 +34,7 @@ const creators = c => c.by.map(creator).join(' + ');
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
 const knownArena = id => (Object.hasOwn(ARENAS, id) && ARENAS[id].ready ? id : 'ruins');
-const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: '', bench: null, hidden: [], chart: CHART, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8, sound: true };
+const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: '', bench: null, hidden: [], chart: CHART, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8, sound: true, detail: 'normal' };
 // A hidden box takes its Moki out of the whole game, except its own page in the Library. A shared Mok stays while one of its boxes is shown.
 const visible = (hidden = save.hidden) => Object.keys(MOKI).filter(id => MOKI[id].by.some(b => !hidden.includes(b)));
 const canHide = b => visible([...save.hidden, b]).length > 1; // one for the player and one for the computer
@@ -55,6 +55,7 @@ try {
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
+  if (['low', 'high'].includes(s.detail)) save.detail = s.detail;
   save.arena = knownArena(s.arena); save.chart = cleanChart(s.chart);
   if (Array.isArray(s.bench)) { const was = new Set(s.bench); save.bench = [...was].filter(id => Object.hasOwn(MOKI, id)); save.gaps = Math.min(BENCH_MAX, was.size) - save.bench.length; } // Moki that have left the game make room for others
   if (Array.isArray(s.hidden)) { const h = BOXES.filter(b => s.hidden.includes(b)); if (visible(h).length > 1) save.hidden = h; }
@@ -71,7 +72,7 @@ const saved = () => JSON.stringify({ ...save, keys: savedKeys(), chart: save.cha
 const store = () => { try { localStorage.setItem(KEY, saved()); } catch { /* private mode */ } };
 Object.assign(volume, { music: save.music, sfx: save.sfx, on: save.sound !== false });
 
-const stage = new Stage($('#gl'));
+const stage = new Stage($('#gl')); stage.detail = save.detail;
 let screen = 'home', sel = save.active, net = null, fight = null, thumbs = {}, box = 'all';
 
 let toastT;
@@ -328,11 +329,13 @@ function drawKeys() {
 function drawSettings() {
   stage.hide();
   const cell = (a, d, i) => { const v = save.chart[i]; return [`f${v}${v === CHART[i] ? '' : ' mine'}`, SIGN[v], t('{0} against {1}: {2}', t(ELEMENTS[a].name), t(ELEMENTS[d].name), t(SAYS[v]))]; }, n = TYPES.length;
-  page.innerHTML = `${appPanel()}<section class="panel keys" id="keys"></section><div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
+  page.innerHTML = `${appPanel()}<section class="panel detail"><h2>${t('Details in Safari')}</h2><p>${t('If Safari does not run smoothly on this device, choose Low.')}</p><div class="seg" role="group" aria-label="${t('Details in Safari')}">${[['low', t('Low')], ['normal', getLang() === 'pl' ? 'Normalne' : 'Normal'], ['high', t('High')]].map(([k, n]) => `<button data-detail="${k}" aria-pressed="${save.detail === k}">${n}</button>`).join('')}</div><p class="dim" id="detailsays"></p></section><section class="panel keys" id="keys"></section><div class="settop"><h2>${t('Strong and weak types')}</h2><p>${t('Tap a square to change how much damage an attack does. When you play together, the table of the player who hosts the game counts.')}</p>
     <div class="key">${Object.keys(SAYS).sort((a, b) => '2h01'.indexOf(a) - '2h01'.indexOf(b)).map(v => `<span><i class="f${v}">${SIGN[v]}</i>${t(SAYS[v])}</span>`).join('')}<button class="btn" id="normal">${t('Original table')}</button></div></div>
     <div class="chartbox"><table class="chart"><thead><tr><th>${t('Defender')} →<br>${t('Attacker')} ↓</th>${TYPES.map(d => `<th scope="col" data-el="${d}"><span>${t(ELEMENTS[d].name)}</span></th>`).join('')}</tr></thead>
     <tbody>${TYPES.map((a, r) => `<tr><th scope="row" data-el="${a}"><span>${t(ELEMENTS[a].name)}</span></th>${TYPES.map((d, k) => { const [cls, sign, say] = cell(a, d, r * n + k); return `<td><button class="${cls}" data-cell="${r * n + k}" aria-label="${say}" title="${say}">${sign}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   paint(); drawKeys();
+  const says = () => { $('#detailsays').textContent = { low: t('Smoothest: the mist is closer, and trees have no shadows.'), normal: t('For most devices.'), high: t('For fast devices: you see further, and shadows are sharper.') }[save.detail]; }; says();
+  page.querySelectorAll('[data-detail]').forEach(b => { b.onclick = () => { stage.detail = save.detail = b.dataset.detail; store(); sfx.tap(); page.querySelectorAll('[data-detail]').forEach(x => x.setAttribute('aria-pressed', x === b)); says(); }; });
   const normal = $('#normal'), fresh = () => { normal.disabled = save.chart === CHART; }; fresh();
   $('.chart').onclick = e => {
     const b = e.target.closest('[data-cell]'); if (!b) return;

@@ -12,21 +12,32 @@ import { pickWild, wildLevel, trainersIn } from './rules.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AIR = { meadow: ['#d3ebf2', '#8ec9ec', '#3f8fd2', '#fff3d8', 2.7], beach: ['#dff3f4', '#7fd0ee', '#2c86cf', '#fff6dc', 3], volcano: ['#c98468', '#8a5560', '#38304a', '#ffc79a', 2.4] }; // haze, sky, top of the sky, sunlight and its strength
 const RUN = 6.4;
+// Settings: how much is drawn. shadow: sharpness, reach: how far around the player there are shadows, haze: where the mist begins and ends, people: how far away trainers are drawn, trees: do they have shadows, hide: leave out what is behind the mist, calm: from how far away Moki move only in every second picture, shadows: 2 = new shadows only in every second picture
+const DETAIL = {
+  low: { shadow: 512, reach: 14, haze: [24, 72], people: 42, trees: false, hide: true, calm: 12, shadows: 2 },
+  normal: { shadow: 1024, reach: 24, haze: [38, 118], people: 60, trees: true, calm: 26 },
+  high: { shadow: 2048, reach: 32, haze: [55, 170], people: 95, trees: true, calm: 45 },
+};
 
 export class Safari {
   /** o: { save, input, pool, many, box, tags, on: { meet, region, spring, step } } */
   constructor(stage, o) {
     Object.assign(this, { stage, o, t: 0, live: true, paused: false, a: [], wild: [], grace: 3, near: null });
-    const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog('#d3ebf2', 38, 118); this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-    s.add(this.fill = new THREE.HemisphereLight('#ffffff', '#8a9a6a', 1.9)); const sun = this.sun = new THREE.DirectionalLight('#fff3d8', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); s.add(sun, sun.target);
+    const D = this.detail = DETAIL[stage.detail] || DETAIL.normal, R = D.reach; this.sharp = stage.detail; const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog('#d3ebf2', ...D.haze); this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+    s.add(this.fill = new THREE.HemisphereLight('#ffffff', '#8a9a6a', 1.9)); const sun = this.sun = new THREE.DirectionalLight('#fff3d8', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(D.shadow, D.shadow); sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 90 }); s.add(sun, sun.target);
     const u = this.air = { low: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, top: { value: new THREE.Color() } };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(240, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vWay; uniform vec3 low, mid, top; void main() { float h = normalize(vWay).y; vec3 c = mix(mix(low, mid, smoothstep(0.0, 0.28, h)), top, smoothstep(0.2, 0.9, h)); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.sky.renderOrder = -1; s.add(this.sky);
     this.clouds = new THREE.Group(); const puff = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, fog: false }); for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(5, 9), 1), puff); m.position.set(k * 7 - 10, Math.sin(k * 1.3) * 2, rnd(-3, 3)); m.scale.y = 0.55; g.add(m); } const a = i / 9 * 6.283; g.position.set(Math.cos(a) * 180, rnd(55, 95), Math.sin(a) * 180); g.rotation.y = -a + Math.PI / 2; this.clouds.add(g); } s.add(this.clouds);
-    this.land = buildLand(s); this.fx = new FX(s);
+    this.land = buildLand(s); if (!D.trees) this.land.things.forEach(m => { m.castShadow = false; }); if (D.hide) this.land.things.forEach(m => m.geometry.computeBoundingSphere()); this.fx = new FX(s);
     const p = this.pos = V(...(o.save.at ? [o.save.at[0], 0, o.save.at[1]] : [2.5, 0, 12])); p.y = ground(p.x, p.z); if (p.y < -0.3 || !this.land.open(p.x, p.z, 0.2)) this.toSpring(0);
     this.kid = makePerson(o.save.look); s.add(this.kid.root); this.face = Math.PI; this.yaw = Math.PI; this.pitch = 0.3; this.far = 7; this.vy = 0; this.speed = 0;
     this.people = trainersIn(o.pool).map(tr => this.stand(tr));
-    this.follow(o.save.team[0]); this.region = regionAt(p.x, p.z); this.breathe(1); this.watch();
+    this.follow(o.save.team[0]); this.region = regionAt(p.x, p.z); this.breathe(1); this.watch(); this.ready();
+  }
+  /** Draws everything once, very small, before the walk begins: otherwise the game stops for a moment whenever something comes into view for the first time. */
+  ready() {
+    const r = this.stage.r, all = []; this.scene.traverse(o => { if (o.isMesh && (o.frustumCulled || !o.visible)) { all.push([o, o.frustumCulled]); o.frustumCulled = false; } }); this.sun.target.position.copy(this.pos); this.sun.position.set(this.pos.x - 16, this.pos.y + 30, this.pos.z + 14);
+    r.setScissorTest(true); r.setScissor(0, 0, 2, 2); r.setViewport(0, 0, 2, 2); this.cam.position.copy(this.pos).y += 3; this.cam.updateMatrixWorld(); r.render(this.scene, this.cam); r.setScissorTest(false); for (const [o, c] of all) o.frustumCulled = c;
   }
   // ---------- camera by hand: drag, wheel ----------
   watch() {
@@ -101,11 +112,20 @@ export class Safari {
   breathe(k) { const [low, mid, top, sun, power] = AIR[this.region], c = new THREE.Color(); this.air.low.value.lerp(c.set(low), k); this.scene.fog.color.copy(this.air.low.value); this.air.mid.value.lerp(c.set(mid), k); this.air.top.value.lerp(c.set(top), k); this.sun.color.lerp(c.set(sun), k); this.sun.intensity += (power - this.sun.intensity) * k; }
   tick(raw) {
     const dt = Math.min(0.05, raw); this.t += dt; if (!this.paused && this.live) { let left = Math.min(0.2, raw); while (left > 0.0001 && this.live && !this.paused) { const q = Math.min(1 / 40, left); this.step(q); left -= q; } }
+    if (this.detail.hide) for (const m of this.land.things) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - this.pos.x, b.center.z - this.pos.z) - b.radius < this.detail.haze[1] + 8; }
+    if (this.detail.shadows) { const w = this.sun.shadow; w.autoUpdate = false; if (this.odd = !this.odd) w.needsUpdate = true; }
     const p = this.pos, busy = this.paused || !this.live; this.kid.root.position.copy(p); this.kid.root.rotation.y = this.face; this.kid.update(this.t, dt, { speed: busy ? 0 : this.speed, up: this.climb === undefined && p.y > ground(p.x, p.z) + 0.12, climb: this.climb !== undefined });
-    for (const q of this.people) { const on = Math.hypot(p.x - q.x, p.z - q.z) < 60; q.kid.root.visible = on; if (on) { q.kid.root.rotation.y = q.face; q.kid.update(this.t + q.x, dt, { wave: q.far > 2.2 && q.far < 9 }); } }
-    if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; a.show(this.t, dt); }); this.land.update(this.t); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
+    for (const q of this.people) { const on = Math.hypot(p.x - q.x, p.z - q.z) < this.detail.people; q.kid.root.visible = on; if (on) { q.kid.root.rotation.y = q.face; q.kid.update(this.t + q.x, dt, { wave: q.far > 2.2 && q.far < 9 }); } }
+    if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; this.move(a, dt); }); this.land.update(this.t); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
     if (this.region === 'volcano' && Math.random() < dt * 5) this.fx.burst(V(p.x + rnd(-12, 12), p.y + rnd(0, 1), p.z + rnd(-12, 12)), 'ember', { n: 1, speed: 0.5, size: 0.08, life: 2, grav: 0.7 });
     this.sun.target.position.copy(p); this.sun.position.set(p.x - 16, p.y + 30, p.z + 14); this.o.on.shown?.();
+  }
+  /** Moves a Mok on the screen. One that cannot be seen only changes its place, and one far away moves in every second picture. */
+  move(a, dt) {
+    const c = this.cam, dx = a.pos.x - c.position.x, dz = a.pos.z - c.position.z, d = Math.hypot(dx, dz), side = Math.acos(clamp((dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / (d || 1), -1, 1)), half = Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect);
+    a.owed = (a.owed || 0) + dt; a.turnOff = !a.turnOff; // owed: the time that has passed since it last moved
+    if (a !== this.pal && d > 9 && side > half + 0.35 || d > this.detail.calm && a.turnOff) { a.rig.root.position.copy(a.pos); return; }
+    a.show(this.t, Math.min(a.owed, 0.1)); a.owed = 0;
   }
   /** How far the camera can go back before a wall of rock comes between it and the player. */
   hill(L, far) { const up = Math.tan(this.pitch); for (let d = 1.4; d < far; d += 0.35) if (ground(L.x - Math.sin(this.yaw) * d, L.z - Math.cos(this.yaw) * d) > L.y + 0.75 + up * d) return Math.max(1.6, d - 0.6); return far; }

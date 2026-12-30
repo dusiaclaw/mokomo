@@ -9,7 +9,7 @@ const GAME = /^(index\.html|sw\.js|manifest\.webmanifest|(css|js|img|audio|vendo
 export const isGame = name => GAME.test(name) && !name.includes('..') && Object.hasOwn(TYPES, path.extname(name));
 
 const known = new Map(); // file -> its fingerprint, worked out again only when the file changes
-async function fingerprint(name) {
+export async function fingerprint(name) {
   const f = path.join(ROOT, name), s = await stat(f), key = `${s.mtimeMs} ${s.size}`, was = known.get(name);
   if (was?.key === key) return was.info;
   const info = { hash: createHash('sha256').update(await readFile(f)).digest('hex').slice(0, 16), size: s.size };

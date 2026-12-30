@@ -39,6 +39,9 @@ export const PL = {
   '{0} grows into this Mok at level {1}.': '{0} zmienia się w tego Moka na poziomie {1}.',
   'It does not live in the wild. Another Mok grows into it.': 'Nie żyje na wolności. Zmienia się w niego inny Mok.',
   'Some Moki grow into another one at a certain level. You never meet those in the wild.': 'Niektóre Moki na pewnym poziomie zmieniają się w inne. Tych na wolności nie spotkasz.',
+  // Settings: details in Safari
+  'Details in Safari': 'Szczegóły w Safari', 'If Safari does not run smoothly on this device, choose Low.': 'Jeśli Safari nie działa płynnie na tym urządzeniu, wybierz Niskie.', 'Low': 'Niskie', 'High': 'Wysokie',
+  'Smoothest: the mist is closer, and trees have no shadows.': 'Najpłynniej: mgła jest bliżej, a drzewa nie rzucają cieni.', 'For most devices.': 'Dla większości urządzeń.', 'For fast devices: you see further, and shadows are sharper.': 'Dla szybkich urządzeń: widać dalej, a cienie są ostrzejsze.',
   // Home page
   'Home': 'Start',
   'Safari, dancing, karts, math and many minigames': 'Safari, taniec, gokarty, matematyka i dużo minigier',

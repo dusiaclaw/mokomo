@@ -25,7 +25,7 @@ const STATUS_COLOR = { burn: '#ff6a2b', slow: '#3aa9c9', weak: '#b48ad6', power:
 export class Stage {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    this.r.outputColorSpace = THREE.SRGBColorSpace;
+    this.r.outputColorSpace = THREE.SRGBColorSpace; this.r.debug.checkShaderErrors = /[?&]check\b/.test(location.search); // asking the graphics chip for errors makes the game stop for a moment whenever something new appears
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
@@ -39,9 +39,10 @@ export class Stage {
     loop();
   }
 
+  /** Safari with low details is drawn with fewer pixels on sharp screens, with high details always with all of them (js/safari/world.js). */
   resize() {
     this.w = innerWidth; this.h = innerHeight;
-    this.r.setPixelRatio(this.scale || Math.min(devicePixelRatio || 1, 2));
+    const full = Math.min(devicePixelRatio || 1, 2), sharp = this.world?.sharp; this.r.setPixelRatio(sharp === 'low' ? Math.min(1, full) : sharp === 'high' ? full : this.scale || full);
     this.r.setSize(this.w, this.h, false);
   }
 
@@ -133,9 +134,9 @@ export class Stage {
     this.setShot('orbit', true);
   }
   /** A game for two (js/games/world.js): it moves by itself, the stage only draws it. */
-  startGame(world) { this.endBattle(); this.model?.dispose(); this.model = null; this.mode = 'game'; this.world = world; }
+  startGame(world) { this.endBattle(); this.model?.dispose(); this.model = null; this.mode = 'game'; this.world = world; if (world.sharp) this.resize(); }
   endBattle() {
-    if (this.world) { this.world.dispose(); this.world = null; }
+    if (this.world) { const { sharp } = this.world; this.world.dispose(); this.world = null; if (sharp) this.resize(); }
     if (!this.scene) return;
     this.fx.clear(); this.m.forEach(m => m.dispose()); this.folk.forEach(f => f?.person.dispose()); this.folk = []; this.page?.finish(); this.page = null;
     this.scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); o.shadow?.map?.dispose(); });
@@ -304,7 +305,7 @@ export class Stage {
     this.last = now; this.t += bit * steps;
     // Slow device: draw fewer pixels
     if (raw < 0.5) this.slow = this.slow * 0.97 + raw * 0.03;
-    if ((this.mode === 'battle' || this.mode === 'game') && this.slow > 0.034 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
+    if ((this.mode === 'battle' || this.mode === 'game') && this.slow > 0.034 && this.scale > 1 && !(this.world?.sharp && this.world.sharp !== 'normal')) { this.scale = Math.max(1, this.scale - 0.35); this.slow = 0; this.resize(); }
 
     const { r, cam } = this;
     // three.js marks shapes drawn with shadows as sent for the next picture, too. If their Mok was disposed in between, a new one with the same shapes stayed invisible: so skip a number

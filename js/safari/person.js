@@ -38,6 +38,25 @@ const HAIR = [
   () => melt(0.06, cutTop(-0.08), egg([0.1, 0.2, 0.2], [0.15, 0.07, 0.09]), egg([-0.1, 0.2, 0.2], [0.15, 0.07, 0.09]), ...[-1, 1].flatMap(s => [0, 1, 2, 3].map(k => egg([s * (0.29 + k * 0.012), -0.07 - k * 0.1, 0.0 + k * 0.01], [0.072 - k * 0.006, 0.068, 0.072 - k * 0.006])))),
 ];
 
+/** Joins the parts of every joint that move together into one shape, with the colours in its corners. It looks the same, but a person is drawn in about 15 steps instead of 60. */
+function join(root, mats) {
+  const groups = []; root.traverse(o => { if (o.isGroup) groups.push(o); });
+  for (const g of groups) {
+    const kinds = new Map(); for (const m of g.children) if (m.isMesh) { const r = m.material.roughness; kinds.has(r) ? kinds.get(r).push(m) : kinds.set(r, [m]); }
+    for (const [r, list] of kinds) {
+      let corners = 0, faces = 0; for (const m of list) { corners += m.geometry.attributes.position.count; faces += m.geometry.index?.count ?? m.geometry.attributes.position.count; }
+      const pos = new Float32Array(corners * 3), nor = new Float32Array(corners * 3), col = new Float32Array(corners * 3), idx = new Uint32Array(faces), n = new THREE.Matrix3(), v = V(0, 0, 0); let at = 0, i = 0;
+      for (const m of list) {
+        m.updateMatrix(); n.getNormalMatrix(m.matrix); const { position: p, normal: q } = m.geometry.attributes, c = m.material.color, ix = m.geometry.index;
+        for (let k = 0; k < p.count; k++) { const o = (at + k) * 3; v.fromBufferAttribute(p, k).applyMatrix4(m.matrix).toArray(pos, o); v.fromBufferAttribute(q, k).applyMatrix3(n).normalize().toArray(nor, o); c.toArray(col, o); }
+        for (let k = 0, all = ix?.count ?? p.count; k < all; k++) idx[i++] = at + (ix ? ix.getX(k) : k); at += p.count; g.remove(m);
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const one = new THREE.Mesh(geo, mats['joined' + r] ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r })); one.castShadow = true; g.add(one);
+    }
+  }
+}
+
 export function makePerson(look) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   // k: from thin (-1) to round (1); tall: how high the whole body is; everybody keeps nearly the same head
@@ -69,7 +88,7 @@ export function makePerson(look) {
   } else if (face.smirk) { const m = put(head, once('smile', () => new THREE.TorusGeometry(0.07, 0.0115, 8, 20, PI * 0.72).rotateZ(PI * 1.14)), '#8a3527', [0.022, -0.1, 0.252]); m.rotation.set(0.22, 0.08, 0.3); m.scale.set(0.95, 0.8, 1); }
   else { const m = put(head, once('smile', () => new THREE.TorusGeometry(0.07, 0.0115, 8, 20, PI * 0.72).rotateZ(PI * 1.14)), face.lips || '#8a3527', [0, face.small ? -0.105 : -0.09, 0.252]); m.rotation.x = 0.22; if (face.small) m.scale.set(0.72, 0.72, 1); if (face.lips) m.scale.z = 1.5; }
   if (look.cap === 1) { put(head, once('cap', () => new THREE.SphereGeometry(0.325, 28, 12, 0, PI * 2, 0, PI / 2).scale(1, 0.92, 1)), col('capColor'), [0, 0.085, -0.02]).rotation.x = -0.1; const brim = put(head, once('brim', () => new THREE.CylinderGeometry(0.21, 0.23, 0.025, 28, 1, false, -PI / 2, PI).scale(1, 1, 1.15)), col('capColor'), [0, 0.125, 0.2]); brim.rotation.x = 0.2; dot(head, '#fff3d6', [0, 0.385, -0.05], [0.035, 0.025, 0.035]); }
-  let pace = 0, step = 0, blink = 2, air = 0;
+  join(root, mats); let pace = 0, step = 0, blink = 2, air = 0;
   return { root, head,
     /** Where the right hand is now. */
     hand() { arms[1].updateWorldMatrix(true, false); return arms[1].localToWorld(V(0, -0.4, 0.04)); },
