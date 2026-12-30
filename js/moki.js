@@ -61,9 +61,9 @@ export const MOKI = {
   "dziwak": {
     "name": "Dziwak",
     "by": ["c4"],
-    "el": "plain",
+    "el": "fairy",
     "title": "The Long-Nosed Oddball",
-    "height": "1.9 m",
+    "height": "1.5 m",
     "weight": "41 kg",
     "look": "A thin, cheerful creature with a very long nose, a tall red hat and a round belly in green and violet. Its shoes are red too.",
     "text": "It waves to everybody, even to trees. Its hat is so tall that it always knows first when it starts to rain.",
@@ -71,15 +71,15 @@ export const MOKI = {
     "drawn": "2026-12-28",
     "drawing": "img/drawings/dziwak.webp",
     "gift": {"luk":8},
-    "extra": "bellybump",
+    "extra": "heartkisses",
     "glb": null,
     "build": {
-      "skills": {"hp":22,"atk":22,"def":14,"spd":20,"luk":22},
+      "skills": {"hp":22,"atk":22,"def":21,"spd":20,"luk":15},
       "moves": [
-        {"id":"heartkisses","p":1,"a":0,"u":0},
-        {"id":"hatwhack","p":0,"a":0,"u":0},
-        {"id":"nosepoke","p":1,"a":0,"u":0},
-        {"id":"secondwind","p":0,"a":0,"u":0}
+        {"id":"magicdust","p":0,"a":0,"u":0},
+        {"id":"heartkisses","p":0,"a":0,"u":0},
+        {"id":"wandwhack","p":2,"a":0,"u":0},
+        {"id":"glitterflick","p":0,"a":0,"u":0}
       ]
     }
   },
