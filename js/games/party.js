@@ -1,6 +1,6 @@
 // The Games page: choose a game, choose two Moki, play the rounds, see who won. The games themselves are in js/games/.
 import { preload } from '../models.js';
-import { GAMES, LANDS, BIG, MATH } from './list.js';
+import { GAMES, MINI, BIG, MATH } from './list.js';
 import { Input } from './input.js';
 import { showRules } from './rules.js';
 import { inWords } from './keys.js';
@@ -22,9 +22,9 @@ export const theMatch = () => match;
 /** ui: { stage, save, store, visible, thumbs, dialog, askSound, toast, full, leave } from main.js */
 export function initGames(helpers) { ui = helpers; }
 
-// ---------- the Moki Park: a painted map with four lands ----------
+// ---------- all games ----------
 let picking = false, known = false; // picking: the page with the songs or the circuits is open; known: the rules of this game have just been read
-let land = null, cup = null, cupOpen = false, spinning = false; // cup: { games, at, wins, n }
+let cup = null, cupOpen = false, spinning = false; // cup: { games, at, wins, n }
 const of = id => GAMES.find(g => g.id === id);
 const card = g => `<button data-game="${g.id}"><img src="img/games/${g.id}.webp" alt="" width="640" height="360" draggable="false" loading="lazy"><b>${t(g.name)}</b><span>${t(g.text)}</span></button>`;
 export function drawGames() {
@@ -37,12 +37,9 @@ export function drawGames() {
     <div class="libtop minis"><h2>${t('Math games')}</h2><p class="dim">${t('For one player. Pictures show how plus, minus and times work. Number Hunt is also fun for two.')}</p></div>
     <div class="games">${MATH.map(id => card(of(id))).join('')}</div>
     <div class="libtop minis"><h2>${t('Minigames')}</h2><p class="dim">${t('Two players on one keyboard or one tablet, or one player against the computer.')}</p></div>
-    <div class="park"><img src="img/park.webp" alt="" width="1280" height="720" draggable="false">${LANDS.map(l => `<button data-land="${l.id}" aria-pressed="${land === l.id}" style="left:${l.x}%;top:${l.y}%">${t(l.name)}</button>`).join('')}</div>
-    <div class="acts rides"><button class="btn main" id="surprise">${t('Surprise me')}</button><button class="btn" id="cup">${cup ? t('Go on with the cup') : t('Moki Cup')}</button>${land ? `<button class="btn" id="every">${t('Show all minigames')}</button>` : ''}</div>
-    ${LANDS.filter(l => !land || l.id === land).map(l => `<section class="land" id="land-${l.id}"><h3>${t(l.name)}</h3><div class="games">${l.games.map(id => card(of(id))).join('')}</div></section>`).join('')}`;
+    <div class="acts rides"><button class="btn main" id="surprise">${t('Surprise me')}</button><button class="btn" id="cup">${cup ? t('Go on with the cup') : t('Moki Cup')}</button></div>
+    <div class="games">${MINI.flat().map(id => card(of(id))).join('')}</div>`;
   page.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); open(of(b.dataset.game)); }; clipOn(b, b.dataset.game); });
-  page.querySelectorAll('[data-land]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); land = land === b.dataset.land ? null : b.dataset.land; const y = scrollY; drawGames(); scrollTo(0, y); if (land) $('.land').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); $(`[data-land="${b.dataset.land}"]`).focus({ preventScroll: true }); }; });
-  if ($('#every')) $('#every').onclick = () => { sfx.tap(); land = null; drawGames(); };
   clipOn($('#safari'), 'safari'); $('#safari').onclick = () => { sfx.tap(); ui.safari(); }; $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,14 +54,14 @@ async function surprise() {
 
 // ---------- the Moki Cup: several games in a row ----------
 const CUP = { id: 'cup', name: 'Moki Cup', how: 'Several games in a row, drawn by lot. Every game you win is a point. Whoever has the most points at the end gets the cup.', best: 1, cup: true };
-function draw(n, not = []) { // by lot, first one from every land
-  const mix = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), left = mix([...LANDS, { games: BIG }]).map(l => mix(l.games.filter(id => !of(id).coop && !not.includes(id)))), out = [];
+function draw(n, not = []) { // by lot, first one from every group
+  const mix = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), left = mix([...MINI, BIG]).map(l => mix(l.filter(id => !of(id).coop && !not.includes(id)))), out = [];
   for (let k = 0; out.length < n && k < 40; k++) { const id = left[k % left.length].pop(); if (id) out.push(id); } return out;
 }
 function drawCup() {
   const s = choices(), over = cup.at >= cup.games.length, champ = over ? (cup.wins[0] > cup.wins[1] ? 0 : 1) : -1, g = of(cup.games[cup.at]), name = i => (s.alone ? (i ? t('Computer') : t('You')) : t('Player {0}', i + 1));
   const who = i => `<div class="cupside ${champ === i ? 'champ' : ''}" style="--c:${COLORS[i]}"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b><span>${name(i)}</span><strong class="num">${cup.wins[i]}</strong></div>`;
-  page.innerHTML = `<div class="setup cuppage"><header><button class="btn" id="park">← ${t('Moki Park')}</button><h2>${t('Moki Cup')}</h2></header>
+  page.innerHTML = `<div class="setup cuppage"><header><button class="btn" id="park">← ${t('Games')}</button><h2>${t('Moki Cup')}</h2></header>
     <div class="cupscore">${who(0)}<ol>${cup.games.map((id, k) => `<li class="${k < cup.at ? 'was' : k === cup.at ? 'now' : ''}" ${k < cup.at && cup.log[k] >= 0 ? `style="--c:${COLORS[cup.log[k]]}"` : ''}>${k < cup.at ? `<img src="img/games/${id}.webp" alt="${t(of(id).name)}">` : k + 1}</li>`).join('')}</ol>${who(1)}</div>
     ${over ? `<div class="trophy"><i>🏆</i><h2 style="color:${COLORS[champ]}">${s.alone ? (champ ? t('The computer gets the cup!') : t('You get the cup!')) : t('{0} gets the cup!', MOKI[s.cids[champ]].name)}</h2></div>`
     : `<div class="next"><img src="img/games/${g.id}.webp" alt="" width="640" height="360"><div><small>${t('Game {0} of {1}', cup.at + 1, cup.games.length)}</small><h3>${t(g.name)}</h3><p>${t(g.how)}</p>${g.levels ? [0, 1].filter(i => !(i && s.alone)).map(i => `<p class="pick" style="--c:${COLORS[i]}"><b>${name(i)}</b></p>${levelBar(g, s, i)}`).join('') : ''}</div></div>`}
@@ -107,7 +104,7 @@ function drawSetup() {
     <div class="mine"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b></div>
     <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${all.map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
     ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
-  page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Moki Park')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
+  page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Games')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
     ${g.one ? '' : `<div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>`}
     ${g.cup ? `<div class="seg" role="group" aria-label="${t('How many games')}">${[3, 5, 7].map(n => `<button data-long="${n}" aria-pressed="${s.long === n}">${t('{0} games', n)}</button>`).join('')}</div>` : ''}
     <div class="sides">${side(0)}${solo ? '' : side(1)}</div>

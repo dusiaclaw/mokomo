@@ -28,12 +28,15 @@ export const GAMES = [
 ];
 /** The math games have their own group on the Games page. They are for one player; Number Hunt can also be played by two. */
 export const MATH = ['maze', 'hops', 'garden', 'math'];
-/** The big games: they have their own row under Safari. All others are the minigames of the Moki Park. */
+/** The big games: they have their own row under Safari. The minigames are in MINI. */
 export const BIG = ['dance', 'kart'];
-// The four lands of the Moki Park. x and y: where the name stands on the painted map (percent).
-export const LANDS = [
-  { id: 'sport', name: 'Champions Stadium', x: 27, y: 38, games: ['penalty', 'volley', 'hockey', 'sumo'] },
-  { id: 'wild', name: 'Adventure Mountain', x: 73, y: 38, games: ['tower', 'flight', 'crumble', 'treasure', 'trails', 'spin'] },
-  { id: 'fair', name: 'Fun Fair', x: 24, y: 91, games: ['splat', 'snow', 'whack', 'catch', 'potato'] },
-  { id: 'wood', name: 'Clever Forest', x: 77, y: 91, games: ['memory', 'boss', 'egg'] },
+// The minigames, in the order of the Games page: games that play alike stand together. The Moki Cup draws from different groups first.
+export const MINI = [
+  ['penalty', 'volley', 'hockey'], // ball games
+  ['sumo', 'spin', 'crumble', 'potato'], // stay on the stage
+  ['tower', 'flight'], // upwards and through the air
+  ['treasure', 'catch', 'whack'], // collect points
+  ['splat', 'trails'], // cover the floor
+  ['snow', 'boss', 'egg'], // hit and dodge
+  ['memory'], // think
 ];

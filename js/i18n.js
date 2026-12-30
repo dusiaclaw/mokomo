@@ -93,7 +93,6 @@ export const PL = {
   'Long arrows': 'Długie strzałki',
   'Big games': 'Duże gry',
   'Minigames': 'Minigry',
-  'Show all minigames': 'Pokaż wszystkie minigry',
   'All games': 'Wszystkie gry',
   'Another song': 'Inna piosenka',
   'Another circuit': 'Inny tor',
@@ -139,11 +138,6 @@ export const PL = {
   'Moki Kart': 'Moki Kart', 'Use': 'Użyj',
  
   // Moki Park and the second ten games
-  'Moki Park': 'Park Moki',
-  'Champions Stadium': 'Stadion Mistrzów',
-  'Adventure Mountain': 'Góra Przygód',
-  'Fun Fair': 'Wesołe Miasteczko',
-  'Clever Forest': 'Mądry Las',
   'Surprise me': 'Zaskocz mnie',
   'Moki Cup': 'Puchar Moki',
   'Go on with the cup': 'Graj dalej o puchar',

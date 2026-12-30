@@ -24,7 +24,7 @@ const keep = s => { const all = slots(), i = all.findIndex(x => x.id === s.id); 
 // ---------- the saved adventures ----------
 export function drawSafari() {
   if (making) return drawMaking(); ui.stage.hide(); const all = slots();
-  page.innerHTML = `<div class="safari"><header><button class="btn" id="park">← ${t('Moki Park')}</button><h2>${t('Safari')}</h2></header>
+  page.innerHTML = `<div class="safari"><header><button class="btn" id="park">← ${t('Games')}</button><h2>${t('Safari')}</h2></header>
     <div class="cover"><img src="img/safari.webp" alt="" width="1280" height="560"><p>${t('Explore an island, meet wild Moki, and catch them all with your magic sketchbook.')}</p></div>
     ${all.length ? `<h3>${t('Go on with an adventure')}</h3><div class="trips">${all.map(s => `<article data-trip="${s.id}"><img src="${thumb(s.team[0])}" alt=""><div><b>${ui.esc(s.name)}</b><span>${t('{0} of {1} Moki', count(s), total(s))} · ${t('Lv {0}', best(s))}${Object.keys(s.badges).length ? ` · ${t('Badges')}: ${Object.keys(s.badges).length}` : ''}</span><div class="bar"><i style="width:${count(s) / total(s) * 100}%"></i></div></div><div class="acts"><button class="btn main" data-on>${t('Play on')}</button><button class="btn" data-file>${t('Save as a file')}</button><button class="btn" data-del>${t('Delete')}</button></div></article>`).join('')}</div>` : ''}
     <div class="acts"><button class="btn ${all.length ? '' : 'main'}" id="new" ${all.length >= S.SLOTS ? 'disabled' : ''}>${t('New adventure')}</button><button class="btn" id="load" ${all.length >= S.SLOTS ? 'disabled' : ''}>${t('Load a file')}</button><input type="file" id="file" accept=".json,application/json" hidden></div>
