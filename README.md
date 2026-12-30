@@ -42,6 +42,9 @@ The Games tab shows the big games first (Safari, Dance-Off, Moki Kart; `BIG` in 
 
 Dance-Off: `tools/dance/beats.py` finds the beats of the songs, `steps.js` makes the arrows from them (levels, two at once, long ones), `results.js` is the window at the end. Moki Kart: `circuits.js` has one circuit for every arena, `scenery.js` builds what stands beside it, and `js/air.js` has the sky and light it shares with the battles. A new arena needs a circuit and a scene as well. `node tests/dance.test.mjs` checks all arrows and circuits.
 
+## Math games
+Three games for one player, with their own group on the Games page (`MATH` in js/games/list.js, `one: true`): `maze.js` (Number Labyrinth), `hops.js` (Number Path) and `garden.js` (Berry Garden). They run through `party.js` like the other games, but are left out of the surprise wheel and the Moki Cup. `sums.js` makes the sums (plus and minus up to 100, times up to 30) and takes them apart into easy steps, `pictures.js` draws those steps (number line, frames of ten, tens and ones, rows), `quiz.js` asks the question, and `meadow.js` is the place they share. The pictures never show the answer until it is found or missed twice. `node tests/math.test.mjs` checks all sums and pictures.
+
 ## Safari (js/safari/)
 An adventure for one player, opened from the Games tab. `rules.js`: regions, levels, catching, saves (no screen code). `land.js`: the island, always the same. `world.js`: walking, camera, wild Moki. `person.js`: the player character. `sketch.js`: drawing around a Mok. `safari.js`: the pages and the wild battle, which extends `Fight` in js/main.js.
 Trainers (`TRAINERS` in rules.js) love one type; their teams are put together from the Moki of that type. Levels come from experience (`xpFor`, `xpWon`): strong opponents teach much, weak ones hardly anything.
@@ -70,6 +73,7 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 - `node tests/moki-files.test.mjs`: the stored pictures and shapes in `img/moki/` are up to date
 - `node tests/rules.test.mjs`: rules and a balance report
 - `node tests/games.mjs [ids]`: plays the games for two to the end, computer against computer (requirements at the top of the file)
+- `node tests/math.test.mjs`: the sums of the math games and their pictures
 - `node tests/safari.test.mjs`: the rules of Safari (homes of the Moki, levels, catching, saved adventures)
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
 

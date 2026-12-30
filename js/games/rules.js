@@ -19,15 +19,16 @@ function controls(g, i, { cid, name, thumb, human, alone, touch, typing }) {
   if (typing) rows.push([touch ? knob('123') : cap(0) + '<em>–</em>' + cap(9), t('Write the number')], [touch ? knob('✓') : cap('Enter', 'wide'), t('Check')], ...(touch ? [] : [[mouse, t('Or click the number buttons')]]));
   else if (g.pad === 'arrows') rows.push([touch ? knob('← ↓ ↑ →') : both(k => cluster(k, 'udlr')), touch ? t('Tap the arrows on your side') : t('Press the same arrow')]);
   else {
-    for (const [dirs, word] of g.move || [['udlr', 'Move']]) rows.push([touch ? stick : both(k => cluster(k, dirs)), t(word)]);
-    rows.push([touch ? knob(t(g.act)) : both(k => (g.up ? cluster(k, 'u') + or : '') + act(k)), t(g.act)]);
-    if (g.mouse && alone) rows.push([touch ? '<span class="tap">👆</span>' : mouse, touch ? t('Or tap the stone') : t('Or click the stone')]);
+    if (touch && g.pad === 'none') rows.push(['<span class="tap">👆</span>', t('Tap the buttons')]);
+    else for (const [dirs, word] of g.move || [['udlr', 'Move']]) rows.push([touch ? stick : both(k => cluster(k, dirs)), t(word)]);
+    if (!touch || g.pad !== 'none') rows.push([touch ? knob(t(g.act)) : both(k => (g.up ? cluster(k, 'u') + or : '') + act(k)), t(g.act)]);
+    if (g.mouse && alone) rows.push([touch ? '<span class="tap">👆</span>' : mouse, Array.isArray(g.mouse) ? t(g.mouse[touch ? 1 : 0]) : touch ? t('Or tap the stone') : t('Or click the stone')]);
   }
   return `<section style="--c:${COLORS[i]}"><header><img src="${thumb}" alt=""><div><b>${name}</b><span>${MOKI[cid].name}</span></div></header>${human ? rows.map(([k, text]) => `<div class="ctl"><span class="caps">${k}</span><b>${text}</b></div>`).join('') : `<div class="ctl"><span class="robot">🤖</span><b>${t('The computer plays this Mok')}</b></div>`}</section>`;
 }
 /** Shows the popup inside `box`; resolves when it has been closed. o: { cids, cpu, names, thumbs, alone, solo, typing } */
 export function showRules(box, g, o) {
-  const touch = matchMedia('(hover: none)').matches, list = o.typing ? [['✏️', t('Write the answer with the number keys and press Enter.')], ['📈', t('The sums get harder step by step while you answer well, and easier after a mistake.')], ['💡', t('A mistake costs nothing, and after two you get a hint.')]] : steps(g).map((s, k) => [g.icons[k], s]).slice(0, o.solo ? 3 : 9); // the last steps of Number Hunt are about two players
+  const touch = matchMedia('(hover: none)').matches, list = o.typing ? [['✏️', t('Write the answer with the number keys and press Enter.')], ['📈', t('The sums get harder step by step while you answer well, and easier after a mistake.')], ['💡', t('A mistake costs nothing, and after two you get a hint.')]] : steps(g).map((s, k) => [g.icons[k], s]).slice(0, o.solo && !g.one ? 3 : 9); // the last steps of Number Hunt are about two players
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'rules'; d.setAttribute('aria-labelledby', 'rulesname');
     d.innerHTML = `<form method="dialog"><div class="rtop"><img src="img/games/${g.id}.webp" alt="" width="640" height="360"><h2 id="rulesname">${t(g.name)}</h2></div>

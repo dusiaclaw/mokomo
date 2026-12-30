@@ -1,7 +1,7 @@
 // Plays the games for two in a real browser, the computer against itself at four times the speed, until somebody wins.
 // Run: EXE=<path of Chrome or Edge> node tests/games.mjs [game ...]   Needs: npm i playwright-core (MODULES = its folder), OUT = folder for pictures.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { GAMES } from '../js/games/list.js';
+import { GAMES, MATH } from '../js/games/list.js';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), PORT = 8790 + Math.floor(Math.random() * 100), BASE = `http://localhost:${PORT}/`, OUT = process.env.OUT || '.';
 const { chromium } = createRequire(process.env.MODULES ? path.join(process.env.MODULES, 'x.js') : import.meta.url)('playwright-core');
 const server = spawn(process.execPath, ['tools/play/server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT) } }); await new Promise(r => server.stdout.once('data', r));
@@ -13,8 +13,8 @@ async function one(id) {
   try {
     await p.goto(BASE); await p.click('#play'); await p.click('nav [data-go=games]'); await p.click(`[data-game=${id}]`); await p.waitForSelector('#begin'); await p.screenshot({ path: `${OUT}/${id}-setup.png` });
     const wins = {}; let last = '';
-    for (let n = 0; n < (['dance', 'splat', 'treasure', 'volley', 'hockey', 'whack', 'catch', 'memory', 'egg', 'math'].includes(id) ? 1 : 2); n++) {
-      p.evaluate(([id, n]) => import('/js/games/list.js').then(({ GAMES }) => __mokomo.play(GAMES.find(g => g.id === id), { cids: n ? ['goran', 'mip'] : ['kogut', 'brawlorian'], alone: true, levels: [1, 1], song: 'waddle' }, { cpu: [true, true], rate: 4 })), [id, n]).catch(() => {});
+    for (let n = 0; n < (['dance', 'splat', 'treasure', 'volley', 'hockey', 'whack', 'catch', 'memory', 'egg', 'math', ...MATH].includes(id) ? 1 : 2); n++) {
+      p.evaluate(([id, n, MATHS]) => import('/js/games/list.js').then(({ GAMES }) => __mokomo.play(GAMES.find(g => g.id === id), { cids: n ? ['goran', 'mip'] : MATHS.includes(id) ? ['brawlorian', 'kogut'] : ['kogut', 'brawlorian'], alone: true, levels: [1, 1], song: 'waddle' }, { cpu: [true, true], rate: 4 })), [id, n, MATH]).catch(() => {});
       await p.waitForFunction(() => __mokomo.match?.world.live && __mokomo.match.result === undefined, null, { timeout: 15000 });
       // The Mokopedia has just shown this Mok: its shapes must have reached the graphics card again (once they had not, and only its eyes were left)
       if (!n && await p.evaluate(() => new Promise(ok => {

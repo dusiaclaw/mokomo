@@ -29,7 +29,7 @@ export class Input {
     on ? this.press(i, k.name, e.code, e.timeStamp) : this.held[i].delete(e.code);
   }
   pads(kind, act) {
-    if (this.pad) return;
+    if (this.pad || kind === 'none') return; // none: the game has buttons of its own
     this.pad = document.createElement('div'); this.pad.className = `pads ${kind} ${this.alone ? 'alone' : ''}`;
     for (const i of this.alone ? [0] : [0, 1]) {
       const h = document.createElement('div'); h.className = 'half p' + i;

@@ -1,6 +1,6 @@
 // The Games page: choose a game, choose two Moki, play the rounds, see who won. The games themselves are in js/games/.
 import { preload } from '../models.js';
-import { GAMES, LANDS, BIG } from './list.js';
+import { GAMES, LANDS, BIG, MATH } from './list.js';
 import { Input } from './input.js';
 import { showRules } from './rules.js';
 import { inWords } from './keys.js';
@@ -33,6 +33,8 @@ export function drawGames() {
   page.innerHTML = `<div class="libtop"><h2>${t('Big games')}</h2></div>
     <button class="tosafari" id="safari"><img src="img/safari.webp" alt="" width="1280" height="560" draggable="false"><span><small>${t('New: an adventure for one player')}</small><b>${t('Safari')}</b><i>${t('Explore an island, meet wild Moki, and catch them all with your magic sketchbook.')}</i></span></button>
     <div class="bigs">${BIG.map(of).map(g => `<button class="tosafari" data-game="${g.id}"><img src="img/games/${g.id}.webp" alt="" width="640" height="360" draggable="false"><span><b>${t(g.name)}</b><i>${t(g.text)}</i></span></button>`).join('')}</div>
+    <div class="libtop minis"><h2>${t('Math games')}</h2><p class="dim">${t('For one player. Pictures show how plus, minus and times work.')}</p></div>
+    <div class="games">${MATH.map(id => card(of(id))).join('')}</div>
     <div class="libtop minis"><h2>${t('Minigames')}</h2><p class="dim">${t('Two players on one keyboard or one tablet, or one player against the computer.')}</p></div>
     <div class="park"><img src="img/park.webp" alt="" width="1280" height="720" draggable="false">${LANDS.map(l => `<button data-land="${l.id}" aria-pressed="${land === l.id}" style="left:${l.x}%;top:${l.y}%">${t(l.name)}</button>`).join('')}</div>
     <div class="acts rides"><button class="btn main" id="surprise">${t('Surprise me')}</button><button class="btn" id="cup">${cup ? t('Go on with the cup') : t('Moki Cup')}</button>${land ? `<button class="btn" id="every">${t('Show all minigames')}</button>` : ''}</div>
@@ -47,8 +49,8 @@ function open(g) { game = g; picking = known = false; drawSetup(); scrollTo(0, 0
 /** Runs over the covers like a wheel of fortune, slower and slower, and opens the game where it stops. */
 async function surprise() {
   if (spinning) return; spinning = true; const box = document.createElement('div'); box.className = 'wheel'; box.setAttribute('role', 'status'); page.append(box);
-  let g; const last = ui.save.party?.surprise, turns = calm() ? 1 : 15;
-  for (let k = 0; k < turns; k++) { let n; do n = GAMES[Math.floor(Math.random() * GAMES.length)]; while (n === g || (k === turns - 1 && n.id === last)); g = n; box.innerHTML = `<div><img src="img/games/${g.id}.webp" alt=""><b>${t(g.name)}</b></div>`; sfx.tap(); await pause(60 + k * k * 1.6); if (!box.isConnected) return; }
+  let g; const all = GAMES.filter(x => !x.one), last = ui.save.party?.surprise, turns = calm() ? 1 : 15;
+  for (let k = 0; k < turns; k++) { let n; do n = all[Math.floor(Math.random() * all.length)]; while (n === g || (k === turns - 1 && n.id === last)); g = n; box.innerHTML = `<div><img src="img/games/${g.id}.webp" alt=""><b>${t(g.name)}</b></div>`; sfx.tap(); await pause(60 + k * k * 1.6); if (!box.isConnected) return; }
   box.classList.add('done'); sfx.heal(); await pause(900); if (!box.isConnected) return; choices().surprise = g.id; ui.store(); spinning = false; open(g);
 }
 
@@ -82,6 +84,7 @@ function choices() {
   s.cids = [0, 1].map(i => (all.includes(s.cids?.[i]) ? s.cids[i] : i ? all.find(id => id !== s.cids?.[0] && id !== ui.save.active) ?? all[0] : ui.save.active));
   s.alone = !!s.alone; s.solo = !!s.solo; s.steps = [0, 1].map(i => ([0, 1, 2, 3, 4, 5, 6].includes(s.steps?.[i]) ? s.steps[i] : 2)); if (![3, 5, 7].includes(s.long)) s.long = 5; s.levels = [0, 1].map(i => ([0, 1, 2, 3].includes(s.levels?.[i]) ? s.levels[i] : 0)); if (!Object.hasOwn(SONGS, s.song)) s.song = Object.keys(SONGS)[0];
   if (!Object.hasOwn(CIRCUITS, s.track)) s.track = 'stadium'; s.records ??= {};
+  for (const g of MATH.map(of)) if (!g.levels[s[g.keep]?.[0]]) s[g.keep] = [0, 0];
   return s;
 }
 const levelOf = (g, s) => s[g.keep || 'levels'] ?? s.levels; // the math levels are kept apart from the dance levels
@@ -97,14 +100,14 @@ function drawPick() {
 }
 function drawSetup() {
   const g = game, s = choices(), all = ui.visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl')), touch = matchMedia('(hover: none)').matches;
-  const solo = !!g.solo && s.solo, one = s.alone || solo;
-  const keys = i => { const act = g.pad !== 'arrows'; return touch ? '' : one ? `${inWords(0, act)} ${t('or')} ${inWords(1, act)}` : inWords(i, act); };
+  const solo = !!g.solo && (s.solo || !!g.one), one = s.alone || solo;
+  const keys = i => { const act = g.pad !== 'arrows'; return touch || g.pad === 'none' ? '' : one ? `${inWords(0, act)} ${t('or')} ${inWords(1, act)}` : inWords(i, act); };
   const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
     <div class="mine"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b></div>
     <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${all.map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
     ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
   page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Moki Park')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
-    <div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>
+    ${g.one ? '' : `<div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>`}
     ${g.cup ? `<div class="seg" role="group" aria-label="${t('How many games')}">${[3, 5, 7].map(n => `<button data-long="${n}" aria-pressed="${s.long === n}">${t('{0} games', n)}</button>`).join('')}</div>` : ''}
     <div class="sides">${side(0)}${solo ? '' : side(1)}</div>
     <button class="btn main" id="begin">${g.songs ? t('Choose a song') : g.tracks ? t('Choose a circuit') : t('Start')}</button></div>`;
@@ -118,7 +121,7 @@ function drawSetup() {
 
 // ---------- playing ----------
 export async function play(g, s, extra = {}) {
-  match?.close(); const solo = !!g.solo && !!s.solo && !(cupOpen && cup), cpu = extra.cpu || [false, s.alone || solo];
+  match?.close(); const solo = !!g.solo && (!!g.one || !!s.solo && !(cupOpen && cup)), cpu = extra.cpu || [false, s.alone || solo];
   let mod; try { mod = await import(`./${g.id}.js`); } catch (e) { console.error(e); ui.toast(t('This game could not be loaded.')); return; }
   await preload(s.cids);
   ui.full(); match = new Match(g, s, cpu, mod.default, { ...extra, solo }); await match.run();
@@ -132,7 +135,7 @@ class Match {
     screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${extra.solo ? '' : plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${ui.soundWord()}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
     this.box = $('.game', screen); this.pts = [...screen.querySelectorAll('.pts')]; this.clock = $('.clock', screen);
     this.input = new Input(this.box, { alone: s.alone || extra.solo, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
-    this.world = new Game(ui.stage, { arena: g.tracks ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: [0, 1].map(i => levelNow(g, s, i, extra.solo)), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), ...extra });
+    this.world = new Game(ui.stage, { arena: g.tracks || g.own ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: [0, 1].map(i => levelNow(g, s, i, extra.solo)), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), prefs: s, store: ui.store, ...extra });
     ui.stage.startGame(this.world);
     $('#snd', screen).onclick = () => { this.hold(); ui.askSound(screen, () => this.go()); }; $('#quit', screen).onclick = () => this.askLeave();
     this.esc = e => { if (e.key === 'Escape' && !$('dialog[open]')) this.askLeave(); }; addEventListener('keydown', this.esc);
