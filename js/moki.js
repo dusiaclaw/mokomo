@@ -78,7 +78,7 @@ export const MOKI = {
       "moves": [
         {"id":"magicdust","p":0,"a":0,"u":0},
         {"id":"heartkisses","p":0,"a":0,"u":0},
-        {"id":"wandwhack","p":2,"a":0,"u":0},
+        {"id":"wandwhack","p":0,"a":0,"u":2},
         {"id":"glitterflick","p":0,"a":0,"u":0}
       ]
     }
