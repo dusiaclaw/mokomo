@@ -46,7 +46,7 @@ nav button[aria-current]{background:var(--torch);color:#2a1c08}
 .verno:hover{color:var(--sand)}
 .log{max-height:min(56vh,520px);overflow-y:auto;display:grid;gap:14px;padding-right:8px}
 .log h3{font-size:20px;color:var(--torch)}.log h3 small{font:500 15px Alegreya,sans-serif;color:var(--dim);margin-left:4px}
-.log ul{margin:4px 0 0;padding-left:20px}
+.log ul{margin:4px 0 0;padding-left:20px}.log li b{color:var(--torch);margin-right:4px}
 #sound{border:0;background:var(--slab);border-radius:12px;min-height:48px;padding:4px 14px;font-weight:800;color:var(--dim)}
 .lang{display:flex;background:var(--slab);border-radius:12px;padding:4px}
 .lang button{border:0;background:none;border-radius:9px;min-width:44px;min-height:40px;font-weight:800;color:var(--dim)}

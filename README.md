@@ -21,7 +21,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/types.js`: the types, their colours and the table of strong and weak types (`CHART`).
 - `js/data.js`: skills, moves, arenas. Change balance here.
 - `js/ownmoves.js`: attacks made in the Moki-Builder, each a `draft` or `final`. Written by the Moki-Builder; how to finish drafts is in `docs/CREATING-MOKI.md`.
-- `js/changelog.js`: what is new in each version, in English and Polish. Its first line is the version number of the game. The Moki-Builder has its own in `tools/builder/changelog.js`.
+- `js/changelog.js`: what is new in each version, in English and Polish. Every change starts with its kind (`KINDS`), as in `New Moki · ...`, shown in bold. Its first line is the version number of the game. The Moki-Builder has its own in `tools/builder/changelog.js`.
 - `js/creators.local.js`: names of the box owners, for example `export default { c1: 'Ann', c2: 'Ben', c3: 'Cleo', c4: 'Dora' };`. Not in git; without it the boxes are called Creator 1, 2, 3, 4.
 - `js/rules.js`: battle rules, no graphics
 - `js/models.js`: the Moki and their movements
