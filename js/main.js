@@ -71,7 +71,7 @@ const store = () => { try { localStorage.setItem(KEY, saved()); } catch { /* pri
 Object.assign(volume, { music: save.music, sfx: save.sfx, on: save.sound !== false });
 
 const stage = new Stage($('#gl'));
-let screen = 'dex', sel = save.active, net = null, fight = null, thumbs = {}, box = 'all';
+let screen = 'home', sel = save.active, net = null, fight = null, thumbs = {}, box = 'all';
 
 let toastT;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
@@ -94,20 +94,35 @@ $('#sound').onclick = () => { sfx.tap(); askSound(document.body); };
 
 // ---------- navigation ----------
 function go(to) {
-  screen = to;
+  screen = to; document.body.dataset.screen = to;
   document.querySelectorAll('nav button').forEach(b => (b.dataset.go === (to === 'safari' ? 'games' : to) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   draw(); scrollTo(0, 0); menuMusic(to === 'lobby' ? 'lobby' : 'home');
 }
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); leaveSafari(); go(b.dataset.go); }; });
+$('#top h1').onclick = () => $('nav [data-go=home]').click(); // the name of the game leads home, too
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
   const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Lobby'), games: t('Games'), settings: t('Settings') };
-  document.querySelectorAll('nav button').forEach(b => { b.textContent = names[b.dataset.go]; });
+  document.querySelectorAll('nav button').forEach(b => { if (names[b.dataset.go]) b.textContent = names[b.dataset.go]; else b.title = b.ariaLabel = t('Home'); });
   soundName(); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, safari: drawSafari, settings: drawSettings })[screen](); }
+function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ home: drawHome, dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, safari: drawSafari, settings: drawSettings })[screen](); }
+
+// ---------- the home page: one big picture button for every tab ----------
+function drawHome() {
+  stage.hide(); const all = visible(), mine = save.active, crowd = [...save.bench, ...all].filter((id, i, l) => id !== mine && l.indexOf(id) === i), foe = crowd[Math.floor(Math.random() * crowd.length)] ?? mine;
+  const mok = (id, more = '') => `<img class="mok1 ${more}" src="${thumbs[id] || ''}" alt="" draggable="false">`, tile = (to, name, text, picture, scene = '') => `<button class="tile to-${to}" data-tile="${to}"><span class="scene" style="background-image:url(img/${picture}.webp)">${scene}</span><span class="label"><b>${name}</b><i>${text}</i></span></button>`;
+  page.innerHTML = `<div class="home"><h2 class="hidden">${t('Home')}</h2>
+    ${tile('games', t('Games'), t('Safari, dancing, karts, math and many minigames'), 'park', crowd.slice(0, 3).map(id => mok(id)).join(''))}
+    ${tile('lobby', t('Lobby'), t('Battle a friend or the computer'), 'stadium', `${mok(mine)}<em>VS</em>${mok(foe, 'turned')}`)}
+    ${tile('train', t('Training'), t('Make your Mok stronger'), 'menu', `${mok(mine)}<span class="bars">${SKILLS.map(k => `<u style="width:${20 + save.builds[mine].skills[k.id] / SKILL_MAX * 80}%"></u>`).join('')}</span>`)}
+    ${tile('lib', t('Library'), t('Choose your team'), 'island', save.bench.slice(0, 6).map(id => mok(id)).join(''))}
+    ${tile('dex', t('Mokopedia'), t('Meet all the Moki'), 'splash')}
+    ${tile('settings', t('Settings'), t('Keys, types and installing'), 'lake', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="#f5e6cc" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="#f3b04b"/><circle cx="8" cy="17" r="2.8" fill="#f3b04b"/></svg>')}</div>`;
+  page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; });
+}
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
 const elChip = el => `<span class="chip" data-el="${el}">${t(ELEMENTS[el].name)}</span>`;
@@ -686,7 +701,7 @@ initSafari({ stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, 
 chooseLang(save.lang);
 thumbs = stage.pictures(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
-if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('dex');
+if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('home');
 splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !playing() && !exploring() && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
 
 preload([sel]).then(() => preloadQuietly([...new Set([...save.bench, ...visible(), ...Object.keys(MOKI)])]));

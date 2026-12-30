@@ -10,6 +10,14 @@ export function t(text, ...fill) {
 }
 
 export const PL = {
+  // Home page
+  'Home': 'Start',
+  'Safari, dancing, karts, math and many minigames': 'Safari, taniec, gokarty, matematyka i dużo minigier',
+  'Battle a friend or the computer': 'Walcz z kimś albo z komputerem',
+  'Make your Mok stronger': 'Wzmocnij swojego Moka',
+  'Choose your team': 'Wybierz swoją drużynę',
+  'Meet all the Moki': 'Poznaj wszystkie Moki',
+  'Keys, types and installing': 'Klawisze, typy i instalowanie',
   // Math games
   'Math games': 'Gry matematyczne',
   'For one player. Pictures show how plus, minus and times work. Number Hunt is also fun for two.': 'Dla jednego gracza. Obrazki pokazują, jak działa dodawanie, odejmowanie i mnożenie. W Polowanie na Liczby można też grać we dwoje.',

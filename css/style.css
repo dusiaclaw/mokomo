@@ -479,3 +479,23 @@ kbd.mid{font-size:14px;padding:0 6px}
 
 /* The clip of a game, over its picture */
 .games button{position:relative}.clip{position:absolute;left:0;top:0;width:100%;object-fit:cover;opacity:0;transition:opacity .25s;pointer-events:none}.clip.on{opacity:1}
+
+/* Home page: a big picture button for every tab. On a PC all of them fit on one screen */
+body[data-screen=games]:not(.fight)::before{background:linear-gradient(#141f25c9,#141f25e0 60%,#141f25ec),url(../img/park.webp) 50% 50%/cover}
+@media (min-width:761px){body[data-screen=home] #page{padding-bottom:18px}}
+#top h1{cursor:pointer}nav [data-go=home]{display:grid;place-items:center;padding-inline:14px}nav [data-go=home] svg{display:block}
+.home{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1.45fr) minmax(0,1fr);gap:16px;height:clamp(430px,calc(100dvh - 122px),820px)}
+.home .hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home .tile{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:20px;overflow:hidden;background:var(--slab);text-align:left;box-shadow:0 6px 0 #10191dcc}.home .to-games,.home .to-lobby{grid-column:span 2}
+.home .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4% 4% 74px;background:50% 50%/cover}.home .scene::after{content:'';position:absolute;inset:0;background:linear-gradient(#12232c00 38%,#12232ce6 82%)}
+.home .label{position:absolute;inset:auto 0 0;z-index:1;display:grid;padding:0 18px 12px;text-shadow:0 2px 8px #000}.home .label b{font:400 clamp(24px,2.5vw,32px)/1.1 var(--head)}.home .label i{font-style:normal;font-weight:700;line-height:1.2}
+.home .to-games b,.home .to-lobby b{font-size:clamp(34px,4.2vw,54px);line-height:1}.home .to-games i,.home .to-lobby i{font-size:19px}
+.home .mok1{min-width:0;height:100%;max-height:200px;object-fit:contain;filter:drop-shadow(0 6px 6px #0007);transition:transform .2s}.home .turned{scale:-1 1}
+.home .to-games .mok1{width:32%}.home .to-lobby .mok1{width:40%}.home .to-lobby em{font:400 clamp(30px,4vw,54px)/1 var(--head);color:var(--torch);text-shadow:0 4px 0 #1d2a30}
+.home .to-train .mok1{width:52%}.home .bars{display:grid;gap:7px;width:42%}.home .bars u{height:9px;border-radius:5px;background:var(--torch)}
+.home .to-lib .scene{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2px}.home .to-lib .mok1{width:100%}.home .to-dex .scene{background-position:50% 72%;background-size:auto 128%}.home .to-settings svg{height:80%;max-height:110px}
+.home .tile:active{translate:0 4px;box-shadow:0 2px 0 #10191dcc}@media (hover:hover){.home .tile:hover .mok1{transform:translateY(-6px)}.home .tile:hover{outline:4px solid var(--torch)}}
+@media (min-width:1001px) and (max-width:1120px){#top{gap:10px}nav{gap:0}nav button{padding-inline:11px}}
+@media (min-width:761px) and (max-width:1000px){#top{flex-wrap:wrap}#top nav{order:1;flex:1 0 100%}#top nav button{flex:1 1 auto;padding-inline:8px}.home{height:clamp(400px,calc(100dvh - 176px),820px)}}
+@media (max-width:380px){#top{gap:6px;padding-inline:10px}#top .verno{padding:0 4px;margin-left:0}#sound{padding-inline:8px}}
+@media (max-width:760px){nav [data-go=home]{flex:0 0 36px;padding-inline:0}.home{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(150px,calc((100dvh - 210px)/4));height:auto;gap:12px;padding-bottom:10px}.home .label{padding:0 12px 9px}.home .label i{font-size:15px}.home .scene{padding-bottom:58px}}

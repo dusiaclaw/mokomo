@@ -33,7 +33,7 @@ Then open http://localhost:8771. One player presses **Host a game** and shares t
 - `js/audio.js`: sound effects and music: one song for the pages, one for the Lobby and one for each arena. Battle music follows a clock shared by both devices
 - `js/net/`: room codes over PeerJS, the same as in the other games
 - `js/app.js`: the splash screen, the question for a newer version, and installing; `js/offline.js` downloads the whole game to the device and `sw.js` starts it from there
-- `js/main.js`: the screens (Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
+- `js/main.js`: the screens (the game opens on the home page, `drawHome`, with a big button for every tab; Mokopedia is an encyclopedia of all Moki; fighters are chosen in the Library) and online play
 - `js/i18n.js`: Polish texts and the language switch
 - `img/`, `audio/`: background pictures and music made with Gemini
 
