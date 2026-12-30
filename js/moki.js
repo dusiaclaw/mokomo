@@ -76,9 +76,9 @@ export const MOKI = {
     "build": {
       "skills": {"hp":22,"atk":22,"def":21,"spd":20,"luk":15},
       "moves": [
-        {"id":"magicdust","p":0,"a":0,"u":0},
+        {"id":"magicdust","p":2,"a":0,"u":0},
         {"id":"heartkisses","p":0,"a":0,"u":0},
-        {"id":"wandwhack","p":0,"a":0,"u":2},
+        {"id":"wandwhack","p":0,"a":0,"u":0},
         {"id":"glitterflick","p":0,"a":0,"u":0}
       ]
     }
