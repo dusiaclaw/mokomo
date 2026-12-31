@@ -5,6 +5,7 @@ import {
   ELEMENTS, SKILLS, MOVES, SCUFFLE, MOKI, BOXES, BENCH_MAX, ARENAS, learnable, typesOf,
 } from './data.js';
 import * as R from './rules.js';
+import { numberText, byNumber } from './numbers.js';
 import { CHART, TYPES, cleanChart, factorOf, nextCell } from './types.js';
 import { CHANGES } from './changelog.js';
 import { changeList, longDate as dateIn } from './changelist.js';
@@ -139,6 +140,9 @@ function drawHome() {
   page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; }); const more = $('#goon'); if (more) more.onclick = () => { more.disabled = true; goOn(trip.save); };
 }
 
+/** The window of the Mok selector: the chosen Mok, or the one that is pointed at. */
+const shows = id => `<img src="${thumbs[id] || ''}" alt=""><div><b><small class="num">${numberText(id)}</small> ${MOKI[id].name}</b><span>${typeChips(MOKI[id])}</span></div>`;
+
 /** The very first start: one of three becomes the fighter. They are the same three as in Safari. */
 function drawFirst() {
   page.innerHTML = `<section class="panel first"><h2>${t('Choose your first Mok')}</h2><p>${t('It fights for you. You can change it whenever you like.')}</p><div class="starters">${STARTERS.map(id => `<button data-first="${id}"><img src="${thumbs[id] || ''}" alt=""><b>${MOKI[id].name}</b><span>${typesOf(MOKI[id]).map(elChip).join(' ')}</span><small>${t(MOKI[id].title)}</small></button>`).join('')}</div></section>`;
@@ -177,15 +181,15 @@ const metric = s => (getLang() === 'pl' ? s.replace('.', ',') : s);
 const locale = () => (getLang() === 'pl' ? 'pl-PL' : 'en-GB'), longDate = d => dateIn(d, locale());
 /** Everything the Mokopedia tells about a Mok. more: a button beside its name. */
 const mokInfo = (c, more = '') => `
-      <header><div><h2>${c.name}</h2><p class="dim">${t(c.title)}</p></div>${more}</header>
+      <header><div><h2><span class="no num">${numberText(Object.keys(MOKI).find(id => MOKI[id] === c))}</span> ${c.name}</h2><p class="dim">${t(c.title)}</p></div>${more}</header>
       <dl class="sheet"><div><dt>${t('Size')}</dt><dd>${metric(c.height)}</dd></div><div><dt>${t('Weight')}</dt><dd>${metric(c.weight)}</dd></div><div><dt>${t('Type')}</dt><dd>${typeChips(c)}</dd></div></dl>
       <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
       <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
       <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>`;
 function drawDex() {
   const c = MOKI[sel], was = $('.index'), at = [was?.scrollLeft || 0, was?.scrollTop || 0];
-  const all = visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl'));
-  page.innerHTML = `<div class="dex"><div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt="">${MOKI[id].name}</button>`).join('')}</div>
+  const all = visible().sort(byNumber);
+  page.innerHTML = `<div class="dex"><div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt=""><small class="num">${numberText(id)}</small>${MOKI[id].name}</button>`).join('')}</div>
     <article class="split" data-el="${c.el}">
     <div class="turn"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><p class="dim">${t('Drag to turn')}</p></div>
     <div class="info">${mokInfo(c, c.drawing ? `<button class="btn" id="drawing">${t('Show the drawing')}</button>` : '')}</div></article>${typeCount(all)}</div>`;
@@ -380,13 +384,20 @@ function drawLobby() {
       ${net?.error ? `<p class="err" role="alert">${esc(t(net.error))}</p>` : ''}</section>
     <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>`;
   page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
-    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}<button class="btn" id="swap" ${state ? 'disabled' : ''}>${t('Change fighter')}</button></div>
+    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}</div>
     <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
+    <section class="panel side chooser" style="--c:var(--torch)"><header><h3>${t('Choose a Mok')}</h3></header>
+      <div class="mine">${shows(sel)}</div>
+      <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${visible().sort(byNumber).map(id => `<button data-face="${id}" aria-pressed="${id === sel}" aria-label="${numberText(id)} ${MOKI[id].name}" title="${numberText(id)} ${MOKI[id].name}" ${state ? 'disabled' : ''}><img src="${thumbs[id] || ''}" alt=""></button>`).join('')}</div></section>
     <div class="col">${right}</div></div>`;
   showMok();
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   $('#name').oninput = e => { save.name = e.target.value; store(); };
-  on('#swap', () => { sfx.tap(); go('lib'); });
+  { // pointing at a Mok, or walking there with the keys, shows it large; leaving brings back the chosen one
+    const box = $('.chooser .mine'), faces = $('.chooser .faces'); let seen = sel; const look = id => { if (id === seen) return; seen = id; box.innerHTML = shows(id); box.classList.toggle('peek', id !== sel); };
+    faces.querySelectorAll('[data-face]').forEach(b => { const id = b.dataset.face; b.onpointerenter = e => { if (e.pointerType !== 'touch') look(id); }; b.onfocus = () => look(id); b.onclick = () => { makeFighter(id); sel = id; sfx.cry(id); const y = scrollY, l = faces.scrollTop; drawLobby(); scrollTo(0, y); $('.chooser .faces').scrollTop = l; $(`[data-face="${id}"]`).focus({ preventScroll: true }); }; });
+    faces.onpointerleave = faces.onfocusout = () => look(sel);
+  }
   on('#host', () => { sfx.tap(); startHost(); });
   on('#cancel', () => { sfx.tap(); leaveNet(); drawLobby(); });
   on('#solo', () => { sfx.tap(); startSolo(); });
