@@ -28,6 +28,7 @@ const PALETTE = {
   food:  ['#ffffff', '#fff4e6', '#ffffff'],
   toilet: ['#7fd0ea', '#a0672f', '#e8f6fb'],
   waterfall: ['#ffffff', '#7fdcf5', '#2f9fd8'],
+  waterray: ['#e8fdff', '#4fc6f0', '#1f6fd0'], watercannon: ['#f2feff', '#5fcdf0', '#2386c4'], waterpump: ['#eafcff', '#66d2ee', '#2b8fd0'],
   speed: ['#ffffff', '#ffb27a', '#b06a9a'],
   sword: ['#ffffff', '#fff1dc', '#f2dfc2'],
   roll:  ['#fffaf0', '#f0dcb4', '#d9bd8a'],
@@ -164,7 +165,8 @@ const LIT = { chocokiss: { roughness: 0.35, emissive: '#5a1a2a', emissiveIntensi
   sprinkle: { roughness: 0.3, emissive: '#4a2a2a', emissiveIntensity: 0.45 }, pebble: { roughness: 0.9, flatShading: true, emissive: '#2a261f', emissiveIntensity: 0.5 }, candy: { roughness: 0.2, emissive: '#5a1a3a', emissiveIntensity: 0.4 }, banana: { roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.5, vertexColors: true }, bubble: { roughness: 0.05, emissive: '#6f9fb0', emissiveIntensity: 0.35, transparent: true, opacity: 0.5 }, snow: { roughness: 0.8, emissive: '#8fb4cc', emissiveIntensity: 0.45 }, care: { roughness: 0.3, emissive: '#2a5a2a', emissiveIntensity: 0.4 }, tunes: { roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.4 },
   acorn: { roughness: 0.45, emissive: '#3a2412', emissiveIntensity: 0.5, vertexColors: true }, coin: { roughness: 0.25, metalness: 0.3, emissive: '#8a5a00', emissiveIntensity: 0.6 },
   pickle: { roughness: 0.28, emissive: '#2a3a14', emissiveIntensity: 0.5, vertexColors: true }, cheese: { roughness: 0.4, emissive: '#6b4417', emissiveIntensity: 0.45 }, flycutlery: { roughness: 0.25, metalness: 0.25, emissive: '#6a4a8a', emissiveIntensity: 0.45, vertexColors: true }, breakfast: { roughness: 0.5, emissive: '#4a3418', emissiveIntensity: 0.4, vertexColors: true }, mayo: { roughness: 0.2, emissive: '#8a7a5a', emissiveIntensity: 0.4 },
-  pampuch: { roughness: 0.6, emissive: '#8a6a4a', emissiveIntensity: 0.4 }, mud: { roughness: 0.22, emissive: '#2a170b', emissiveIntensity: 0.5 } };
+  pampuch: { roughness: 0.6, emissive: '#8a6a4a', emissiveIntensity: 0.4 },   waterray: { roughness: 0.1, emissive: '#1f6fa8', emissiveIntensity: 0.5 }, watercannon: { roughness: 0.08, emissive: '#1f6fa8', emissiveIntensity: 0.45 }, waterpump: { roughness: 0.08, emissive: '#1f6fa8', emissiveIntensity: 0.45 },
+  mud: { roughness: 0.22, emissive: '#2a170b', emissiveIntensity: 0.5 } };
 const particle = el => LIT[el] ? new THREE.MeshStandardMaterial({ fog: false, ...LIT[el] }) : new THREE.MeshBasicMaterial({ fog: false });
 /** n particles; types with several shapes take turns. */
 const cloud = (el, n) => {
@@ -219,6 +221,7 @@ const GEO = {
   pampuch: new THREE.SphereGeometry(1, 16, 12).scale(1.1, 0.8, 1), mud: rough(new THREE.IcosahedronGeometry(0.95, 2), 0.12),
   speed: new THREE.SphereGeometry(1, 8, 6).scale(0.14, 0.14, 3.2), sword, roll: new THREE.IcosahedronGeometry(0.8, 2), dough: new THREE.IcosahedronGeometry(1, 2).scale(0.62, 1, 0.66), avalanche: new THREE.DodecahedronGeometry(0.95),
   heart, food, alarm: note, toilet: new THREE.IcosahedronGeometry(0.8, 1), plain: new THREE.IcosahedronGeometry(0.8, 1),
+  waterray: new THREE.IcosahedronGeometry(0.8, 2), watercannon: new THREE.SphereGeometry(0.85, 14, 10), waterpump: new THREE.SphereGeometry(0.8, 12, 8).scale(0.8, 0.8, 1.5),
   waterfall: new THREE.IcosahedronGeometry(0.8, 1), ember: new THREE.TetrahedronGeometry(1), tide: new THREE.IcosahedronGeometry(0.8, 0),
   bloom: new THREE.OctahedronGeometry(1).scale(1, 0.18, 0.55), wild: new THREE.DodecahedronGeometry(0.8), brawl: new THREE.OctahedronGeometry(1), sky: new THREE.OctahedronGeometry(1.1).scale(1, 0.12, 0.35), drake: new THREE.TetrahedronGeometry(1), heal: new THREE.OctahedronGeometry(0.8),
   electric: flash, ice: new THREE.OctahedronGeometry(1).scale(0.55, 1.3, 0.55), poison: new THREE.IcosahedronGeometry(0.8, 2), ground: new THREE.DodecahedronGeometry(0.8), psychic: new THREE.TorusGeometry(0.7, 0.16, 8, 20), bug: new THREE.IcosahedronGeometry(0.8, 1).scale(0.6, 0.6, 1.1),
@@ -281,6 +284,7 @@ export class FX {
   }
 
   bolt(from, to, el, size = 0.35) {
+    if (el === 'watercannon') return this.waterball(from, to);
     const g = new THREE.Group(), col = PALETTE[el];
     g.add(new THREE.Mesh(rough(new THREE.IcosahedronGeometry(size, 1), 0.25), new THREE.MeshBasicMaterial({ color: col[0], fog: false })));
     g.add(new THREE.Mesh(rough(new THREE.IcosahedronGeometry(size * 1.5, 1), 0.3, 3), new THREE.MeshBasicMaterial({ color: col[1], transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
@@ -293,7 +297,7 @@ export class FX {
   }
 
   spray(from, to, el) {
-    if (el === 'flock') return this.flock(from, to);
+    if (el === 'flock') return this.flock(from, to); if (el === 'waterpump') return this.pump(from, to);
     const dir = to.clone().sub(from), far = dir.length(), shaped = !!LIT[el], n = el === 'hypno' ? 14 : el === 'alarm' || el === 'sword' || el === 'flycutlery' || el === 'burp' || el === 'quack' || el === 'lovenote' ? 26 : el === 'stink' || el === 'stare' ? 34 : el === 'sprinkle' ? 110 : shaped ? 44 : 70; dir.normalize();
     if (el === 'alarm' || el === 'hypno' || el === 'burp' || el === 'neigh' || el === 'quack') this.waves(from, to, el); if (el === 'stink' || el === 'megastink' || el === 'powder') this.gas(from, to, el); if (el === 'stare') this.beams(from, to); if (el === 'boo') this.boo(from, to); if (el === 'wisps') return this.wisps(from, to); if (el === 'flares') return this.flares(from, to); if (el === 'correfoc') return this.correfoc(from, to); if (el === 'pawprints') return this.pawprints(from, to); if (el === 'tramuntana') return this.tramuntana(from, to);
     const m = cloud(el, n);
@@ -390,7 +394,7 @@ export class FX {
   }
   /** Ciemny Promień: a thick black and violet ray with rings around it. Resolves at the impact; the ray goes on for a moment. */
   ray(from, to, el = 'darkray') {
-    const [wide, mid, core, hoopA, hoopB] = el === 'poisonray' ? ['#8fd12e', '#5fa01c', '#f0ffb0', '#c98be6', '#9a54c8'] : ['#7a3fd0', '#4a1f86', '#0d0716', '#c79bff', '#8a4fe0'];
+    const [wide, mid, core, hoopA, hoopB] = el === 'waterray' ? ['#4fc6f0', '#2386c4', '#e8fdff', '#d9fbff', '#7fdcf5'] : el === 'poisonray' ? ['#8fd12e', '#5fa01c', '#f0ffb0', '#c98be6', '#9a54c8'] : ['#7a3fd0', '#4a1f86', '#0d0716', '#c79bff', '#8a4fe0'];
     const g = new THREE.Group(), far = to.distanceTo(from), glow = (geo, color, o, add) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); m.userData.o = o; g.add(m); return m; }, pipe = q => new THREE.CylinderGeometry(q, q, 1, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
     const rays = [glow(pipe(0.42), wide, 0.35), glow(pipe(0.27), mid, 0.75), glow(pipe(0.15), core, 1)], hoops = Array.from({ length: 8 }, (_, i) => glow(new THREE.TorusGeometry(0.5, 0.035, 8, 32), i % 2 ? hoopA : hoopB, 0.9)), ball = [glow(ballB, wide, 0.4), glow(ballB, core, 1)]; rays.forEach((m, i) => { m.renderOrder = 3 + i; });
     g.position.copy(from); g.quaternion.setFromUnitVectors(V(0, 0, 1), to.clone().sub(from).normalize()); let landed, struck = false; const hit = new Promise(ok => { landed = ok; });
@@ -415,6 +419,28 @@ export class FX {
     const g = new THREE.Group(), m = new THREE.Mesh(ballB, new THREE.MeshStandardMaterial({ color: '#fbf3df', roughness: 0.2, emissive: '#8a7a5a', emissiveIntensity: 0.35 })); m.castShadow = true; g.add(m); let trail = 0;
     return this.run(g, 0.5, (p, dt, s) => { const w = Math.sin(s * 38) * 0.16; g.position.lerpVectors(from, to, p); g.position.y += Math.sin(p * Math.PI) * 0.9; m.scale.set(0.42 * (1 + w), 0.42 * (1 - w), 0.46 * (1 + w)); if ((trail += dt) > 0.05) { trail = 0; this.burst(g.position, 'mayo', { n: 3, speed: 0.8, life: 0.45, size: 0.09, up: 0.1, grav: -4 }); } })
       .then(() => { if (this.alive) { this.burst(to, 'mayo', { n: 34, speed: 5, life: 0.9, size: 0.17, grav: -9 }); this.puddle(to, '#f7ecd2'); } });
+  }
+  /** Water Cannon: a big wobbling ball of water flies over, bursts and leaves a puddle. */
+  waterball(from, to) {
+    const g = new THREE.Group(), glass = (r, color, opacity) => { const m = new THREE.Mesh(ballB, new THREE.MeshStandardMaterial({ color, roughness: 0.08, transparent: true, opacity, emissive: '#1f6fa8', emissiveIntensity: 0.4 })); m.scale.setScalar(r); g.add(m); return m; };
+    glass(0.62, '#2b9bd8', 0.75); glass(0.4, '#a9ecff', 0.8).position.set(0.08, 0.1, 0.05); let trail = 0;
+    return this.run(g, 0.6, (p, dt, s) => { const w = Math.sin(s * 34) * 0.13; g.position.lerpVectors(from, to, p); g.position.y += Math.sin(p * Math.PI) * 0.6; g.scale.set((0.4 + p * 0.8) * (1 + w), (0.4 + p * 0.8) * (1 - w), 0.4 + p * 0.8); if ((trail += dt) > 0.03) { trail = 0; this.burst(g.position, 'watercannon', { n: 6, speed: 1.6, life: 0.45, size: 0.1, up: 0.2, grav: -5 }); } })
+      .then(() => { if (this.alive) { this.burst(to, 'watercannon', { n: 90, speed: 7, life: 1.1, size: 0.16, up: 3, grav: -11 }); this.ring(to, '#7fdcf5', { r: 5, life: 0.7, y: 1.0 }); this.ring(to, '#d9fbff', { r: 3, life: 0.6 }); this.puddle(to, '#3aa8de'); } });
+  }
+  /** Water Pump: three gushes, one after another. Resolves when the last one arrives. */
+  pump(from, to) {
+    const N = 210, m = cloud('waterpump', N), dir = to.clone().sub(from), far = dir.length(); dir.normalize();
+    const side = V(dir.z, 0, -dir.x), ps = Array.from({ length: N }, (_, i) => ({ d: (i % 3) * 0.33 + (i / N) * 0.2, a: Math.random() * 6.3, q: Math.random(), s: 0.08 + Math.random() * 0.09 })); let splashed = 0, landed; const hit = new Promise(ok => { landed = ok; });
+    const end = this.run(m, 1.35, (p, dt, s) => {
+      if (splashed < 3 && s > 0.36 + splashed * 0.33) { splashed++; this.burst(to, 'waterpump', { n: 30, speed: 5, life: 0.7, size: 0.13, up: 2.5, grav: -10 }); this.ring(to, '#7fdcf5', { r: 2 + splashed, life: 0.5, y: 0.9 }); if (splashed === 3) landed(); }
+      ps.forEach((q, i) => {
+        const u = (s - q.d) / 0.34, on = u > 0 && u < 1;
+        this.dummy.position.copy(from).addScaledVector(dir, far * u).addScaledVector(side, Math.cos(q.a) * q.q * (0.14 + u * 0.3)); this.dummy.position.y += Math.sin(q.a) * q.q * (0.14 + u * 0.3) + Math.sin(u * Math.PI) * 0.45;
+        this.dummy.rotation.set(0, Math.atan2(dir.x, dir.z), 0); this.dummy.scale.setScalar(on ? q.s * 1.5 : 0); this.dummy.updateMatrix(); m.put(i, this.dummy.matrix);
+      });
+      m.done();
+    }).then(() => landed());
+    return Promise.race([end, hit]);
   }
   /** A puddle that spreads under the target and dries up again: mud, or something from the kitchen. */
   puddle(at, color = '#6b4226') {

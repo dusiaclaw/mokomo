@@ -1241,5 +1241,89 @@ export const MOKI = {
         {"id":"brainfood","p":0,"a":0,"u":0}
       ]
     }
+  },
+  "moro": {
+    "name": "Moro",
+    "by": ["c2"],
+    "el": "tide",
+    "title": "The Little Bobber",
+    "height": "0.5 m",
+    "weight": "13 kg",
+    "size": 0.43,
+    "material": "animal",
+    "look": "A round olive blob with four blue tentacles that stand straight up. Two little eyes sit one above the other in a white patch, and a tiny fin sticks out of its side.",
+    "text": "It bobs about in puddles and cannot tell which of its eyes is on top. When it grows, it will find its legs and become Ormo.",
+    "fact": "Even upside down in a waterfall, its hair still points up.",
+    "drawn": "2026-12-31",
+    "drawing": "img/drawings/moro.webp",
+    "gift": {"spd":8},
+    "extra": "ownobrona",
+    "also": ["ultraspeed","fart"],
+    "glb": null,
+    "build": {
+      "skills": {"hp":24,"atk":22,"def":18,"spd":26,"luk":10},
+      "moves": [
+        {"id":"ultraspeed","p":0,"a":0,"u":0},
+        {"id":"ownwodnypromien","p":1,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0},
+        {"id":"fart","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "ormo": {
+    "name": "Ormo",
+    "by": ["c2"],
+    "el": "tide",
+    "title": "The Hat Tadpole",
+    "height": "0.8 m",
+    "weight": "17 kg",
+    "size": 0.674,
+    "material": "animal",
+    "look": "A big green head under a wide olive hat, a round little belly and two webbed feet. A leaf stands on the hat, with blue tentacles going up and hanging down.",
+    "text": "It has legs now, but no arms yet, so it cannot take its hat off. It practises jumping all day and lands in the mud every time.",
+    "fact": "The leaf on its hat turns towards the next rain.",
+    "drawn": "2026-12-31",
+    "drawing": "img/drawings/ormo.webp",
+    "gift": {"hp":8},
+    "extra": "ownunik",
+    "also": ["ownobrona","ultraspeed","fart"],
+    "glb": null,
+    "build": {
+      "skills": {"hp":30,"atk":24,"def":22,"spd":14,"luk":10},
+      "moves": [
+        {"id":"ownarmatkawodna","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0},
+        {"id":"fart","p":0,"a":0,"u":0},
+        {"id":"ownunik","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "romo": {
+    "name": "Romo",
+    "by": ["c2"],
+    "el": "tide",
+    "title": "The Fountain Frog",
+    "height": "1.2 m",
+    "weight": "45 kg",
+    "size": 0.945,
+    "material": "animal",
+    "look": "A green frog-like creature made of three round parts, with an olive hat, two long feelers, three blue tentacles, big webbed hands and feet and slanted white eyes.",
+    "text": "It looks after its pond and counts every drop. If one is missing, it pumps until the pond is full again.",
+    "fact": "It can wave with all ten fingers at once, and it is very proud of that.",
+    "drawn": "2026-12-31",
+    "drawing": "img/drawings/romo.webp",
+    "gift": {"atk":8},
+    "extra": "ownuzdrawianie",
+    "also": ["ownobrona","ultraspeed","fart","ownunik"],
+    "glb": null,
+    "build": {
+      "skills": {"hp":28,"atk":28,"def":24,"spd":12,"luk":8},
+      "moves": [
+        {"id":"ownpompawodna","p":1,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0},
+        {"id":"ownuzdrawianie","p":0,"a":0,"u":0},
+        {"id":"ownwodnypromien","p":0,"a":0,"u":0}
+      ]
+    }
   }
 };

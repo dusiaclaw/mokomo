@@ -80,7 +80,7 @@ export const PL = {
   'Describe in one sentence what the attack does.': 'Opisz jednym zdaniem, co robi atak.', 'The description is too long: at most {0} letters.': 'Opis jest za długi: najwyżej {0} liter.', 'Another text in the game says exactly that. Change the description a little.': 'Inny tekst w grze brzmi dokładnie tak samo. Zmień trochę opis.', 'The idea is too long: at most {0} letters.': 'Pomysł jest za długi: najwyżej {0} liter.', 'Please leave out the signs < > { } & " and similar ones.': 'Pomiń znaki < > { } & " i podobne.', 'This attack is too strong: it would cost {0} points. The limit is {1}.': 'Ten atak jest za silny: kosztowałby {0} pkt. Limit to {1}.',
   '{0} would no longer be allowed to use this attack. Take it off there first.': '{0}: po tej zmianie nie można już używać tego ataku. Najpierw go tam usuń.', '{0} still uses this attack. Take it off there first.': '{0}: ten atak jest tam wciąż używany. Najpierw go tam usuń.',
   // Parts of the Moki
-  'Snout': 'Pyszczek', 'Nose': 'Nos', 'Eyes': 'Oczy', 'Whites of the eyes': 'Białka oczu',
+  'Snout': 'Pyszczek', 'Nose': 'Nos', 'Eyes': 'Oczy', 'Water ray': 'Wodny promień', 'Ball of water': 'Kula wody', 'Three gushes of water': 'Trzy strugi wody', 'Tentacles': 'Macki', 'Hat and feeler': 'Kapelusz i czułek', 'Hat and feelers': 'Kapelusz i czułki', 'Face patch': 'Plama na buzi', 'Hands and feet': 'Dłonie i stopy', 'Whites of the eyes': 'Białka oczu',
   'Body and head': 'Tułów i głowa', 
   'Belly': 'Brzuch', 
   'Mouth': 'Paszcza',

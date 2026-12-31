@@ -29,6 +29,8 @@ export const ORDER = [
   'kadetmok', 'kapitanmok', 'bacinka', 'bacimok', 'dusia',
   // Fairy
   'set', 'dziwak', 'polmoki', 'dzdzownica',
+  // Water
+  'moro', 'ormo', 'romo',
 ];
 export const numberOf = id => { const i = ORDER.indexOf(id); return i >= 0 ? i + 1 : ORDER.length + 1 + Object.keys(MOKI).filter(c => !ORDER.includes(c)).indexOf(id); };
 export const numberText = id => String(numberOf(id)).padStart(3, '0');

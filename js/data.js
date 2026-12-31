@@ -263,5 +263,5 @@ export const typesOf = c => (c.el2 ? [c.el, c.el2] : [c.el]);
 
 export function learnable(cid) {
   const c = MOKI[cid];
-  return Object.keys(MOVES).filter(id => typesOf(c).includes(MOVES[id].el) || MOVES[id].el === 'wild' || id === c.extra || id === c.also);
+  return Object.keys(MOVES).filter(id => typesOf(c).includes(MOVES[id].el) || MOVES[id].el === 'wild' || id === c.extra || [].concat(c.also).includes(id));
 }

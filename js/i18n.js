@@ -868,6 +868,28 @@ export const PL = {
   'Stand up': 'Wstań',
   'You got a training point! Use it at the School.': 'Masz punkt treningu! Wykorzystaj go w Szkole.',
   'When your Moki grow stronger, you get training points. Sit down at the School to use them.': 'Gdy twoje Moki rosną w siłę, dostajesz punkty treningu. Usiądź w Szkole, żeby je wykorzystać.',
+  // Moro, Ormo and Romo
+  'The Little Bobber': 'Mały Pływak', 'The Hat Tadpole': 'Kijanka w Kapeluszu', 'The Fountain Frog': 'Fontannowa Żaba',
+  'A round olive blob with four blue tentacles that stand straight up. Two little eyes sit one above the other in a white patch, and a tiny fin sticks out of its side.': 'Okrągła oliwkowa kulka z czterema niebieskimi mackami, które stoją prosto do góry. Dwoje małych oczu siedzi jedno nad drugim na białej plamie, a z boku wystaje malutka płetwa.',
+  'It bobs about in puddles and cannot tell which of its eyes is on top. When it grows, it will find its legs and become Ormo.': 'Buja się w kałużach i nie wie, które oko ma wyżej. Gdy urośnie, dostanie nogi i zmieni się w Ormo.',
+  'Even upside down in a waterfall, its hair still points up.': 'Nawet do góry nogami w wodospadzie jego włosy i tak sterczą do góry.',
+  'A big green head under a wide olive hat, a round little belly and two webbed feet. A leaf stands on the hat, with blue tentacles going up and hanging down.': 'Duża zielona głowa pod szerokim oliwkowym kapeluszem, okrągły brzuszek i dwie płetwiaste stopy. Na kapeluszu stoi listek, a niebieskie macki sterczą w górę i zwisają w dół.',
+  'It has legs now, but no arms yet, so it cannot take its hat off. It practises jumping all day and lands in the mud every time.': 'Ma już nogi, ale jeszcze nie ma rąk, więc nie może zdjąć kapelusza. Cały dzień ćwiczy skoki i za każdym razem ląduje w błocie.',
+  'The leaf on its hat turns towards the next rain.': 'Listek na kapeluszu obraca się w stronę, z której przyjdzie deszcz.',
+  'A green frog-like creature made of three round parts, with an olive hat, two long feelers, three blue tentacles, big webbed hands and feet and slanted white eyes.': 'Zielony żabowaty stworek z trzech okrągłych części, z oliwkowym kapeluszem, dwoma długimi czułkami, trzema niebieskimi mackami, wielkimi płetwiastymi dłońmi i stopami oraz skośnymi białymi oczami.',
+  'It looks after its pond and counts every drop. If one is missing, it pumps until the pond is full again.': 'Pilnuje swojego stawu i liczy każdą kroplę. Gdy jednej brakuje, pompuje, aż staw znów będzie pełny.',
+  'It can wave with all ten fingers at once, and it is very proud of that.': 'Umie pomachać wszystkimi dziesięcioma palcami naraz i jest z tego bardzo dumny.',
+  // Moro, Ormo and Romo
+  'The Little Bobber': 'Mały Pływak', 'The Hat Tadpole': 'Kijanka w Kapeluszu', 'The Fountain Frog': 'Fontannowa Żaba',
+  'A round olive blob with four blue tentacles that stand straight up. Two little eyes sit one above the other in a white patch, and a tiny fin sticks out of its side.': 'Okrągła oliwkowa kulka z czterema niebieskimi mackami, które stoją prosto do góry. Dwoje małych oczu siedzi jedno nad drugim na białej plamie, a z boku wystaje malutka płetwa.',
+  'It bobs about in puddles and cannot tell which of its eyes is on top. When it grows, it will find its legs and become Ormo.': 'Buja się w kałużach i nie wie, które oko ma wyżej. Gdy urośnie, dostanie nogi i zmieni się w Ormo.',
+  'Even upside down in a waterfall, its hair still points up.': 'Nawet do góry nogami w wodospadzie jego włosy i tak sterczą do góry.',
+  'A big green head under a wide olive hat, a round little belly and two webbed feet. A leaf stands on the hat, with blue tentacles going up and hanging down.': 'Duża zielona głowa pod szerokim oliwkowym kapeluszem, okrągły brzuszek i dwie płetwiaste stopy. Na kapeluszu stoi listek, a niebieskie macki sterczą w górę i zwisają w dół.',
+  'It has legs now, but no arms yet, so it cannot take its hat off. It practises jumping all day and lands in the mud every time.': 'Ma już nogi, ale jeszcze nie ma rąk, więc nie może zdjąć kapelusza. Cały dzień ćwiczy skoki i za każdym razem ląduje w błocie.',
+  'The leaf on its hat turns towards the next rain.': 'Listek na kapeluszu obraca się w stronę, z której przyjdzie deszcz.',
+  'A green frog-like creature made of three round parts, with an olive hat, two long feelers, three blue tentacles, big webbed hands and feet and slanted white eyes.': 'Zielony żabowaty stworek z trzech okrągłych części, z oliwkowym kapeluszem, dwoma długimi czułkami, trzema niebieskimi mackami, wielkimi płetwiastymi dłońmi i stopami oraz skośnymi białymi oczami.',
+  'It looks after its pond and counts every drop. If one is missing, it pumps until the pond is full again.': 'Pilnuje swojego stawu i liczy każdą kroplę. Gdy jednej brakuje, pompuje, aż staw znów będzie pełny.',
+  'It can wave with all ten fingers at once, and it is very proud of that.': 'Umie pomachać wszystkimi dziesięcioma palcami naraz i jest z tego bardzo dumny.',
 };
 // Attacks from the Moki-Builder bring their own Polish
 for (const m of Object.values(OWN_MOVES)) { PL[m.name] = m.pl.name; PL[m.text] = m.pl.text; }

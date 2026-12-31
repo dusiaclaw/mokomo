@@ -272,7 +272,7 @@ export class Stage {
     if (ev.el === 'chocokiss' || ev.el === 'hazelnut') return this.fx.treat(from, target, ev.el);
     if (ev.el === 'bonbon') return this.fx.bonbon(from, target);
     if (ev.el === 'mayo') return this.fx.blob(from, target);
-    if (ev.el === 'darkray' || ev.el === 'poisonray') return this.fx.ray(from, target, ev.el);
+    if (ev.el === 'darkray' || ev.el === 'poisonray' || ev.el === 'waterray') return this.fx.ray(from, target, ev.el);
     if (ev.el === 'petard') { const flown = this.fx.petard(from, target); flown.then(() => { if (this.scene) sfx.thud(0.8); }); return flown; }
     return this.fx.bolt(from, target, ev.el, big ? 0.5 : 0.24);
   }

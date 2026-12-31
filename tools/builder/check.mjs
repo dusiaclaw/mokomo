@@ -10,7 +10,7 @@ export { TYPES };
 export const TALL = { min: 30, max: 250, step: 5 }; // how tall a Mok may be, in % of a metre: from 0.3 m to 2.5 m, so that the battle camera shows both Moki well
 export const METRE = 0.6; // so many metres is one unit of the 3D world. One scale for everybody: a child in Safari is then about 1 m tall
 export const MIN_POINTS = 90; // suggested attacks should use most of the 100 points
-export const canLearn = (el, el2, extra, also) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra || id === also); // also: a few Moki borrow a second attack
+export const canLearn = (el, el2, extra, also) => Object.keys(MOVES).filter(id => MOVES[id].el === el || MOVES[id].el === el2 || MOVES[id].el === 'wild' || id === extra || [].concat(also).includes(id)); // also: a few Moki borrow more attacks, one id or a list
 export const canBorrow = (el, el2) => Object.keys(MOVES).filter(id => MOVES[id].el !== el && MOVES[id].el !== el2 && MOVES[id].el !== 'wild');
 
 const plain = (text, ...fill) => text.replace(/\{(\d)\}/g, (_, i) => fill[i]);
@@ -70,7 +70,7 @@ export function moveOf(f, old, today) {
   const hit = f.does === 'hit', tidy = v => String(v ?? '').trim().replace(/\s+/g, ' '), en = tidy(f.name), pl = tidy(f.namePl), a = tidy(f.text), b = tidy(f.textPl), first = hit ? !!f.first : f.does === 'guard' || f.does === 'hide', effect = hit ? f.effect : f.does === 'heal' ? '' : f.does;
   return { name: en || pl, el: f.el, kind: hit ? 'hit' : 'self', cost: priceOf(f), ...(hit && { power: f.power }), ...(f.does === 'heal' && { heal: f.heal }), acc: hit ? f.acc : 100, uses: f.uses, fx: hit ? f.fx : 'aura', ...(f.look && { look: f.look }), ...(effect && { effect }), ...(first && { first }), text: a || b, pl: { name: pl || en, text: b || a }, idea: tidy(f.idea), status: f.status, made: old?.made || today };
 }
-const users = id => Object.keys(MOKI).filter(k => MOKI[k].extra === id || MOKI[k].also === id || MOKI[k].build.moves.some(m => m.id === id));
+const users = id => Object.keys(MOKI).filter(k => MOKI[k].extra === id || [].concat(MOKI[k].also).includes(id) || MOKI[k].build.moves.some(m => m.id === id));
 /** f = the form, id = the attack it changes, or null for a new one. Returns a list of problems; empty means fine. */
 export function moveProblems(id, f, say = plain) {
   const out = [], fits = (v, [lo, hi]) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -90,7 +90,7 @@ export function moveProblems(id, f, say = plain) {
   if (m.cost > 60) out.push(say('This attack is too strong: it would cost {0} points. The limit is {1}.', m.cost, 60));
   const stuck = id ? users(id).filter(k => { // Moki that could no longer keep it
     const c = MOKI[k], mine = c.build.moves, sum = mine.reduce((s, x) => s + (x.id === id ? m.cost : MOVES[x.id].cost) + UPGRADE_COST * (x.p + x.a + x.u), 0), own = mine.find(x => x.id === id);
-    return ![c.el, c.el2, 'wild'].includes(m.el) && c.extra !== id && c.also !== id || c.extra === id && [c.el, c.el2, 'wild'].includes(m.el) || own && (sum > ATTACK_POINTS || sum < MIN_POINTS || (own.p && m.kind !== 'hit' && !m.heal) || (own.a && (m.kind !== 'hit' || m.acc >= 100)));
+    return ![c.el, c.el2, 'wild'].includes(m.el) && c.extra !== id && ![].concat(c.also).includes(id) || c.extra === id && [c.el, c.el2, 'wild'].includes(m.el) || own && (sum > ATTACK_POINTS || sum < MIN_POINTS || (own.p && m.kind !== 'hit' && !m.heal) || (own.a && (m.kind !== 'hit' || m.acc >= 100)));
   }) : [];
   if (stuck.length) out.push(say('{0} would no longer be allowed to use this attack. Take it off there first.', stuck.map(k => MOKI[k].name).join(', ')));
   return out;

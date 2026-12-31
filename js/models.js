@@ -1039,6 +1039,30 @@ function breakfastLife(r, b, eyes) {
   });
 }
 
+// ---- Moro, Ormo and Romo, after their design sheets: a water family with blue tentacle hair that always points up ----
+const POND = { green: '#57a45a', pale: '#83c072', olive: '#6c7c36', clay: '#56662f', blue: '#86a8d8', teal: '#2b6468', cream: '#efebdc', ink: '#2a2618' };
+const TOY = { flatShading: false, vertexColors: true, roughness: 0.45, skin: { size: 1.2, scales: 0, relief: 0, crayon: 0.09, spots: 0 } };
+const CLAY = { ...TOY, roughness: 0.6, skin: { size: 1.3, scales: 0, relief: 0, crayon: 0.22, spots: 0 } };
+/** One tentacle (or feeler, with a leaf shaped thick) on its own joint, so that it can sway. points are seen from the parent. */
+function strand(r, parent, name, points, thick, color, flat = 1) {
+  const [x, y, z] = points[0], j = r.joint(parent, x, y, z);
+  r.add(j, once(name, () => tube(points.map(p => [p[0] - x, p[1] - y, (p[2] - z) / flat]), thick, 36, 16).scale(1, 1, flat)), color, [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.4 });
+  return j;
+}
+const tentacle = w => u => w * (1 - 0.22 * u) * blunt(u, 0.85);
+const leafy = (w, from = 0) => u => (0.026 * (1 - u) + w * Math.sin(PI * span(u, from, 1)) ** 1.25) * blunt(u, 0.97);
+/** They sway while waiting, stream back in an attack and stand on end when the Mok is hit. */
+const sway = (r, list) => r.ticks.push((k, lift) => { const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, arc = Math.sin(p * PI); list.forEach((j, i) => {
+  j.rotation.z = Math.sin(k * 1.7 + i * 1.9) * 0.06 * (1 + lift * 2) + (a === 'hit' ? Math.sin(p * 30 + i * 2) * (1 - p) * 0.25 : 0);
+  j.rotation.x = Math.sin(k * 1.3 + i * 2.7) * 0.05 + (a === 'lunge' || a === 'roll' ? -arc * 0.45 : a === 'cast' ? arc * 0.4 : a === 'faint' ? -p * 0.6 : 0);
+}); });
+/** A webbed flipper with n toes, lying flat and pointing along +z from its ankle. */
+function flipper(n, long) {
+  const toes = Array.from({ length: n }, (_, i) => { const a = (i / (n - 1) - 0.5) * 1.25; return [Math.sin(a) * long, Math.cos(a) * long]; });
+  const f = melt(0.035, egg([0, 0.006, 0], [0.082, 0.062, 0.09]), ...toes.map(([x, z]) => stick([0, -0.005, 0.01], 0.05, [x, -0.022, z], 0.033)), egg([0, -0.022, long * 0.45], [long * 0.36, 0.028, long * 0.42]));
+  return sculpt(f, 0.019, () => POND.teal);
+}
+
 const builders = {
   // Follows a child's pen drawing: small head on a huge round body, uneven ears, small eyes at different heights, W mouth, patches where they were drawn.
   // One smooth skin covers body, head and tail, and bones bend it. The two long front legs are the fists.
@@ -3213,6 +3237,87 @@ const builders = {
       fires.forEach((e, i) => { const want = e.size * (1 + lift * (e.crown ? 0.3 : 0.45) + (a === 'aura' ? 0.2 : 0)) * (a === 'faint' ? 1 - 0.75 * p : a === 'hit' ? 0.7 : 1); e.now += (want - e.now) * sm(10); e.live(k + i * 1.37, e.now); });
     });
     r.weight = 1.2; r.core = 0.95; r.mouth.set(0, 1.86, 0.3); r.rear = V(0, 0.55, -0.35);
+  },
+
+  // ---- Moro, Ormo and Romo (the helpers are above the builders) ----
+  moro(r) {
+    const soft = { flatShading: false, roughness: 0.4 };
+    const round = melt(0.28, egg([0, 0.48, 0], [0.58, 0.5, 0.5]), egg([-0.02, 0.72, 0], [0.43, 0.4, 0.39])), body = (x, y, z) => { const a = round(x, y, z), b = 0.002 - y, h = Math.max(0.09 - Math.abs(a - b), 0) / 0.09; return Math.max(a, b) + h * h * 0.0225; };
+    body.min = round.min; body.max = round.max;
+    const b = r.joint(r.body, 0, 0, 0);
+    r.add(b, once('moro-body', () => sculpt(body, 0.04, (x, y, z, up) => up > 0 ? mix(POND.clay, '#687a3a', up * 0.7) : mix(POND.clay, '#414e24', -up))), '#ffffff', [], [], [1, 1, 1], 0, CLAY);
+    // The white patch as it is drawn: two rounds joined like a bean, with one eye in each
+    const A = [0.085, 0.66], B = [-0.075, 0.43], flat = stick([A[0], A[1], 0], 0.068, [B[0], B[1], 0], 0.068);
+    const bean = (x, y, z) => Math.max(body(x, y, z) - 0.017, Math.min(Math.hypot(x - A[0], y - A[1]) - 0.125, Math.hypot(x - B[0], y - B[1]) - 0.125, flat(x, y, 0)), 0.12 - z);
+    bean.min = [-0.22, 0.29, 0.12]; bean.max = [0.23, 0.8, 0.6];
+    r.add(b, once('moro-patch', () => sculpt(bean, 0.015, () => POND.cream)), '#ffffff', [], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.5 });
+    const eyes = [[A[0] + 0.012, A[1] - 0.012], [B[0] - 0.012, B[1] + 0.008]].map(([x, y]) => { const j = r.joint(b, x, y, skin(body, [x, y, 0], [0, 0, 1])[2] + 0.016), e = r.joint(j, 0, 0, 0, r.eyes); r.add(e, new THREE.SphereGeometry(0.036, 20, 14), POND.ink, [], [], [1, 1, 0.55], 0, soft); r.add(e, new THREE.SphereGeometry(0.01, 10, 8), '#ffffff', [-0.01, 0.014, 0.018], [], [1, 1, 0.5], 0.8, soft); return { j, x, y }; });
+    const fin = r.joint(b, 0.5, 0.66, 0);
+    [[[0.69, 0.79], 0.05], [[0.73, 0.66], 0.054], [[0.66, 0.53], 0.048]].forEach(([[x, y], w], i) => r.add(fin, once('moro-fin' + i, () => tube([[-0.04, 0, 0], [(x - 0.45) * 0.55, (y - 0.66) * 0.45, 0], [x - 0.45, y - 0.66, 0]], u => w * (1 - 0.45 * u) * blunt(u, 0.8), 18, 12)), POND.clay, [], [], [1, 1, 1], 0, soft));
+    const locks = [[[-0.37, 0.72, 0.04], [-0.51, 0.98, 0.05], [-0.42, 1.2, 0.06], [-0.44, 1.43, 0.05], [-0.53, 1.66, 0.04]],
+      [[-0.24, 0.93, 0.12], [-0.2, 1.18, 0.13], [-0.33, 1.42, 0.12], [-0.36, 1.63, 0.1], [-0.3, 1.84, 0.1]],
+      [[-0.1, 1.0, -0.13], [-0.07, 1.22, -0.14], [-0.16, 1.43, -0.14], [-0.12, 1.69, -0.13]],
+      [[0.11, 0.98, 0.02], [0.15, 1.27, 0.02], [0.05, 1.52, 0.01], [0.02, 1.76, 0], [0.09, 1.98, 0]]].map((p, i) => strand(r, b, 'moro-lock' + i, p, tentacle(i % 3 ? 0.062 : 0.066), POND.blue));
+    sway(r, locks);
+    r.ticks.push((k, lift) => {
+      const a = r.act?.name, p = r.act ? Math.min(1, r.act.t / r.act.dur) : 0, wob = a === 'hit' || a === 'lunge' ? Math.sin(p * 24) * (1 - p) * 0.07 : Math.sin(k * 2.4) * 0.012 + lift * Math.sin(k * 9) * 0.04;
+      b.scale.set(1 + wob, 1 - wob, 1 + wob); fin.rotation.z = Math.sin(k * 3.1) * 0.12 * (1 + lift * 2); fin.rotation.y = Math.sin(k * 2.3) * 0.18;
+      eyes.forEach(({ j, x, y }) => { j.position.x = x + Math.sin(k * 0.7) * 0.012; j.position.y = y + Math.sin(k * 1.1) * 0.008 + lift * 0.008; j.scale.setScalar(a === 'hit' || a === 'faint' ? 0.65 : a === 'win' || a === 'aura' ? 1.25 : 1); });
+    });
+    r.weight = 0.8; r.mouth.set(0, 0.6, 0.6);
+  },
+
+  ormo(r) {
+    const soft = { flatShading: false, roughness: 0.4 }, shade = (x, y, z, up) => up > 0 ? mix(POND.green, '#66b365', up * 0.7) : mix(POND.green, '#3f8446', -up);
+    const put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, TOY);
+    put(r.body, once('ormo-belly', () => sculpt(egg([0, 0.38, 0], [0.2, 0.2, 0.18]), 0.028, (x, y, z, up) => mix(shade(x, y, z, up), POND.pale, z > 0.04 ? (1.05 - Math.hypot(x / 0.135, (y - 0.38) / 0.14)) / 0.1 : 0))));
+    const foot = once('ormo-foot', () => flipper(4, 0.2)), leg = [-1, 1].map(s => once('ormo-leg' + s, () => tint(tube([[0, 0.04, 0], [s * 0.035, -0.11, 0], [s * 0.075, -0.25, 0]], () => 0.052, 12, 14), () => POND.green)));
+    [-1, 1].forEach((s, i) => { const l = r.joint(r.mount, s * 0.11, 0.3, 0, r.legs); put(l, leg[i]); put(l, foot, [s * 0.08, -0.25, 0.01], [0, s * 0.85, 0]); });
+    const head = r.head = r.joint(r.body, 0, 0.53, 0), skull = egg([0, 0.26, 0], [0.32, 0.275, 0.285]);
+    put(head, once('ormo-head', () => sculpt(skull, 0.033, shade)));
+    const on = (x, y, out = 0) => { const p = skin(skull, [x, y, 0], [0, 0, 1]); return [x, y, p[2] + out]; };
+    for (const s of [-1, 1]) { const e = r.joint(head, ...on(s * 0.12, 0.275, -0.022)); e.scale.set(1, 1.4, 0.8); e.rotation.y = s * 0.2; r.livelyEye(e, 0, 0, 0, 0.056, [], '#4f9a52', 0, -s * 0.16, '#fdfaf2', 0.5); }
+    for (const s of [-1, 1]) r.add(head, new THREE.SphereGeometry(0.009, 8, 6), '#2f6635', on(s * 0.03, 0.16, -0.002), [], [1, 1, 0.6], 0, soft);
+    r.lips.push(lips(r, head, (x, y) => on(x, 0.105 + y, -0.004), 0.085, '#2f6635', { teeth: '#f6f3e6', fat: 0.5, deep: 0.8 }));
+    const hat = r.joint(head, 0, 0.4, 0);
+    r.add(hat, once('ormo-cap', () => spun([[0, 0.04, 0, 0], [0, 0.03, 0.36, 0.34], [0, -0.005, 0.47, 0.45], [0, 0.015, 0.5, 0.475], [0, 0.05, 0.48, 0.455], [0, 0.1, 0.4, 0.38], [0, 0.19, 0.31, 0.29], [0, 0.28, 0.2, 0.19], [0, 0.34, 0.095, 0.09], [0, 0.357, 0, 0]], 36, 48, (x, y) => mix('#5d6c2d', '#77883f', y / 0.35))), '#ffffff', [], [], [1, 1, 1], 0, TOY);
+    const locks = [strand(r, hat, 'ormo-leaf', [[0, 0.3, 0], [-0.01, 0.48, 0], [0.04, 0.66, 0], [0.11, 0.85, 0], [0.1, 1.0, 0]], leafy(0.1, 0.28), POND.olive, 0.42),
+      ...[[[-0.27, 0.2, 0], [-0.34, 0.39, 0], [-0.25, 0.61, 0], [-0.17, 0.82, 0], [-0.21, 1.05, 0]], [[0.27, 0.2, 0], [0.24, 0.4, 0], [0.33, 0.59, 0], [0.41, 0.74, 0], [0.38, 0.93, 0]],
+        [[-0.3, 0.06, 0.02], [-0.38, -0.08, 0.04], [-0.34, -0.2, 0.05], [-0.39, -0.3, 0.04]], [[0.3, 0.06, 0.02], [0.37, -0.1, 0.04], [0.34, -0.24, 0.05], [0.42, -0.37, 0.04], [0.39, -0.5, 0.04]]].map((p, i) => strand(r, hat, 'ormo-lock' + i, p, tentacle(0.046), POND.blue))];
+    sway(r, locks);
+    r.weight = 0.85; r.mouth.set(0, 0.68, 0.4);
+  },
+
+  romo(r) {
+    const soft = { flatShading: false, roughness: 0.4 }, shade = (x, y, z, up) => up > 0 ? mix(POND.green, '#66b365', up * 0.7) : mix(POND.green, '#3f8446', -up);
+    const put = (parent, geo, ...at) => r.add(parent, geo, '#ffffff', at[0], at[1], at[2], 0, TOY);
+    // Belly and chest are two round parts with a crease between them; the head is the third
+    put(r.body, once('romo-body', () => sculpt(melt(0.035, egg([0, 0.53, 0], [0.235, 0.205, 0.22]), egg([0, 0.81, 0], [0.205, 0.17, 0.185])), 0.026, shade)));
+    const foot = once('romo-foot', () => flipper(4, 0.24)), leg = [-1, 1].map(s => once('romo-leg' + s, () => tint(tube([[0, 0.05, 0], [s * 0.04, -0.16, 0], [s * 0.07, -0.36, 0]], () => 0.062, 14, 14), () => POND.green)));
+    [-1, 1].forEach((s, i) => { const l = r.joint(r.mount, s * 0.13, 0.43, 0, r.legs); put(l, leg[i]); put(l, foot, [s * 0.08, -0.375, 0.01], [0, s * 0.75, 0], [1.05, 1.1, 1.05]); });
+    const head = r.head = r.joint(r.body, 0, 0.94, 0), skull = egg([0, 0.19, 0], [0.305, 0.235, 0.28]);
+    put(head, once('romo-head', () => sculpt(skull, 0.03, shade)));
+    const on = (x, y, out = 0) => { const p = skin(skull, [x, y, 0], [0, 0, 1]); return [x, y, p[2] + out]; };
+    // Slanted white almond eyes without pupils, as drawn
+    const almond = once('romo-eye', () => { const g = new THREE.SphereGeometry(1, 32, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 - 0.42 * p.getX(i) ** 2)); g.scale(0.08, 0.042, 0.022); g.computeVertexNormals(); return g; });
+    const eyes = [-1, 1].map(s => { const j = r.joint(head, ...on(s * 0.128, 0.222, -0.006)); j.rotation.set(-0.08, s * 0.48, s * 0.38, 'YXZ'); const e = r.joint(j, 0, 0, 0, r.eyes); r.add(e, almond, '#fdfaf2', [], [], [1, 1, 1], 0.2, { flatShading: false, roughness: 0.25 }); return { j, s }; });
+    r.add(head, new THREE.ConeGeometry(0.036, 0.072, 3), '#56632a', on(0, 0.145, 0.006), [-0.15, 0, 0], [1, 1, 0.6], 0, soft);
+    r.lips.push(lips(r, head, (x, y) => on(x, 0.075 + y, -0.004), 0.1, '#2f6635', { teeth: '#f6f3e6', fat: 0.55, deep: 0.8 }));
+    const hat = r.joint(head, 0, 0.3, 0);
+    r.add(hat, once('romo-cap', () => spun([[0, 0.012, 0, 0], [0, 0.01, 0.33, 0.32], [0, 0.002, 0.385, 0.375], [0, 0.028, 0.392, 0.382], [0, 0.058, 0.355, 0.345], [0, 0.07, 0.29, 0.285], [0, 0.15, 0.265, 0.26], [0, 0.215, 0.19, 0.185], [0, 0.255, 0.09, 0.09], [0, 0.268, 0, 0]], 36, 48, (x, y) => mix('#5d6c2d', '#77883f', y / 0.26))), '#ffffff', [], [], [1, 1, 1], 0, TOY);
+    const locks = [...[[[0, 0.22, 0], [0.012, 0.41, 0], [-0.008, 0.6, 0], [0, 0.77, 0]], ...[-1, 1].map(s => [[s * 0.11, 0.2, 0], [s * 0.13, 0.38, 0], [s * 0.19, 0.53, 0], [s * 0.3, 0.63, 0]])].map((p, i) => strand(r, hat, 'romo-lock' + i, p, tentacle(0.052), POND.blue)),
+      ...[-1, 1].map(s => strand(r, hat, 'romo-leaf' + s, [[s * 0.21, 0.11, -0.01], [s * 0.3, 0.24, -0.01], [s * 0.37, 0.38, -0.01], [s * 0.47, 0.48, -0.01]], leafy(0.08), POND.olive, 0.42))];
+    sway(r, locks);
+    const hands = once('romo-hand', () => sculpt(melt(0.022, egg([0, 0, 0], [0.066, 0.062, 0.04]), ...[-2, -1, 0, 1, 2].map(i => stick([0, 0, 0], 0.028, [Math.sin(i * 0.52) * 0.15, -Math.cos(i * 0.52) * 0.15, 0], 0.023))), 0.014, () => POND.teal));
+    [-1, 1].forEach(s => {
+      const a = r.joint(r.body, s * 0.185, 0.87, 0, r.arms), E = [s * 0.13, -0.12, 0], H = [s * 0.21, -0.25, 0.03];
+      a.userData = { rest: 0, swing: 0.05 };
+      put(a, once('romo-arm' + s, () => tint(tube([[-s * 0.04, 0.02, 0], E, H], () => 0.05, 18, 14), () => POND.green)));
+      const h = r.joint(a, ...H), wave = r.joint(h, 0, 0, 0, r.hands); put(wave, hands, [s * 0.02, -0.035, 0], [0, 0, s * 0.6]);
+      r.limber(a, E, H, { out: s, hands: [h], idle: ['drawn', 'drawn', 'down', 'wave', 'open', 'hip'] });
+    });
+    r.ticks.push(() => { const f = r.face; if (f) eyes.forEach(({ j, s }) => { j.rotation.z = s * (0.38 + (f.cross - 0.45) * 0.16); j.scale.y = 1 + f.up * 0.18; }); });
+    r.weight = 1.05; r.mouth.set(0, 1.04, 0.42);
   },
 
   // ---- Two Moki made of a real breakfast, after design sheets made from photos: sniadanko and, grown up, breakfast. The helpers are above the builders ----
