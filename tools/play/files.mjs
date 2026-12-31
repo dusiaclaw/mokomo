@@ -18,7 +18,7 @@ export async function fingerprint(name) {
 const changes = async () => (await import(`${pathToFileURL(path.join(ROOT, 'js/changelog.js'))}?${(await fingerprint('js/changelog.js')).hash}`)).CHANGES;
 export async function files() {
   const all = ['index.html', 'manifest.webmanifest'];
-  for (const d of ['css', 'js', 'img', 'audio', 'vendor']) for (const e of await readdir(path.join(ROOT, d), { recursive: true, withFileTypes: true })) if (e.isFile()) all.push(path.relative(ROOT, path.join(e.parentPath ?? e.path, e.name)).replaceAll('\\', '/'));
+  for (const d of ['css', 'js', 'img', 'audio', 'vendor']) for (const e of await readdir(path.join(ROOT, d), { recursive: true, withFileTypes: true })) if (e.isFile() && !e.name.endsWith('.local.js')) all.push(path.relative(ROOT, path.join(e.parentPath ?? e.path, e.name)).replaceAll('\\', '/'));
   const list = {}; for (const f of all.filter(isGame).sort()) list[f] = await fingerprint(f);
   return { version: (await changes())[0][0], build: createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 16), files: list };
 }

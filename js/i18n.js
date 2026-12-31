@@ -848,6 +848,18 @@ export const PL = {
   'Kyoto, Japan': 'Kioto, Japonia', 'Red gates and cherry blossom': 'Czerwone bramy i kwitnące wiśnie',
   'New York, USA': 'Nowy Jork, USA', 'Skyscrapers and yellow taxis': 'Drapacze chmur i żółte taksówki',
   'Savanna, Kenya': 'Sawanna, Kenia', 'Giraffes under a snowy mountain': 'Żyrafy pod ośnieżoną górą',
+  'Explore the island and catch Moki': 'Zwiedzaj wyspę i łap Moki',
+  'Dancing, karts, math and many more': 'Taniec, gokarty, matematyka i dużo więcej',
+  'School': 'Szkoła',
+  'Sit down at the desk with the star.': 'Usiądź w ławce z gwiazdką.',
+  'Training points': 'Punkty treningu',
+  'Take the point back': 'Cofnij punkt',
+  'Train': 'Trenuj',
+  'A training point makes one attack of one Mok better. The next point comes after {0} more levels of your Moki.': 'Punkt treningu wzmacnia jeden atak jednego Moka. Następny punkt dostaniesz, gdy twoje Moki zdobędą jeszcze poziomy: {0}.',
+  'Your Moki': 'Twoje Moki',
+  'Stand up': 'Wstań',
+  'You got a training point! Use it at the School.': 'Masz punkt treningu! Wykorzystaj go w Szkole.',
+  'When your Moki grow stronger, you get training points. Sit down at the School to use them.': 'Gdy twoje Moki rosną w siłę, dostajesz punkty treningu. Usiądź w Szkole, żeby je wykorzystać.',
 };
 // Attacks from the Moki-Builder bring their own Polish
 for (const m of Object.values(OWN_MOVES)) { PL[m.name] = m.pl.name; PL[m.text] = m.pl.text; }

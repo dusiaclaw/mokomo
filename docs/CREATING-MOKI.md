@@ -13,8 +13,8 @@ The rules for adding a new creature to Mokomo, from a drawing to the finished 3D
 
 ## 2. Name and texts
 - **Name:** one invented word, about 6 to 10 letters, easy to say in English and Polish. Mix two ideas: brawl + a cat's name = Brawlorian. The name is the same in both languages.
-- **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The names on the Library boxes live only in `js/creators.local.js`, which git ignores.
-- **Creator:** `by` says whose Library box it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`). The game only has Moki the family has drawn. A shared creation lists several, such as `['c2', 'c3']`.
+- **Privacy:** never write a child's or relative's name in a file that git tracks, and crop names out of drawings before sharing them. The game never shows a creator's real name: every Library box and museum floor carries the name of one of the four artists with hidden faces and a letter (`floorName` in `js/safari/painters.js`).
+- **Creator:** `by` says whose Library box and museum floor it goes in, using neutral ids (`c1`, `c2`, `c3`, `c4`). An author given by name goes by the first letter: G = `c1` (The Hat), J = `c2` (The Hood), L = `c3` (The Umbrella), M = `c4` (The Scarf). The game only has Moki the family has drawn. A shared creation lists several, such as `['c2', 'c3']`.
 - **Title:** "The ..." plus two or three words (The Pond Bearer).
 - **Mokopedia texts:** all use "it". `look`: one or two sentences on what it looks like. `text`: two short, slightly funny sentences about how it lives. `fact`: one fun fact. The museum in Safari shows the same texts, the drawing and a statue by itself (from `by` and `drawing`).
 - **Drawing date:** `drawn`, as in `2026-12-28`. Ask the artist; if nobody knows, use the day the drawing arrived and say so.

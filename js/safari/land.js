@@ -6,6 +6,7 @@ import { palm } from '../places.js';
 import { MASTERS } from './rules.js';
 import { buildTemple, doorOf, WIDE } from './temples.js';
 import { MUSEUM, WALLS, buildMuseum } from './museum.js';
+import { SCHOOL, SCHOOL_WIDE, buildSchool } from './school.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 export const SIZE = 250, CELLS = 180, PEAK = [-12, -58], CRATER = 6;
@@ -15,12 +16,13 @@ const wavy = (x, z) => noise(x, z) * 0.65 + noise(x * 2.1 + 7, z * 2.1) * 0.35;
 export const SPRINGS = [[0, 7], [16, 57], [22, -34]]; // where the Moki are healed: village, beach, foot of the volcano
 const PATHS = [[[0, 7], [5, 22], [-2, 36], [6, 50], [16, 57]], [[0, 0], [10, -14], [20, -24], [22, -34], [10, -40]], [[0, 0], [-18, 4], [-38, -2], [-56, 8]], [[0, 0], [20, 6], [42, 2], [60, 14]],
   // from there to the doors of the temples
-  [[-56, 8], [-58, 10]], [[38, 2], [38, -6]], [[60, 14], [61.5, 17]], [[16, 57], [2, 62], [-10, 65]], [[16, 57], [24, 53], [32, 49.5]], [[22, -34], [24, -46], [25, -55]], [[-38, -2], [-38, -18]], [[0, 0], [-2, -6], [-4, -11]]]; // the last one: to the museum
+  [[-56, 8], [-58, 10]], [[38, 2], [38, -6]], [[60, 14], [61.5, 17]], [[16, 57], [2, 62], [-10, 65]], [[16, 57], [24, 53], [32, 49.5]], [[22, -34], [24, -46], [25, -55]], [[-38, -2], [-38, -18]], [[0, 0], [-2, -6], [-4, -11]], [[0, 7], [-5, 12], [-10.5, 14.2]]]; // the last two: to the museum and to the School
 const toPath = (x, z) => { let d = 99; for (const p of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, k = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1); d = Math.min(d, Math.hypot(x - ax - bx * k, z - az - bz * k)); } return d + noise(x * 0.5, z * 0.5) * 0.4; };
 const toPeak = (x, z) => Math.hypot(x - PEAK[0], z - PEAK[1]);
 const TEMPLES = MASTERS.map(q => ({ q, x: q.at[0], z: q.at[1] }));
+const [SX, SZ] = SCHOOL.at, toSchool = (x, z) => Math.hypot(x - SX, z - SZ);
 const [MX, MZ] = MUSEUM.at, toMuseum = (x, z) => Math.hypot(x - MX, z - MZ);
-function shape(x, z) { let h = wild(x, z); { const d = toMuseum(x, z); if (d < 17) h = mix(3, h, ease(10, 17, d)); } // the museum stands a little higher than the village
+function shape(x, z) { let h = wild(x, z); { const d = toSchool(x, z); if (d < 10) h = mix(2.4, h, ease(6, 10, d)); } { const d = toMuseum(x, z); if (d < 17) h = mix(3, h, ease(10, 17, d)); } // the museum stands a little higher than the village
   for (const s of TEMPLES) { const d = Math.hypot(x - s.x, z - s.z); if (d < 13) h = mix(s.y ??= Math.max(1, wild(s.x, s.z)), h, ease(7, 13, d)); } return h; } // every temple stands on a flat place
 function wild(x, z) {
   const a = Math.atan2(z, x), edge = 92 + noise(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2) * 13, r = Math.hypot(x, z) / edge, land = 1 - ease(0.8, 1.08, r);
@@ -59,7 +61,7 @@ export function buildLand(scene) {
   const sea = new THREE.Mesh(new THREE.CircleGeometry(260, 64).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#2fa9c9', roughness: 0.25, transparent: true, opacity: 0.86 })); scene.add(sea);
   // Things are gathered in tiles, so that only the ones in view are drawn
   const piles = new Map(), at = (x, z) => { const k = `${Math.floor(x / 42)},${Math.floor(z / 42)}`; if (!piles.has(k)) piles.set(k, new Pile()); return piles.get(k); }, block = (x, z, r, tall = 0) => blocks.push([x, z, r, tall]); // tall: how wide it is above, where the camera would be
-  const free = (x, z, r) => blocks.every(b => Math.hypot(b[0] - x, b[1] - z) > b[2] + r) && SPRINGS.every(s => Math.hypot(s[0] - x, s[1] - z) > 5 + r) && TEMPLES.every(s => Math.hypot(s.x - x, s.z - z) > 7.5 + r) && toMuseum(x, z) > 11.5 + r && Math.hypot(x, z) > 15;
+  const free = (x, z, r) => blocks.every(b => Math.hypot(b[0] - x, b[1] - z) > b[2] + r) && SPRINGS.every(s => Math.hypot(s[0] - x, s[1] - z) > 5 + r) && TEMPLES.every(s => Math.hypot(s.x - x, s.z - z) > 7.5 + r) && toMuseum(x, z) > 11.5 + r && toSchool(x, z) > 7 + r && Math.hypot(x, z) > 15;
   // Village: five houses around the place, a signpost for each way
   for (const [x, z, a, wall, roof] of [[-10, -5, 0.9, '#f4e3c3', '#c9543a'], [-10.5, 7, 1.9, '#f0c9a0', '#4d7ea8'], [10.5, 5.5, -1.7, '#e8eed6', '#c9543a'], [8.5, -8.5, -0.6, '#f6d8d0', '#6d8f4e'], [14.5, -2.2, -1.3, '#dfe9ef', '#a8672f']]) {
     const y = ground(x, z), p = at(x, z), w = 4.4, d = 3.8, sin = Math.sin(a), cos = Math.cos(a), put = (geo, color, dx, dy, dz, r = [0, 0, 0], s) => p.add(geo, color, [x + dx * cos + dz * sin, y + dy, z - dx * sin + dz * cos], [r[0], a + r[1], r[2]], s);
@@ -93,6 +95,7 @@ export function buildLand(scene) {
   { const { turn, foot, edge } = LADDER, p = at(foot[0], foot[2]), A = new THREE.Vector3(...foot), B = new THREE.Vector3(...edge), way = B.clone().sub(A), long = way.length() + 1.1, dir = way.normalize(), lift = new THREE.Vector3(-Math.sin(turn) * 0.6, 0.1, -Math.cos(turn) * 0.6), side = [Math.cos(turn), -Math.sin(turn)], q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)), on = (d, s) => [A.x + dir.x * d + lift.x + side[0] * s, A.y + dir.y * d + lift.y, A.z + dir.z * d + lift.z + side[1] * s];
     for (const s of [-0.42, 0.42]) p.add(cyl(0.07, 0.08, long + 0.3, 7), '#e2b877', on(long / 2 - 0.15, s), [q.x, q.y, q.z]); for (let d = 0.3; d < long; d += 0.42) p.add(cyl(0.05, 0.05, 0.86, 6).rotateZ(PI / 2), '#fff3d6', on(d, 0), [0, turn, 0]);
     for (const s of [-0.42, 0.42]) p.add(rock(0.13, 0, 0, 1), '#e4573d', on(long + 0.02, s)); }
+  const school = buildSchool(ground(SX, SZ)); scene.add(school.g); block(SX, SZ, SCHOOL_WIDE, SCHOOL_WIDE);
   const things = [...piles.values()].map(p => p.mesh(null)); scene.add(...things);
   // Springs: a stone ring with shining water
   const springs = SPRINGS.map(([x, z]) => { const y = ground(x, z), p = new Pile(); for (let q = 0; q < 11; q++) p.add(rock(0.42, 0, 0.25, q), q % 2 ? '#b9b2a4' : '#cfc8b8', [x + Math.cos(q / 11 * PI * 2) * 1.45, y + 0.14, z + Math.sin(q / 11 * PI * 2) * 1.45]); p.add(rock(0.5, 0, 0.2, 3), '#cfc8b8', [x, y + 0.35, z]); p.add(cyl(0.3, 0.4, 0.5, 9), '#b9b2a4', [x, y + 0.75, z]); scene.add(p.mesh(null)); const w = new THREE.Mesh(new THREE.CircleGeometry(1.35, 26).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#58e0ff', emissive: '#21a8e0', emissiveIntensity: 0.6, roughness: 0.15 })); w.position.set(x, y + 0.22, z); scene.add(w); block(x, z, 1.75); return { x, y, z, w }; });
@@ -100,13 +103,13 @@ export function buildLand(scene) {
   const [px, pz] = PEAK, lava = new THREE.Mesh(new THREE.CircleGeometry(CRATER, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a26' })); lava.position.set(px, 13.9, pz); scene.add(lava); glowing.push(lava); block(px, pz, CRATER - 0.4); const lamp = new THREE.PointLight('#ff7a2a', 260, 46); lamp.position.set(px, 19, pz); scene.add(lamp);
   const smoke = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: '#6f6468', transparent: true, opacity: 0.6, flatShading: true, depthWrite: false })); m.k = i / 9; scene.add(m); return m; });
   const near = new Map(); for (const b of blocks) { const R = Math.max(b[2], b[3]) + 1; for (let X = Math.floor((b[0] - R) / 5); X <= Math.floor((b[0] + R) / 5); X++) for (let Z = Math.floor((b[1] - R) / 5); Z <= Math.floor((b[1] + R) / 5); Z++) { const k = X + ',' + Z; near.has(k) ? near.get(k).push(b) : near.set(k, [b]); } }
-  return { springs, things, temples, museum,
+  return { springs, things, temples, museum, school,
     /** Pushes something round out of trees, houses and rocks. */
     push(p, r) { for (const [x, z, R] of near.get(Math.floor(p.x / 5) + ',' + Math.floor(p.z / 5)) || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01, over = R + r - d; if (over > 0) { p.x += dx / d * over; p.z += dz / d * over; } } },
     /** How far the camera can go back before a tree or a house is in the way. */
     sight(x, z, dx, dz, far) { for (let d = 1.2; d <= far; d += 0.4) for (const b of near.get(Math.floor((x + dx * d) / 5) + ',' + Math.floor((z + dz * d) / 5)) || []) if (b[3] && Math.hypot(b[0] - x - dx * d, b[1] - z - dz * d) < b[3]) return Math.max(2.4, d - 0.3); return far; },
     open: (x, z, r = 0.8) => !(near.get(Math.floor(x / 5) + ',' + Math.floor(z / 5)) || []).some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + r),
-    update(t, x = 0, z = 0, far = 999) { for (const s of temples) if (s.g.visible = Math.hypot(s.x - x, s.z - z) < far + 6) s.update(t); if (museum.g.visible = toMuseum(x, z) < far + 12) museum.update(t); sea.position.y = Math.sin(t * 0.7) * 0.07; glowing.forEach((m, i) => m.material.color.setHSL(0.055 + Math.sin(t * 1.3 + i) * 0.012, 1, 0.55 + Math.sin(t * 2 + i * 2) * 0.05)); springs.forEach((s, i) => { s.w.material.emissiveIntensity = 0.6 + Math.sin(t * 2.4 + i) * 0.25; }); for (const m of smoke) { const k = (m.k + t * 0.035) % 1; m.position.set(px + Math.sin(m.k * 20) * 2 + k * k * 14, 16 + k * 26, pz + Math.cos(m.k * 14) * 2 - k * 4); m.scale.setScalar(0.9 + k * 3); m.material.opacity = 0.62 * (1 - k) * Math.min(1, k * 6); } } };
+    update(t, x = 0, z = 0, far = 999) { for (const s of temples) if (s.g.visible = Math.hypot(s.x - x, s.z - z) < far + 6) s.update(t); if (museum.g.visible = toMuseum(x, z) < far + 12) museum.update(t); school.g.visible = toSchool(x, z) < far + 8; sea.position.y = Math.sin(t * 0.7) * 0.07; glowing.forEach((m, i) => m.material.color.setHSL(0.055 + Math.sin(t * 1.3 + i) * 0.012, 1, 0.55 + Math.sin(t * 2 + i * 2) * 0.05)); springs.forEach((s, i) => { s.w.material.emissiveIntensity = 0.6 + Math.sin(t * 2.4 + i) * 0.25; }); for (const m of smoke) { const k = (m.k + t * 0.035) % 1; m.position.set(px + Math.sin(m.k * 20) * 2 + k * k * 14, 16 + k * 26, pz + Math.cos(m.k * 14) * 2 - k * 4); m.scale.setScalar(0.9 + k * 3); m.material.opacity = 0.62 * (1 - k) * Math.min(1, k * 6); } } };
 }
 /** The World Map (img/worldmap.webp): the island seen from the south, high up. wide and high: how much of the world fits into the picture, tilt: how steeply it looks down. */
 export const MAP = { wide: 224, high: 168, tilt: 55 * PI / 180 };

@@ -21,7 +21,7 @@ export const MUSEUM = { at: [-4, -18], turn: 0, door: 5.2, out: 8 };
 export const WALLS = [...[-4.5, -1.5, 1.5, 4.5].flatMap(x => [[x, -2, 2.7], [x, 1, 2.7]]), ...[-6, -3.9, -1.75, 1.75, 3.9, 6].map(x => [x, 5, 0.5])];
 
 /** A sign with writing: drawn on a canvas, w and h in the size of the island. */
-function sign(lines, w, h, { ink = '#3a2412', paper = null, frame = null, dots = 110 } = {}) {
+export function sign(lines, w, h, { ink = '#3a2412', paper = null, frame = null, dots = 110 } = {}) {
   const c = document.createElement('canvas'); c.width = Math.round(w * dots); c.height = Math.round(h * dots); const g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const paint = () => { g.clearRect(0, 0, c.width, c.height); if (paper) { g.fillStyle = paper; g.fillRect(0, 0, c.width, c.height); } if (frame) { g.strokeStyle = frame; g.lineWidth = dots * 0.07; g.strokeRect(dots * 0.07, dots * 0.07, c.width - dots * 0.14, c.height - dots * 0.14); }
     g.textBaseline = 'middle'; for (const [text, y, size, how = 'center', x = how === 'left' ? 0.06 : how === 'right' ? 0.94 : 0.5, tone = ink] of lines) { let px = size * dots; g.textAlign = how; g.fillStyle = tone; do g.font = `800 ${px}px Grandstander, sans-serif`; while (g.measureText(text).width > c.width * 0.88 && (px *= 0.93) > 8); g.fillText(text, x * c.width, y * c.height); } map.needsUpdate = true; };

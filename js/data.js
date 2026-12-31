@@ -232,7 +232,8 @@ Object.assign(MOVES, OWN_MOVES); // made in the Moki-Builder; only these have a 
 // Used automatically when every move has run out.
 export const SCUFFLE = { name: 'Scuffle', el: 'wild', kind: 'hit', cost: 0, power: 12, acc: 95, uses: 0, fx: 'melee', effect: 'recoil', text: 'Out of moves: a clumsy tackle.' };
 
-// Library boxes. Only neutral ids here: the real names are in js/creators.local.js, which git ignores.
+// Library boxes, one for every creator. Only neutral ids here, and the game shows the artist of each box (floorName in js/safari/painters.js), never a real name.
+// Rule: an author given by name goes into the box of the first letter: G = c1, J = c2, L = c3, M = c4.
 export const BOXES = ['c1', 'c2', 'c3', 'c4'];
 export const BENCH_MAX = 6;
 

@@ -17,6 +17,7 @@ import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './game
 import { COLORS } from './games/world.js';
 import { initGames, drawGames, leaveSetup, playing, theMatch, play } from './games/party.js';
 import { STARTERS } from './safari/rules.js';
+import { floorName } from './safari/painters.js';
 import { initSafari, drawSafari, leaveSafari, exploring, latest, goOn } from './safari/safari.js';
 import { hostRoom, joinRoom, normalizeCode } from './net/peer.js';
 
@@ -26,9 +27,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const EFFECTS = { burn: ['Burning', '#ff8a5c'], slow: ['Slowed', '#7fd0e6'], weak: ['Weakened', '#cbb0ea'], power: ['Powered up', '#f3b04b'], tiny: ['Tiny', '#a9d36a'] };
 
-// Real names of the creators, only on this PC. Without the file the boxes are called Creator 1, 2, 3.
-const people = await import('./creators.local.js').then(m => m.default, () => ({}));
-const creator = id => people[id] || t('Creator {0}', id.slice(1));
+// Nobody's real name is shown: a creator is one of the four artists with hidden faces, as on the floors of the museum.
+const creator = id => (BOXES.includes(id) ? floorName(id) : t('Creator {0}', id.slice(1)));
 const creators = c => c.by.map(creator).join(' + ');
 
 // ---------- saved data ----------
@@ -92,6 +92,9 @@ function wireSound(d) {
   const all = $('#allsound', d); all.onclick = () => { volume.on = save.sound = !volume.on; applyVolume(); store(); all.setAttribute('aria-checked', volume.on); d.querySelectorAll('[data-v]').forEach(x => { x.disabled = !volume.on; }); soundName(); sfx.tap(); };
 }
 function askSound(parent, after) { dialog(parent, `<h2>${t('Sound')}</h2>${soundRows()}<button class="btn main">${t('Done')}</button>`, d => { wireSound(d); if (after) d.addEventListener('close', after); }); }
+/** The choice of language, for windows that cover the buttons at the top. Choosing closes the window: whoever opened it builds it anew. */
+const langRow = () => `<div class="seg" role="group" aria-label="Language / Język">${[['en', 'English'], ['pl', 'Polski']].map(([k, n]) => `<button type="button" data-say="${k}" aria-pressed="${getLang() === k}">${n}</button>`).join('')}</div>`;
+const wireLang = d => d.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => { if (b.dataset.say === getLang()) return; sfx.tap(); chooseLang(b.dataset.say); store(); d.close(); }; });
 /** The choice of details for Safari, and what makes it work. The words below it belong to `#detailsays`. */
 const detailRow = () => `<div class="seg" role="group" aria-label="${t('Details in Safari')}">${[['low', t('Low')], ['normal', getLang() === 'pl' ? 'Normalne' : 'Normal'], ['high', t('High')]].map(([k, n]) => `<button type="button" data-detail="${k}" aria-pressed="${save.detail === k}">${n}</button>`).join('')}</div><p class="dim" id="detailsays"></p>`;
 function wireDetail(el) {
@@ -126,11 +129,11 @@ function drawHome() {
   const mok = (id, more = '') => `<img class="mok1 ${more}" src="${thumbs[id] || ''}" alt="" draggable="false">`, tile = (to, name, text, picture, scene = '') => `<button class="tile to-${to}" data-tile="${to}"><span class="scene" style="background-image:url(img/${picture}.webp)">${scene}</span><span class="label"><b>${name}</b><i>${text}</i></span></button>`;
   if (save.first) return drawFirst(); const trip = latest();
   page.innerHTML = `<div class="home ${trip ? 'trips-on' : ''}"><h2 class="hidden">${t('Home')}</h2>
-    ${trip ? `<button class="goon" id="goon"><span>${trip.save.team.map(id => mok(id)).join('')}</span><b>${t('Go on with Safari')}</b><i>${esc(trip.save.name)} · ${t('{0} of {1} Moki', trip.count, trip.total)}</i><em aria-hidden="true">▶</em></button>` : ''}
-    ${tile('games', t('Games'), t('Safari, dancing, karts, math and many minigames'), 'park', crowd.slice(0, 3).map(id => mok(id)).join(''))}
+    <div class="lead">${trip ? `<button class="goon" id="goon"><span>${trip.save.team.map(id => mok(id)).join('')}</span><b>${t('Go on with Safari')}</b><i>${esc(trip.save.name)} · ${t('{0} of {1} Moki', trip.count, trip.total)}</i><em aria-hidden="true">▶</em></button>` : ''}
+    ${tile('safari', t('Safari'), t('Explore the island and catch Moki'), 'safari', trip ? '' : crowd.slice(0, 3).map(id => mok(id)).join(''))}</div>
+    ${tile('games', t('Minigames'), t('Dancing, karts, math and many more'), 'park', crowd.slice(0, 3).map(id => mok(id)).join(''))}
     ${tile('lobby', t('Battle'), t('Against a friend or the computer'), 'stadium', `${mok(mine)}<em>VS</em>${mok(foe, 'turned')}`)}
     ${tile('train', t('Training'), t('Make your Mok stronger'), 'menu', `${mok(mine)}<span class="bars">${SKILLS.map(k => `<u style="width:${20 + save.builds[mine].skills[k.id] / SKILL_MAX * 80}%"></u>`).join('')}</span>`)}
-    ${tile('lib', t('Library'), t('Choose your team'), 'island', save.bench.slice(0, 6).map(id => mok(id)).join(''))}
     ${tile('dex', t('Mokopedia'), t('Meet all the Moki'), 'splash')}
     ${tile('settings', t('Settings'), t('Keys, types and installing'), 'lake', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="#f5e6cc" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="#f3b04b"/><circle cx="8" cy="17" r="2.8" fill="#f3b04b"/></svg>')}</div>`;
   page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; }); const more = $('#goon'); if (more) more.onclick = () => { more.disabled = true; goOn(trip.save); };
@@ -716,7 +719,7 @@ class Fight {
 
 // ---------- games for two on one device ----------
 initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari') });
-initSafari({ creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
+initSafari({ langRow, wireLang, creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);

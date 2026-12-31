@@ -1,6 +1,6 @@
 // The rules of Safari: regions, levels, wild Moki, catching and the saved adventures. No screen code here, so it can be tested on its own (tests/safari.test.mjs).
-import { MOKI, MOVES, BOXES, typesOf } from '../data.js';
-import { newBattle, resolveTurn, cpuPick } from '../rules.js';
+import { MOKI, MOVES, BOXES, UPGRADE_MAX, typesOf } from '../data.js';
+import { newBattle, resolveTurn, cpuPick, canUpgrade } from '../rules.js';
 
 export const TEAM = 3, TOP = 20, UNLOCK = [1, 1, 5, 10], SLOTS = 8;
 export const STARTERS = ['mip', 'petarda', 'pampuch']; // offered at the very first start of the game; Safari offers everybody in startersIn()
@@ -19,7 +19,7 @@ const freeForms = (s, cid, pool) => formsOf(cid).filter(to => pool.includes(to) 
 /** May this Mok of a saved adventure grow now? */
 export const canGrow = (s, cid, pool) => { const m = s.caught[cid]; return !!(m && !m.grown && GROWS[cid] && m.lv >= GROWS[cid][1] && freeForms(s, cid, pool).length); };
 /** It grows: the new form takes its place with the same level. The old page stays in the book (grown: true), but nobody is there any more until the player catches another one. Returns the new form. */
-export function grow(s, cid, pool = Object.keys(MOKI), rnd = Math.random) { const m = s.caught[cid], all = freeForms(s, cid, pool), to = all[Math.floor(rnd() * all.length)]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
+export function grow(s, cid, pool = Object.keys(MOKI), rnd = Math.random) { const m = s.caught[cid], all = freeForms(s, cid, pool), to = all[Math.floor(rnd() * all.length)]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; s.points = (s.points || 0) + spent(m.up); delete m.up; /* the new form has other attacks: the points come back */ m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
 // Every type lives somewhere, so a new Mok finds its home by itself. lv: how strong the wild Moki are; arena: where the battles are fought; songs: what is played there in turn, the first one first (js/audio.js).
 export const REGIONS = {
   meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', songs: ['glassbay', 'palms', 'saltwater', 'afternoon', 'jaslo', 'krakow', 'alps', 'lake', 'paris', 'savanna'] },
@@ -52,10 +52,33 @@ export const known = (cid, lv) => learning(cid).filter((_, i) => i < 2 || lv >= 
 /** The new attack that comes with a level, or null. */
 export const newAttack = (cid, lv) => { const i = UNLOCK.indexOf(lv, 2); return i > 0 ? learning(cid)[i]?.id ?? null : null; };
 
+// ---------- training ----------
+// Besides the levels of the Moki, the player collects training points, one for every few levels that all Moki together go up. At the School a point makes one attack of one Mok better: power, chance to hit, or uses.
+export const POINT_EVERY = 5, TRAINS = ['p', 'a', 'u'];
+/** Counts levels the Moki have gained and returns how many new training points that gives. */
+export function addLevels(s, up) { const was = s.levels || 0; s.levels = was + up; const got = Math.floor(s.levels / POINT_EVERY) - Math.floor(was / POINT_EVERY); s.points = (s.points || 0) + got; return got; }
+export const spent = up => Object.values(up || {}).reduce((n, m) => n + TRAINS.reduce((a, k) => a + (m[k] || 0), 0), 0);
+/** The attacks of a Mok at its level, with what has been trained. */
+export const trained = (cid, lv, up) => known(cid, lv).map(m => ({ id: m.id, ...Object.fromEntries(TRAINS.map(k => [k, m[k] + (up?.[m.id]?.[k] || 0)])) }));
+/** Can this be made better at all? Not when it is full, or when the attack has no such thing. */
+export const roomFor = (m, k) => canUpgrade[k](MOVES[m.id]) && m[k] < UPGRADE_MAX && !(k === 'a' && MOVES[m.id].acc + 5 * m.a >= 100);
+/** Spends one training point, or (by = -1) takes one back. Returns whether it worked. */
+export function train(s, cid, id, k, by = 1) {
+  const c = s.caught[cid], m = c && !c.grown && trained(cid, c.lv, c.up).find(x => x.id === id); if (!m) return false;
+  const had = c.up?.[id]?.[k] || 0; if (by > 0 ? !(s.points > 0 && roomFor(m, k)) : !had) return false;
+  ((c.up ??= {})[id] ??= { p: 0, a: 0, u: 0 })[k] = had + by; s.points -= by; return true;
+}
+/** The training of a saved Mok, checked. What no longer fits, after its attacks have changed, comes back as points. */
+function cleanUp(cid, up) {
+  const out = {}; let back = 0; if (!up || typeof up !== 'object') return { back };
+  for (const [id, v] of Object.entries(up)) { if (!v || typeof v !== 'object') continue; const base = MOKI[cid].build.moves.find(m => m.id === id), got = {}; for (const k of TRAINS) { const n = whole(v[k], 0, UPGRADE_MAX, 0), fit = base && canUpgrade[k](MOVES[id]) ? Math.min(n, UPGRADE_MAX - base[k]) : 0; got[k] = fit; back += n - fit; } if (TRAINS.some(k => got[k])) out[id] = got; }
+  return { up: Object.keys(out).length ? out : undefined, back };
+}
+
 // ---------- battles ----------
 /** One side of a battle. hp: how much health is left, 0 to 1. wild: true, or a number for how strong it is compared with yours. Wild Moki are a little weaker than yours and learn their strong attacks three levels later. */
-export function fighter({ cid, lv, hp = 1 }, name, wild = false) {
-  const f = newBattle([{ cid, name, build: { skills: MOKI[cid].build.skills, moves: known(cid, wild ? lv - 3 : lv) } }]).f[0], k = wild === true ? 0.88 : wild || 1;
+export function fighter({ cid, lv, hp = 1, up }, name, wild = false) {
+  const f = newBattle([{ cid, name, build: { skills: MOKI[cid].build.skills, moves: wild ? known(cid, lv - 3) : trained(cid, lv, up) } }]).f[0], k = wild === true ? 0.88 : wild || 1;
   f.max = Math.round((70 + f.s.hp * 1.4) * (1 + 0.06 * (lv - 1)) * k); f.hp = clamp(Math.round(f.max * hp), 1, f.max);
   f.s.atk = Math.round((f.s.atk + lv * 1.6) * k); f.s.def = Math.round(f.s.def + lv * 0.9); f.lv = lv; return f;
 }
@@ -169,11 +192,11 @@ const whole = (v, a, b, or) => (Number.isInteger(v) && v >= a && v <= b ? v : or
 /** A clean copy of a saved adventure, or null when it is none. Used on everything read from storage or from a file. */
 export function clean(s) {
   if (!s || typeof s !== 'object' || typeof s.name !== 'string' || !s.name.trim() || !s.caught || typeof s.caught !== 'object') return null;
-  const caught = {}; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); caught[id] = { lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day), ...(m.grown === true && { grown: true }) }; }
+  const caught = {}; let back = 0; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); const u = cleanUp(id, m.up); back += u.back; caught[id] = { ...(u.up && { up: u.up }), lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day), ...(m.grown === true && { grown: true }) }; }
   if (!Object.values(caught).some(m => !m.grown)) caught[STARTERS[0]] = newMok(3);
   let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c) && !caught[c].grown).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).filter(c => !caught[c].grown).slice(0, 1);
   return { name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
-    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), medals: Object.fromEntries(MASTERS.filter(q => whole(s.medals?.[q.el]?.n, 1, 999, 0)).map(q => [q.el, { n: s.medals[q.el].n, day: day(s.medals[q.el].day) }])), crowned: s.crowned === true, legend: s.legend === true, films: Object.fromEntries(MASTERS.filter(q => s.films?.[q.el] === true).map(q => [q.el, true])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
+    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), levels: whole(s.levels, 0, 1e6, 0), points: whole(s.points, 0, 999, 0) + back, badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), medals: Object.fromEntries(MASTERS.filter(q => whole(s.medals?.[q.el]?.n, 1, 999, 0)).map(q => [q.el, { n: s.medals[q.el].n, day: day(s.medals[q.el].day) }])), crowned: s.crowned === true, legend: s.legend === true, films: Object.fromEntries(MASTERS.filter(q => s.films?.[q.el] === true).map(q => [q.el, true])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
 }
 const KEY = 'mokomo-safari-1';
 export function loadAll(store = localStorage) {
