@@ -9,6 +9,7 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 const mb = n => Math.round(n / 1048576);
 let ui, server = null, copy = null, prompt = null, later = null, asked = 0;
 let work = null; // while a download runs: { done, size }
+const TRIED = 'mokomo-update-asked'; // the version that Update was pressed for in this tab
 
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; paint(); });
 addEventListener('appinstalled', () => { prompt = null; paint(); });
@@ -20,7 +21,8 @@ export const shareAddress = () => (/^(localhost|127\.0\.0\.1)$/.test(location.ho
 async function check(always) {
   asked = Date.now(); server = await askServer(); copy = await current();
   const found = server && newer(server.version, MINE);
-  if (found && (always || later !== server.version)) offer();
+  if (found && sessionStorage.getItem(TRIED) === server.version) { if (!always) ui.toast(t('The update did not arrive. Close the game completely and open it again.')); } // asked for already: do not loop
+  else if (found && (always || later !== server.version)) offer();
   else if (server && copy && !found && server.build !== copy.build) refresh(); // for example new colours from the Moki-Builder
   else if (!copy && server && standalone() && canInstall()) refresh(); // installed, but the download was interrupted
   paint(); return found;
@@ -38,7 +40,7 @@ function offer() {
     $('#notnow', d).onclick = () => { later = server.version; };
     $('#now', d).onclick = async () => {
       d.querySelectorAll('button').forEach(b => { b.disabled = true; }); d.oncancel = e => e.preventDefault();
-      try { if (copy) await get(); location.reload(); }
+      try { if (canInstall()) await get(); sessionStorage.setItem(TRIED, server.version); location.reload(); } // always download first, so the reload gets the new files and not an old copy
       catch (e) { console.warn(e); d.querySelectorAll('button').forEach(b => { b.disabled = false; }); d.oncancel = null; ui.toast(t('The download stopped. Please try again.')); }
     };
   });

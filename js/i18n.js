@@ -184,7 +184,7 @@ export const PL = {
   'Another song': 'Inna piosenka',
   'Another circuit': 'Inny tor',
   'Choose a circuit': 'Wybierz tor',
-  'Dance!': 'Tańcz!',
+  'Dance!': 'Tańcz!', 'The update did not arrive. Close the game completely and open it again.': 'Aktualizacja nie dotarła. Zamknij grę całkowicie i otwórz ją ponownie.',
   'Songs': 'Piosenki',
   'Song before': 'Poprzednia piosenka',
   'Next song': 'Następna piosenka',
