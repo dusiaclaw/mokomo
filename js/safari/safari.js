@@ -14,6 +14,7 @@ import { draw as sketch } from './sketch.js';
 import { pagePicture } from './caught.js';
 import { Hall, medalOf } from './temples.js';
 import { Museum, MUSEUM } from './museum.js';
+import { ARTISTS, portraitOf } from './painters.js';
 import { hasFilm, playFilm } from './film.js';
 
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle'), pause = ms => new Promise(r => setTimeout(r, ms));
@@ -70,7 +71,7 @@ const badgeRow = s => `<div class="badges" role="group" aria-label="${t('Badges'
 function medalPage(home, s, word, after) {
   const all = S.mastersIn(ui.visible()), won = S.medalsWon(s, ui.visible());
   ui.dialog(home, `<header><h2>${t('Medals of {0}', ui.esc(s.name))}</h2><b class="num">${t('{0} of {1} medals', won, all.length)}</b></header>${s.crowned ? `<p class="crowned">★ ${t('Strongest painter of the Mokiworld')}</p>` : `<p>${t('Seven painters look after the first Moki. Beat them in their temples, and each one gives you a medal.')}</p>`}
-    <ul class="medals">${all.map(q => { const m = s.medals[q.el]; return `<li data-el="${q.el}">${medal(q, m)}<b>${t(q.temple)}</b>${ui.elChip(q.el)}<small>${m ? `${t('Won against {0}', q.name)}<br>${ui.day(m.day)}` : `${q.name} · ${t('Lv {0}', q.lv)}`}</small>${s.films?.[q.el] && hasFilm(q.el, ui.visible()) ? `<button type="button" class="btn" data-film="${q.el}">${t('Watch the story')}</button>` : ''}</li>`; }).join('')}</ul>${badgeRow(s)}<button class="btn main">${word}</button>`, d => { d.classList.add('wide', 'medalpage'); d.querySelectorAll('[data-film]').forEach(b => { b.onclick = () => playFilm(home, all.find(q => q.el === b.dataset.film), ui.visible()); }); if (after) d.addEventListener('close', after); }); $('dialog.medalpage', home).scrollTop = 0; // the button at the bottom has the focus
+    <ul class="medals">${all.map(q => { const m = s.medals[q.el]; return `<li data-el="${q.el}">${medal(q, m)}<b>${t(q.temple)}</b>${ui.elChip(q.el)}<small>${m ? `${t('Won against {0}', q.name)}<br>${ui.day(m.day)}` : `${q.name} · ${t('Lv {0}', q.lv)}`}</small>${S.metPainter(s, q) && hasFilm(q.el, ui.visible()) ? `<button type="button" class="btn" data-film="${q.el}">${t('Watch the story')}</button>` : ''}</li>`; }).join('')}</ul>${badgeRow(s)}<button class="btn main">${word}</button>`, d => { d.classList.add('wide', 'medalpage'); d.querySelectorAll('[data-film]').forEach(b => { b.onclick = () => playFilm(home, all.find(q => q.el === b.dataset.film), ui.visible()); }); if (after) d.addEventListener('close', after); }); $('dialog.medalpage', home).scrollTop = 0; // the button at the bottom has the focus
 }
 /** New looks or another name for the explorer of an adventure. Nothing changes before the player presses Done. */
 function change(s, back) { making = { edit: s, back, name: s.name, look: { ...s.look }, step: 0, starter: null }; ui.go('safari'); }
@@ -160,21 +161,23 @@ class Trip {
   // ---------- the museum ----------
   async enterMuseum() {
     if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.whoosh(); clearTimeout(this.quiet); ui.stage.world = null; ui.toast('');
-    this.hall = new Museum(ui.stage, { save: this.save, input: this.input, box: this.box, pool: ui.visible(), name: ui.creator, on: { show: c => this.exhibit(c), desk: () => this.floors(true), lift: () => this.floors(false), floor: (n, how) => this.travel(n, how), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); await this.travel(0, 'door');
+    this.hall = new Museum(ui.stage, { save: this.save, input: this.input, box: this.box, pool: ui.visible(), name: ui.creator, on: { show: c => this.exhibit(c), film: el => this.television(el), painter: el => { const q = S.MASTERS.find(x => x.el === el); this.say(q.name, `${ui.elChip(el)} ${t(q.says)}`, 4200); }, soon: () => this.say(t('Exhibit in preparation'), t('Who will hang here? Meet all the painters in their temples, and the curtains will fall.'), 4200), artist: id => this.say(t(ARTISTS[id].name), t(ARTISTS[id].text), 4200), desk: () => this.floors(true), lift: () => this.floors(false), floor: (n, how) => this.travel(n, how), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); await this.travel(0, 'door');
   }
   /** To another floor. The screen is dark while the statues are put up. */
   async travel(n, how) {
-    const h = this.hall; if (this.moving) return; this.moving = true; this.hold(); const e = document.createElement('div'); e.className = 'riding'; e.innerHTML = `<b>${n || t('Moki Museum')}</b><span>${n ? ui.esc(h.label(n).slice(h.label(n).indexOf('·') + 2)) : t('Reception')}</span>`; this.box.append(e); if (how !== 'door') sfx.whoosh(); await pause(260);
+    const h = this.hall; if (this.moving) return; this.moving = true; this.hold(); const e = document.createElement('div'); e.className = 'riding'; e.innerHTML = `<b>${n || t('Moki Museum')}</b><span>${ui.esc(h.title(n))}</span>`; this.box.append(e); if (how !== 'door') sfx.whoosh(); await pause(260);
     const ok = await h.load(n, how).catch(x => { console.error(x); return false; }); this.moving = false; if (!ok || !this.open) return e.remove(); if (how === 'lift') sfx.count(true); await pause(120); e.classList.add('off'); setTimeout(() => e.remove(), 450); this.go();
-    n ? this.say(ui.esc(h.label(n)), t('{0} Moki in this gallery', h.galleries[n - 1].ids.length), 2600) : how === 'door' && this.say(t('Moki Museum'), t('Ask at the desk which floor shows which artist.'), 3200);
+    const g = h.galleries[n - 1 - h.first]; n ? this.say(ui.esc(h.label(n)), g ? t('{0} Moki in this gallery', g.ids.length) : h.masters.some(q => S.metPainter(this.save, q)) ? t('Walk up to a television, and the film begins.') : t('Meet the painters in their temples, and their places here will open.'), g ? 2600 : 3600) : how === 'door' && this.say(t('Moki Museum'), t('Ask at the desk which floor shows which artist.'), 3200);
   }
   /** The buttons of the elevator, or the same list at the reception. */
   floors(desk) {
-    const h = this.hall; this.hold(); sfx.tap(); let to = null; const row = (n, name, ids) => `<button type="button" data-floor="${n}" ${n === h.floor ? 'aria-current="true"' : ''}><b class="num">${n || 'P'}</b><span>${name}<small>${ids ? t('{0} Moki', ids.length) : t('Entrance and exit')}</small></span><i>${(ids || []).slice(0, 5).map(c => `<img src="${thumb(c)}" alt="">`).join('')}</i></button>`;
-    ui.dialog(screen, `<h2>${desk ? t('Welcome to the museum!') : t('Elevator')}</h2><p>${desk ? t('Every artist has a floor. Take the stairs or the elevator, or tap a floor and I will take you there.') : t('Which floor would you like to see?')}</p><div class="floors">${h.galleries.map((g, i) => row(i + 1, ui.esc(ui.creator(g.box)), g.ids)).reverse().join('')}${row(0, t('Reception'))}</div><button class="btn">${t('Stay here')}</button>`, d => {
+    const h = this.hall; this.hold(); sfx.tap(); let to = null; const row = (n, name, ids, small = ids ? t('{0} Moki', ids.length) : t('Entrance and exit'), pics = (ids || []).slice(0, 5).map(thumb)) => `<button type="button" data-floor="${n}" ${n === h.floor ? 'aria-current="true"' : ''}><b class="num">${n || 'P'}</b><span>${name}<small>${small}</small></span><i>${pics.map(src => `<img src="${src}" alt="">`).join('')}</i></button>`;
+    ui.dialog(screen, `<h2>${desk ? t('Welcome to the museum!') : t('Elevator')}</h2><p>${desk ? t('Every artist has a floor. Take the stairs or the elevator, or tap a floor and I will take you there.') : t('Which floor would you like to see?')}</p><div class="floors">${h.galleries.map((g, i) => row(i + 1 + h.first, ui.esc(ui.creator(g.box)), g.ids)).reverse().join('')}${h.first ? row(1, t('The seven painters'), null, t('Pictures and films'), h.masters.filter(q => S.metPainter(this.save, q)).slice(0, 5).map(q => portraitOf(q.el))) : ''}${row(0, t('Reception'))}</div><button class="btn">${t('Stay here')}</button>`, d => {
       d.classList.add('liftpanel'); d.querySelectorAll('[data-floor]').forEach(b => { b.onclick = () => { const n = Number(b.dataset.floor); if (n !== h.floor) to = n; d.close(); }; }); d.addEventListener('close', () => { if (to === null) this.go(); else if (this.open) this.travel(to, 'lift'); }); });
     $('dialog.liftpanel [data-floor]:not([aria-current])', screen)?.focus();
   }
+  /** A television in the museum: the film of a painter the player has met, as often as they like. */
+  async television(el) { const q = S.MASTERS.find(x => x.el === el), pool = ui.visible(); if (this.watching || !hasFilm(el, pool)) return; this.watching = true; this.hold(); clearTimeout(this.quiet); $('.banner', this.box).innerHTML = ''; sfx.tap(); await playFilm(screen, q, pool); this.watching = false; (this.save.films ??= {})[el] = true; this.store(); this.go(); }
   /** What the Mokopedia tells about a Mok, with its drawing. */
   exhibit(cid) {
     const c = MOKI[cid]; this.hold(); sfx.cry(cid); const now = ui.stage.portraits([cid], 660, 540)[cid];

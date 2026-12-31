@@ -118,6 +118,8 @@ export function paintersTeam(q, pool, won = 0) {
   const own = q.team.filter(c => pool.includes(c)); for (const c of spare) if (own.length < FOUR && !own.includes(c)) own.unshift(c);
   return Array.from({ length: FOUR }, (_, i) => ({ cid: own.length < FOUR ? own[i % own.length] : own[i], lv: Math.min(TOP, top + (i === FOUR - 1 ? 1 : 0)) }));
 }
+/** Has the player met this painter, so that the museum shows the painter? The film seen or the medal won, each is enough. */
+export const metPainter = (s, q) => !!(s.films?.[q.el] || s.medals?.[q.el]);
 export const mastersIn = pool => MASTERS.filter(q => teamOf(q, pool).length);
 export const medalsWon = (s, pool) => mastersIn(pool).filter(q => s.medals[q.el]).length;
 /** How many medals are still missing before this painter fights. */

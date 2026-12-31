@@ -17,7 +17,7 @@ export function playFilm(parent, q, pool) {
     const free = () => new Promise(r => { held ? wake = r : r(); }), hold = on => { held = on; now?.hold(on); d.classList.toggle('held', on); $('[data-k=wait]').textContent = on ? t('Go on') : t('Pause'); if (!on) { wake?.(); wake = null; } };
     const next = () => { jump = true; if (held) hold(false); now?.stop(); }, end = () => { if (ended) return; ended = true; if (held) hold(false); now?.stop(); quiet(false); d.close(); d.remove(); done(); };
     d.addEventListener('cancel', e => { e.preventDefault(); end(); }); $('[data-k=skip]').onclick = end; $('[data-k=next]').onclick = () => { sfx.tap(); next(); }; $('[data-k=wait]').onclick = () => hold(!held);
-    d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'ArrowRight') next(); });
+    d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'ArrowRight' && !e.repeat) next(); /* not the key that is still held from walking to a television */ });
     const fetchScene = s => s && { img: Object.assign(new Image(), { src: pictureOf(q.el, s), alt: '' }), voices: s.lines.map((l, i) => loadVoice(voiceOf(q.el, s, i, lang))) };
     (async () => {
       let ready = fetchScene(scenes[0]);

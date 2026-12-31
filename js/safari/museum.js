@@ -1,4 +1,4 @@
-// The museum in the village: the house on the island, and inside a reception and one gallery floor for every artist, joined by stairs and an elevator.
+// The museum in the village: the house on the island, and inside a reception, a floor for the seven painters (painters.js) and one gallery floor for every artist, joined by stairs and an elevator.
 // Nothing here has to be changed for a new Mok: the floors come from galleriesIn (rules.js), so from the field `by` in js/moki.js, and every room grows with the number of its Moki.
 import * as THREE from 'three';
 import { Pile } from '../arenas.js';
@@ -10,7 +10,8 @@ import { t } from '../i18n.js';
 import { sfx } from '../audio.js';
 import { makePerson } from './person.js';
 import { gable, glow, picture, star } from './temples.js';
-import { galleriesIn, newestIn } from './rules.js';
+import { galleriesIn, newestIn, mastersIn } from './rules.js';
+import { buildPainters, roomFor } from './painters.js';
 import { CHANGES } from '../changelog.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -53,9 +54,11 @@ export function buildMuseum(y) {
 const STONE = { marble: { metalness: 0, roughness: 0.3, envMapIntensity: 0.55 }, bronze: { metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, gold: { metalness: 1, roughness: 0.2, envMapIntensity: 1.25 } }, KINDS = Object.keys(STONE);
 const SHADE = { marble: ['#6f7280', '#fbf7ef'], bronze: ['#1d3a30', '#c98048'], gold: ['#6e3c06', '#ffcb52'] }; // the dark and the light places
 /** A Mok as a statue: all its parts in one piece. The colours of the Mok only stay as light and dark, so that eyes, mouths and patterns can still be seen. */
-export function statue(cid, kind, size = 2.2) {
-  const rig = makeMok(cid), pos = [], nor = [], col = [], v = V(), n = V(), c = new THREE.Color(), dark = new THREE.Color(SHADE[kind][0]), light = new THREE.Color(SHADE[kind][1]), q = new THREE.Color(); rig.root.scale.setScalar(1); rig.update(1, 0); rig.root.updateMatrixWorld(true);
-  rig.root.traverseVisible(o => {
+export function statue(cid, kind, size = 2.2) { const rig = makeMok(cid); rig.root.scale.setScalar(1); rig.update(1, 0); const g = cast(rig.root, kind, (h, w) => size / Math.max(h, w * 0.95)); rig.dispose(); return g; }
+/** Any figure as a statue. fit(height, width) says how much larger it becomes. */
+function cast(root, kind, fit) {
+  const pos = [], nor = [], col = [], v = V(), n = V(), c = new THREE.Color(), dark = new THREE.Color(SHADE[kind][0]), light = new THREE.Color(SHADE[kind][1]), q = new THREE.Color(); root.updateMatrixWorld(true);
+  root.traverseVisible(o => {
     if (!o.isMesh || !o.geometry.attributes.position) return; const m = [].concat(o.material)[0], g = o.geometry, at = g.index, N = at ? at.count : g.attributes.position.count, C = m.vertexColors && g.attributes.color, flat = m.flatShading || !g.attributes.normal, way = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), flip = o.matrixWorld.determinant() < 0; if (m.transparent && m.opacity < 0.15) return;
     o.skeleton?.update(); for (let i = 0; i + 2 < N; i += 3) { const first = pos.length;
       for (const k of flip ? [0, 2, 1] : [0, 1, 2]) { const e = at ? at.getX(i + k) : i + k; o.getVertexPosition(e, v); v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); if (!flat) { n.fromBufferAttribute(g.attributes.normal, e).applyMatrix3(way).normalize(); nor.push(n.x, n.y, n.z); }
@@ -63,19 +66,19 @@ export function statue(cid, kind, size = 2.2) {
         if (kind === 'marble') { const w = Math.abs(Math.sin(v.x * 3.1 + v.y * 4.3 + Math.sin(v.y * 5 + v.z * 3) * 1.3 + Math.sin(v.x * 9 - v.z * 7) * 0.35)); k2 *= 0.8 + 0.2 * Math.min(1, w * 5); } q.copy(dark).lerp(light, k2); col.push(q.r, q.g, q.b); }
       if (flat) { const a = V().fromArray(pos, first), b = V().fromArray(pos, first + 3).sub(a), d = V().fromArray(pos, first + 6).sub(a); b.cross(d).normalize(); for (let k = 0; k < 3; k++) nor.push(b.x, b.y, b.z); } }
   });
-  rig.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeBoundingBox(); const b = g.boundingBox, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), k = size / Math.max(b.max.y - b.min.y, w * 0.95); g.translate(-(b.max.x + b.min.x) / 2, -b.min.y, -(b.max.z + b.min.z) / 2); g.scale(k, k, k); g.computeBoundingSphere(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeBoundingBox(); const b = g.boundingBox, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), k = fit(b.max.y - b.min.y, w); g.translate(-(b.max.x + b.min.x) / 2, -b.min.y, -(b.max.z + b.min.z) / 2); g.scale(k, k, k); g.computeBoundingSphere(); return g;
 }
 
 // ---------- inside ----------
 const FLOORS = [ // wall, strip along the wall, two tones of the floor, carpet
   { wall: '#f3dfb8', trim: '#a8432f', f1: '#b98350', f2: '#ad7746', carpet: '#b8392f' }, { wall: '#cfe3da', trim: '#2f7d74', f1: '#c39a63', f2: '#b78d57', carpet: '#2f8f86' }, { wall: '#cddcf0', trim: '#3a5d9c', f1: '#b98f62', f2: '#ad8356', carpet: '#3f68b0' },
-  { wall: '#ecd3e2', trim: '#8a3f7c', f1: '#bd8a5c', f2: '#b17f51', carpet: '#8f4a94' }, { wall: '#f6e2a8', trim: '#b5782a', f1: '#a97848', f2: '#9d6d3f', carpet: '#d08a2a' }, { wall: '#d9e4bd', trim: '#5c7f35', f1: '#bd9560', f2: '#b18954', carpet: '#5f8f3c' }], LOBBY = { wall: '#f8efdc', trim: '#8a2f3c', f1: '#fbf8f0', f2: '#5d6b78', carpet: '#a62f3f' };
+  { wall: '#ecd3e2', trim: '#8a3f7c', f1: '#bd8a5c', f2: '#b17f51', carpet: '#8f4a94' }, { wall: '#f6e2a8', trim: '#b5782a', f1: '#a97848', f2: '#9d6d3f', carpet: '#d08a2a' }, { wall: '#d9e4bd', trim: '#5c7f35', f1: '#bd9560', f2: '#b18954', carpet: '#5f8f3c' }], PAINTERS = { wall: '#f4e6cf', trim: '#5b3a8a', f1: '#b88a5a', f2: '#ac7e4f', carpet: '#6a4a9c' }, LOBBY = { wall: '#f8efdc', trim: '#8a2f3c', f1: '#fbf8f0', f2: '#5d6b78', carpet: '#a62f3f' };
 const HALF = 9, BACK = -7.5, HIGH = 5.8, BAY = 5.2, UP = [-8.75, -6.25], DOWN = [-5.75, -3.25], LIFT = 5.4, FOOT = -3, RISE = 2.7; // half the width; the wall with the stairs and the elevator; height; room for one Mok; where the stairs are
 export class Museum {
-  /** o: { save, input, box, pool, name(box), on: { show(cid), desk, lift, floor(n, how), leave } } */
+  /** o: { save, input, box, pool, name(box), on: { show(cid), film(el), painter(el), soon(el), artist(id), desk, lift, floor(n, how), leave } } */
   constructor(stage, o) {
-    Object.assign(this, { stage, o, q: MUSEUM, t: 0, floor: 0, live: true, paused: true, sharp: stage.detail, a: [], met: new Set() }); this.galleries = galleriesIn(o.pool);
+    Object.assign(this, { stage, o, q: MUSEUM, t: 0, floor: 0, live: true, paused: true, sharp: stage.detail, a: [], met: new Set() }); this.galleries = galleriesIn(o.pool); this.masters = mastersIn(o.pool); this.first = this.masters.length ? 1 : 0; this.top = this.first + this.galleries.length; // first: how many floors are below the galleries
     const s = this.scene = new THREE.Scene(), low = stage.detail === 'low'; s.background = new THREE.Color('#1c1512'); this.cam = new THREE.PerspectiveCamera(52, 1, 0.1, 120); s.add(new THREE.HemisphereLight('#ffffff', '#d9c4a4', 2.7)); { const fill = new THREE.DirectionalLight('#fff4e0', 0.9); fill.position.set(-6, 7, -9); s.add(fill); }
     const sun = this.sun = new THREE.DirectionalLight('#fff0d4', 1.7); sun.castShadow = true; sun.shadow.mapSize.setScalar(low ? 512 : 1536); sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 }); s.add(sun, sun.target); this.low = low;
     // What the gold and the bronze reflect: a warm room with bright windows
@@ -87,9 +90,9 @@ export class Museum {
   // ---------- one floor ----------
   /** Builds a floor (0: the reception) and puts the player there. how: door, up, down (which way on the stairs), lift. */
   async load(n, how) {
-    this.paused = true; const all = n ? this.galleries[n - 1].ids : [...new Set([this.o.pool[0], newestIn(this.o.pool, CHANGES)])]; await preload(all); if (this.gone) return false;
-    this.empty(); this.floor = n; const S = n ? FLOORS[(n - 1) % FLOORS.length] : LOBBY, room = this.room = new THREE.Group(), p = new Pile(), rows = Math.ceil(all.length / 2), top = this.galleries.length, end = this.end = n ? 1 + rows * BAY + 2.5 : 10.5, long = end - BACK, mid = (end + BACK) / 2;
-    this.works = []; this.solid = []; this.alive = []; this.spots = []; this.up = n < top; this.down = n > 0; this.doors = null; const add = (m, x, y, z, turn = 0) => { m.position.set(x, y, z); m.rotation.y = turn; room.add(m); return m; }, touch = (w, h, d, x, y, z, act) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.act = act; add(m, x, y, z); this.spots.push(m); };
+    this.paused = true; const hall = this.first && n === 1, at = n - 1 - this.first, all = hall ? [] : n ? this.galleries[at].ids : [...new Set([this.o.pool[0], newestIn(this.o.pool, CHANGES)])]; await preload(all); if (this.gone) return false;
+    this.empty(); this.floor = n; const S = hall ? PAINTERS : n ? FLOORS[at % FLOORS.length] : LOBBY, room = this.room = new THREE.Group(), p = new Pile(), rows = Math.ceil(all.length / 2), top = this.top, end = this.end = hall ? roomFor(this.masters.length) + 1.5 : n ? 1 + rows * BAY + 2.5 : 10.5, long = end - BACK, mid = (end + BACK) / 2;
+    this.works = []; this.solid = []; this.alive = []; this.spots = []; this.points = []; this.up = n < top; this.down = n > 0; this.doors = null; const add = (m, x, y, z, turn = 0) => { m.position.set(x, y, z); m.rotation.y = turn; room.add(m); return m; }, touch = (w, h, d, x, y, z, act) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.visible = false; m.act = act; add(m, x, y, z); this.spots.push(m); };
     // Floor with a hole for the stairs down, walls, skylight
     const T = 1.5; for (let x = -HALF; x < HALF; x += T) for (let z = BACK; z < end; z += T) { if (this.down && x >= -6 && x < -3 && z < FOOT) continue; const k = Math.round((x + z) / T) % 2; if (n) for (let i = 0; i < 3; i++) p.add(box(0.49, 0.3, 1.49), (k + i) % 2 ? S.f1 : S.f2, [x + 0.25 + i * 0.5, -0.15, z + T / 2]); else p.add(box(1.49, 0.3, 1.49), k ? S.f1 : S.f2, [x + T / 2, -0.15, z + T / 2]); }
     const bar = (w, h, d, tone, x, y, z) => p.add(box(w, h, d), tone, [x, y, z]); for (const s of [-1, 1]) { bar(0.4, HIGH, long, S.wall, s * (HALF + 0.2), HIGH / 2, mid); bar(0.16, 0.75, long, S.trim, s * (HALF - 0.05), 0.38, mid); bar(0.2, 0.1, long, '#e6b33f', s * (HALF - 0.07), 0.8, mid); bar(0.4, 0.4, long, '#fff8ea', s * (HALF - 0.1), HIGH - 0.2, mid); }
@@ -100,7 +103,7 @@ export class Museum {
     this.stairs(p, S); this.lift(p, S, add, touch); const plaque = (text, w, h, more) => sign([[text, 0.54, h * 0.66]], w, h, { ink: '#3a2412', paper: '#e9bf55', ...more });
     if (this.up) { add(plaque('↑ ' + this.label(n + 1), 2.8, 0.52), -7.5, 4.95, BACK + 0.04); touch(2.6, 4, 4, -7.5, 2, -5.2, 'up'); } if (this.down) { add(plaque('↓ ' + this.label(n - 1), 2.8, 0.52), -4.5, 2.95, BACK + 0.04); touch(2.6, 2.6, 3, -4.5, 1.2, -6, 'down'); }
     // Statues on plinths; behind each the drawing it was made from
-    const places = n ? all.map((c, i) => [c, i % 2 ? 1 : -1, 1.4 + Math.floor(i / 2) * BAY, KINDS[(i + n) % 3]]) : all.map((c, i) => [c, i ? 1 : -1, 1.6, i ? 'gold' : 'marble']);
+    const places = n ? all.map((c, i) => [c, i % 2 ? 1 : -1, 1.4 + Math.floor(i / 2) * BAY, KINDS[(i + at + 1) % 3]]) : all.map((c, i) => [c, i ? 1 : -1, 1.6, i ? 'gold' : 'marble']);
     for (const [c, s, z, kind] of places) {
       const x = s * (n ? 6.1 : 5.6), g = statue(c, kind, n ? 2.2 : 2.7), m = new THREE.Mesh(g, this.mats[kind]), h = n ? 0.95 : 0.8, r = n ? 0.95 : 1.25; m.castShadow = !this.low; m.receiveShadow = !this.low; add(m, x, h + 0.1, z, -s * PI / 2); this.works.push({ cid: c, x, z, r, m, k: this.works.length * 1.3 }); this.solid.push([x, z, r + 0.3]);
       p.add(cyl(r * 0.86, r * 0.92, h, 24), '#f1eadc', [x, h / 2, z]); p.add(cyl(r, r * 1.04, 0.16, 24), S.trim, [x, 0.08, z]); p.add(cyl(r * 0.95, r * 0.9, 0.14, 24), '#e6b33f', [x, h, z]); const nm = plaque(MOKI[c].name, 1.5, 0.36); add(nm, x - s * (r * 0.95 + 0.03), h * 0.52, z, -s * PI / 2); touch(r * 2, 3.6, r * 2, x, 1.8, z, c);
@@ -108,9 +111,12 @@ export class Museum {
       await new Promise(ok => setTimeout(ok)); if (this.gone || this.room !== room) return false; // the elevator keeps moving while the statues are made
     }
     // The end of the room
-    if (n) {
+    if (hall) {
+      wallUp(-HALF, HALF, end + 0.2); bar(2 * HALF, 0.75, 0.16, S.trim, 0, 0.38, end - 0.06); add(sign([[this.label(1), 0.52, 0.6]], 6.4, 0.9, { ink: S.trim }), 0.55, 4.55, BACK + 0.04); for (const s of [-1, 1]) this.plant(p, s * 8.1, end - 1);
+      if (!await buildPainters(this, { masters: this.masters, save: this.o.save, S, p, add, touch, plaque, sign, cast })) return false;
+    } else if (n) {
       wallUp(-HALF, HALF, end + 0.2); bar(2 * HALF, 0.75, 0.16, S.trim, 0, 0.38, end - 0.06); p.add(box(3.2, 0.05, end - 3.4), S.carpet, [0, 0.02, (end - 1.6) / 2]); for (const x of [-1.68, 1.68]) p.add(box(0.12, 0.06, end - 3.4), '#e6b33f', [x, 0.02, (end - 1.6) / 2]);
-      const name = this.o.name(this.galleries[n - 1].box); add(sign([[name, 0.4, 1.25], [t('{0} Moki in this gallery', all.length), 0.83, 0.42]], 10, 2.4, { ink: S.trim }), 0, 3.3, end - 0.02, PI); add(sign([[`${n} · ${name}`, 0.52, 0.6]], 6.4, 0.9, { ink: S.trim }), 0.55, 4.55, BACK + 0.04);
+      const name = this.o.name(this.galleries[at].box); add(sign([[name, 0.4, 1.25], [t('{0} Moki in this gallery', all.length), 0.83, 0.42]], 10, 2.4, { ink: S.trim }), 0, 3.3, end - 0.02, PI); add(sign([[`${n} · ${name}`, 0.52, 0.6]], 6.4, 0.9, { ink: S.trim }), 0.55, 4.55, BACK + 0.04);
       for (let z = 4; z < end - 3; z += BAY * 2) { p.add(box(2.1, 0.16, 0.75), '#8a4f2a', [0, 0.52, z]); p.add(box(2, 0.12, 0.65), S.carpet, [0, 0.64, z]); for (const x of [-0.85, 0.85]) p.add(box(0.14, 0.46, 0.6), '#e6b33f', [x, 0.24, z]); this.solid.push([-0.6, z, 0.75], [0.6, z, 0.75]); }
       for (const s of [-1, 1]) this.plant(p, s * 8, end - 1);
     } else this.reception(p, S, wallUp, add, touch, end);
@@ -118,8 +124,10 @@ export class Museum {
     room.add(p.mesh(null)); this.scene.add(room);
     const [x, z, yaw] = { door: [0, end - 2.6, PI], lift: [LIFT, -3, 0], up: [-1.4, -1.5, 0.05], down: [-1.4, -1.5, 0.05] }[how]; this.pos.set(x, 0, z); this.face = this.yaw = yaw; this.look = null; this.back = undefined; this.pal.place(x + 1.2, 0, z + (yaw === PI ? 0.8 : -0.3), yaw); this.met = new Set([how, ...(how === 'up' ? ['down'] : how === 'down' ? ['up'] : [])]); this.speed = 0; this.open = how === 'lift' ? 1 : 0; this.lane = null; return true;
   }
-  /** "2 · name of the artist", or the reception. */
-  label(n) { return n ? `${n} · ${this.o.name(this.galleries[n - 1].box)}` : t('Reception'); }
+  /** What is on a floor: the seven painters, the name of an artist, or the reception. */
+  title(n) { return !n ? t('Reception') : this.first && n === 1 ? t('The seven painters') : this.o.name(this.galleries[n - 1 - this.first].box); }
+  /** The same with the number of the floor in front. */
+  label(n) { return n ? `${n} · ${this.title(n)}` : this.title(n); }
   plant(p, x, z) { p.add(cyl(0.42, 0.3, 0.62, 12), '#fffaf0', [x, 0.31, z]); p.add(cyl(0.44, 0.44, 0.1, 12), '#e6b33f', [x, 0.6, z]); for (let i = 0; i < 9; i++) { const a = i * 2.4, b = 0.25 + (i % 3) * 0.2; p.add(cone(0.16, 1.5, 4), i % 2 ? '#3f8450' : '#61a549', [x + Math.cos(a) * b * 0.9, 1.25, z + Math.sin(a) * b * 0.9], [Math.sin(a) * b, 0, -Math.cos(a) * b]); } this.solid.push([x, z, 0.62]); }
   /** The real drawing on the wall, in a golden frame, with a lamp and the name. */
   hang(c, s, z, p, plaque, add, touch) {
@@ -144,8 +152,8 @@ export class Museum {
     p.add(box(3, 0.05, end - 0.3), S.carpet, [0, 0.02, end / 2 - 0.2]); for (const x of [-1.58, 1.58]) p.add(box(0.12, 0.06, end - 0.3), '#e6b33f', [x, 0.02, end / 2 - 0.2]);
     // The desk, somebody behind it, and the board that tells what is on which floor
     p.add(box(4, 1.05, 0.9), '#8a4f2a', [0, 0.53, -3]); p.add(box(4.3, 0.14, 1.15), '#fffaf0', [0, 1.12, -3]); for (const x of [-1.3, 0, 1.3]) p.add(box(1, 0.7, 0.05), '#a5683a', [x, 0.55, -2.53]); p.add(box(4, 0.12, 0.95), '#e6b33f', [0, 0.1, -3]); p.add(cone(0.16, 0.16, 12), '#e6b33f', [1.3, 1.27, -2.8]); for (let i = 0; i < 4; i++) p.add(box(0.5, 0.04, 0.36), ['#b8392f', '#2f8f86', '#3f68b0', '#fffaf0'][i], [-1.3, 1.21 + i * 0.04, -2.9], [0, i * 0.12, 0]); this.solid.push([-1.5, -3, 0.95], [-0.5, -3, 0.95], [0.5, -3, 0.95], [1.5, -3, 0.95]);
-    const list = this.galleries, H = Math.min(4, 1.15 + (list.length + 1) * 0.52), row = (i, a, b) => { const y = (0.98 + i * 0.52) / H; return [[a, y, 0.36, 'left', 0.07, '#ffcf52'], [b, y, 0.33, 'left', 0.2, '#fff6e0']]; };
-    add(sign([[t('Moki Museum'), 0.42 / H, 0.46, 'center', 0.5, '#ffcf52'], ...[...list].reverse().flatMap((g, i) => row(i, String(list.length - i), `${this.o.name(g.box)} · ${g.ids.length} Moki`)), ...row(list.length, 'P', t('Reception'))], 6, H, { paper: '#4a1f2a', frame: '#e6b33f' }), 0.55, 1.45 + H / 2, BACK + 0.06);
+    const top = this.top, gap = Math.min(0.52, 2.85 / top), H = Math.min(4, 1.15 + (top + 1) * gap), row = (i, a, b) => { const y = (0.98 + i * gap) / H; return [[a, y, 0.36, 'left', 0.07, '#ffcf52'], [b, y, 0.33, 'left', 0.2, '#fff6e0']]; };
+    add(sign([[t('Moki Museum'), 0.42 / H, 0.46, 'center', 0.5, '#ffcf52'], ...Array.from({ length: top }, (_, i) => { const n = top - i, g = this.galleries[n - 1 - this.first]; return row(i, String(n), this.title(n) + (g ? ` · ${g.ids.length} Moki` : '')); }).flat(), ...row(top, 'P', t('Reception'))], 6, H, { paper: '#4a1f2a', frame: '#e6b33f' }), 0.55, 1.45 + H / 2, BACK + 0.06);
     this.guide = makePerson({ face: 1, height: 6, build: 4, hair: 2, hairColor: 3, skin: 1, shirt: 0, legs: 1, legsColor: 1, cap: 0, capColor: 0 }); this.guide.root.position.set(0, 0, -4.3); this.room.add(this.guide.root); touch(4.2, 2.6, 2.4, 0, 1.3, -3.6, 'desk');
   }
   empty() { const r = this.room; if (!r) return; this.guide?.dispose(); this.guide = null; this.scene.remove(r); const keep = new Set(Object.values(this.mats)); r.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { if (keep.has(m)) return; m.map?.dispose(); m.dispose(); }); }); this.room = null; this.works = []; }
@@ -158,7 +166,7 @@ export class Museum {
       pointercancel: () => { from = tap = null; }, wheel: e => { this.far = clamp(this.far + Math.sign(e.deltaY) * 0.6, 3, 9); } };
     for (const k in hear) b.addEventListener(k, hear[k], { passive: true }); this.unwatch = () => { b.style.cursor = ''; for (const k in hear) b.removeEventListener(k, hear[k]); };
   }
-  act(what) { const { on } = this.o; if (what === 'lift') on.lift(); else if (what === 'desk') on.desk(); else if (what === 'up') on.floor(this.floor + 1, 'up'); else if (what === 'down') on.floor(this.floor - 1, 'down'); else on.show(what); }
+  act(what) { const { on } = this.o; if (what === 'lift') on.lift(); else if (what === 'desk') on.desk(); else if (what === 'up') on.floor(this.floor + 1, 'up'); else if (what === 'down') on.floor(this.floor - 1, 'down'); else { const [kind, id] = what.split(':'); id ? on[kind](id) : on.show(what); } }
   /** Coming close does the same as a tap, once until the player goes away again. */
   close(what, d, near, away = near + 1.1) { if (d > away) this.met.delete(what); else if (d < near && !this.met.has(what) && !this.paused) { this.met.add(what); this.act(what); } }
   follow(cid) { if (this.pal?.cid === cid) return; const was = this.pal?.pos.clone(); this.pal?.rig.dispose(); if (this.pal?.ring) { this.scene.remove(this.pal.ring); } this.pal = new Actor(this, cid, 2, 1.25); const p = was || this.pos; this.pal.place(p.x, p.y, p.z, this.face); }
@@ -171,12 +179,12 @@ export class Museum {
     const way = !this.floor && Math.abs(x) < 1.4 ? this.end + 0.4 : this.end - 0.5; p.x = x; p.z = Math.min(z, way); for (const [a, b, r] of this.solid) { const dx = p.x - a, dz = p.z - b, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = a + dx / d * r; p.z = b + dz / d * r; } } p.y = this.high(p);
     const a = this.pal, dx = p.x + Math.sin(this.face + 1.9) * 1.3 - a.pos.x, dz = p.z + Math.cos(this.face + 1.9) * 1.3 - a.pos.z, e = Math.hypot(dx, dz), v = e > (this.chase ? 0.3 : 1.4) ? Math.min(7.5, e * 5) : 0; this.chase = v > 0; a.moving = Math.min(1, v / 4); if (v) { a.pos.x += dx / e * v * dt; a.pos.z = Math.max(a.pos.z + dz / e * v * dt, p.z < BACK + 0.4 ? p.z : BACK + 0.6); a.face = Math.atan2(dx, dz); } for (const [X, Z, r] of this.solid) { const u = a.pos.x - X, w = a.pos.z - Z, d = Math.hypot(u, w) || 0.01; if (d < r) { a.pos.x = X + u / d * r; a.pos.z = Z + w / d * r; } } a.pos.y = a.floor = this.high(a.pos);
     if (!this.floor && p.z > this.end) return this.o.on.leave(); if (this.up && p.x < -6 && p.z < BACK + 0.15) return this.act('up'); if (this.down && p.x > -6 && p.x < -3 && p.z < BACK + 0.5) return this.act('down');
-    this.close('lift', Math.hypot(p.x - LIFT, p.z - BACK), 1.35, 2.2); if (!this.floor) this.close('desk', Math.hypot(Math.max(0, Math.abs(p.x) - 1.5), p.z + 3), p.z > -3 ? 1.35 : 0, 2.4); for (const w of this.works) this.close(w.cid, Math.hypot(p.x - w.x, p.z - w.z), w.r + 0.55, w.r + 1.5);
+    this.close('lift', Math.hypot(p.x - LIFT, p.z - BACK), 1.35, 2.2); if (!this.floor) this.close('desk', Math.hypot(Math.max(0, Math.abs(p.x) - 1.5), p.z + 3), p.z > -3 ? 1.35 : 0, 2.4); for (const w of this.works) this.close(w.cid, Math.hypot(p.x - w.x, p.z - w.z), w.r + 0.55, w.r + 1.5); for (const w of this.points) this.close(w.act, Math.hypot(p.x - w.x, p.z - w.z), w.near, w.away);
   }
   tick(raw) {
     const dt = Math.min(0.05, raw); this.t += dt; if (!this.room || !this.live) return; if (!this.paused) this.step(dt); if (!this.live || !this.room) return; const busy = this.paused, p = this.pos;
     this.kid.root.position.copy(p); this.kid.root.rotation.y = this.face; this.kid.update(this.t, dt, { speed: busy ? 0 : this.speed }); if (busy) this.pal.moving = 0; this.pal.show(this.t, dt); if (this.guide) { const d = Math.hypot(p.x, p.z + 4.3); this.guide.root.rotation.y = clamp(Math.atan2(p.x, p.z + 4.3), -1, 1); this.guide.update(this.t, dt, { wave: d > 3 && d < 14 }); }
-    for (const w of this.works) w.m.rotation.y = w.k + this.t * 0.4; const near = Math.hypot(p.x - LIFT, p.z - BACK) < 3.2; if (near !== this.wide) { this.wide = near; if (!busy) sfx.count?.(near); } this.open += ((near ? 1 : 0) - this.open) * (1 - Math.exp(-5 * dt)); for (const d of this.doors) d.position.x = LIFT + d.side * (0.6 + this.open * 1.08);
+    for (const f of this.alive) f(this.t); for (const w of this.works) w.m.rotation.y = w.k + this.t * 0.4; const near = Math.hypot(p.x - LIFT, p.z - BACK) < 3.2; if (near !== this.wide) { this.wide = near; if (!busy) sfx.count?.(near); } this.open += ((near ? 1 : 0) - this.open) * (1 - Math.exp(-5 * dt)); for (const d of this.doors) d.position.x = LIFT + d.side * (0.6 + this.open * 1.08);
     const z = clamp(p.z, BACK + 6, Math.max(BACK + 6, this.end - 5)); this.sun.target.position.set(0, 0, z); this.sun.position.set(5, 17, z + 7);
   }
   views(w, h) {
