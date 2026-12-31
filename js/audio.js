@@ -62,6 +62,8 @@ export const TRACKS = {
   kyoto:    { file: 'kyoto.mp3',    from: 61.372, to: 157.372 },
   newyork:  { file: 'newyork.mp3',  from: 29.804, to: 129.978 },
   savanna:  { file: 'savanna.mp3',  from: 27.301, to: 104.72 },
+  glassbay: { file: 'glassbay.mp3', from: 27.79, to: 110.45 },  // calm, for walking round the island (Gemini)
+  palms:    { file: 'palms.mp3',    from: 27.29, to: 91.26 },   // calm, for walking round the island (Gemini)
 };
 const FADE = 0.03, KEEP = 2; // a decoded song needs about 50 MB, so only the last two stay in memory
 const loaded = new Map(); // id -> promise of the decoded song
