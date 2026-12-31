@@ -61,7 +61,7 @@ try {
   if (['low', 'high'].includes(s.detail)) save.detail = s.detail;
   save.arena = knownArena(s.arena); save.chart = cleanChart(s.chart);
   if (Array.isArray(s.bench)) { const was = new Set(s.bench); save.bench = [...was].filter(id => Object.hasOwn(MOKI, id)); save.gaps = Math.min(BENCH_MAX, was.size) - save.bench.length; } // Moki that have left the game make room for others
-  if (Array.isArray(s.hidden)) { const h = BOXES.filter(b => s.hidden.includes(b)); if (visible(h).length > 1) save.hidden = h; }
+  // nobody is hidden any more: the Library, where Moki were hidden and shown again, is not in the menu
   if (s.party && typeof s.party === 'object') save.party = s.party; // checked in js/games/party.js
   useKeys(s.keys); save.sound = s.sound !== false; for (const k of ['music', 'sfx', 'voice']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
@@ -111,7 +111,7 @@ $('#sound').onclick = () => { sfx.tap(); askSound(document.body); };
 // ---------- navigation ----------
 function go(to) {
   screen = to; document.body.dataset.screen = to;
-  document.querySelectorAll('nav button').forEach(b => (b.dataset.go === (to === 'safari' ? 'games' : to) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.querySelectorAll('nav button').forEach(b => (b.dataset.go === to ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   draw(); scrollTo(0, 0); menuMusic(to === 'lobby' ? 'lobby' : 'home');
 }
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); leaveSafari(); dexBack = null; go(b.dataset.go); }; });
@@ -119,7 +119,7 @@ $('#top h1').onclick = () => $('nav [data-go=home]').click(); // the name of the
 function chooseLang(l) {
   save.lang = l; setLang(l);
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
-  const names = { dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Battle'), games: t('Games'), settings: t('Settings') };
+  const names = { safari: t('Safari'), dex: t('Mokopedia'), lib: t('Library'), train: t('Training'), lobby: t('Battle'), games: t('Games'), settings: t('Settings') };
   document.querySelectorAll('nav button').forEach(b => { if (names[b.dataset.go]) b.textContent = names[b.dataset.go]; else b.title = b.ariaLabel = t('Home'); });
   soundName(); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
@@ -158,7 +158,7 @@ function wireBench() { page.querySelectorAll('[data-tolib]').forEach(b => { b.on
 // The Mok in the page: drag (or arrow keys) turns it, a tap makes it move.
 function showMok(h = $('.hole')) {
   let last = null, moved = 0;
-  stage.showcase(sel, h, screen === 'dex' && h.closest('dialog') ? MOKI[sel].el : null); // in the book the page is the background
+  stage.showcase(sel, h, screen === 'dex' && h.closest('dialog:not(.artbook)') ? MOKI[sel].el : null); // in the book the page is the background
   h.onpointerdown = e => { if (e.button) return; last = [e.clientX, e.clientY, e.timeStamp]; moved = 0; h.setPointerCapture(e.pointerId); };
   h.onpointermove = e => {
     if (!last) return;
@@ -190,10 +190,33 @@ const mokInfo = (c, more = '') => `
 let dexBack = null; // set while the computer at home shows the Mokopedia
 function drawDex() {
   const all = visible().sort(byNumber); if (!all.includes(sel)) sel = all[0];
-  drawBook({ page, ids: all, sel, thumbs: () => thumbs, stage, select: id => { sel = id; }, show: h => showMok(h), drawing: showDrawing, chips: typeChips, creators: c => esc(creators(c)), date: longDate, metric, after: typeCount(all) });
-  page.querySelectorAll('.count [data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); drawDex(); scrollTo(0, 0); }; });
+  drawBook({ page, ids: all, sel, thumbs: () => thumbs, stage, select: id => { sel = id; }, show: h => showMok(h), drawing: showDrawing, chips: typeChips, creators: c => esc(creators(c)), date: longDate, metric, after: artShelf(all) });
+  page.querySelectorAll('[data-artist]').forEach(b => { b.onclick = () => openArtBook(b.dataset.artist); });
+  $('[data-types]', page).onclick = () => openTypes(all);
   if (dexBack) { page.insertAdjacentHTML('beforeend', `<button class="btn main backhome">← ${t('Back home')}</button>`); $('.backhome', page).onclick = () => { const back = dexBack; dexBack = null; sfx.tap(); stage.hide(); back(); }; }
   scrollTo(0, 0);
+}
+// Under the book: one closed book for each of the four artists, which opens in a window with only that artist's Moki inside,
+// and a fifth, "Types", which unfolds into a poster of how many Moki there are of every type.
+const drawnBy = (ids, box) => ids.filter(id => MOKI[id].by.includes(box));
+const artShelf = all => `<section class="artshelf"><h3>${t('Books of the artists')}</h3><div>${BOXES.map(b => { const n = drawnBy(all, b).length;
+  return `<button class="shut" data-artist="${b}" ${n ? '' : 'disabled'}><b>${floorName(b)}</b><i aria-hidden="true">✦</i><span>${t('{0} Moki', n)}</span></button>`; }).join('')}<button class="shut" data-types><b>${t('Types')}</b><i aria-hidden="true">◈</i><span>${t('{0} types', TYPES.length)}</span></button></div></section>`;
+function openTypes(all) {
+  sfx.tap();
+  dialog(document.body, `${typeCount(all)}<button class="btn main">${t('Close')}</button>`, d => {
+    d.classList.add('wide', 'poster');
+    d.querySelectorAll('[data-mok]').forEach(b => { b.type = 'button'; b.onclick = () => { const id = b.dataset.mok; d.close(); sel = id; sfx.cry(id); drawDex(); scrollTo(0, 0); }; }); // the book opens at that Mok
+  });
+}
+function openArtBook(box) {
+  const ids = drawnBy(visible(), box).sort(byNumber), was = sel, y = scrollY, gl = $('#gl'); let chosen = ids[0];
+  sfx.tap(); stage.hide(); sel = chosen;
+  const d = document.createElement('dialog'); d.className = 'artbook';
+  d.innerHTML = `<header><h2>${t('The book of {0}', floorName(box))}</h2><button class="btn" data-shut autofocus>✕ ${t('Close')}</button></header><div class="artpage"></div>`;
+  document.body.append(d); d.append(gl); d.showModal();
+  drawBook({ page: $('.artpage', d), ids, sel: chosen, thumbs: () => thumbs, stage, select: id => { sel = chosen = id; }, show: h => showMok(h), drawing: showDrawing, chips: typeChips, creators: c => esc(creators(c)), date: longDate, metric });
+  $('[data-shut]', d).onclick = () => { sfx.tap(); d.close(); };
+  d.onclose = () => { stage.hide(); $('#top').before(gl); d.remove(); sel = was; if (screen === 'dex') { drawDex(); scrollTo(0, y); $(`[data-artist="${box}"]`)?.focus({ preventScroll: true }); } };
 }
 /** How many Moki there are of every type, so that everybody sees what is still to be drawn. */
 function typeCount(all) {
@@ -204,11 +227,11 @@ function typeCount(all) {
 }
 /** The drawing beside the 3D model. The canvas moves into the popup, because nothing outside can be drawn above it. */
 function showDrawing(c) {
-  const gl = $('#gl');
+  const gl = $('#gl'), back = gl.parentNode, next = gl.nextSibling; // the canvas may already be in the window of an artist's book
   dialog(document.body, `<h2>${c.name}</h2><div class="pair" data-el="${c.el}"><figure><img src="${c.drawing}" alt="${t('The drawing of {0}', c.name)}"><figcaption>${t('Drawing')}</figcaption></figure>
     <figure><button type="button" class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><figcaption>${t('In the game')}</figcaption></figure></div><button class="btn main" autofocus>${t('Close')}</button>`, d => {
     d.classList.add('wide'); d.append(gl); stage.turn = null; showMok($('.hole', d)); // facing the player
-    d.onclose = () => { $('#top').before(gl); d.remove(); if (screen === 'dex' && !fight && !choice) showMok(); $('#drawing')?.focus({ preventScroll: true }); };
+    d.onclose = () => { back.insertBefore(gl, next); d.remove(); if (screen === 'dex' && !fight && !choice) showMok($('.artbook .tome .hole') || $('.hole')); $('#drawing')?.focus({ preventScroll: true }); };
   });
 }
 

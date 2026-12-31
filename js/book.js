@@ -1,5 +1,5 @@
 // The Mokopedia as a big book. On top a strip with a card for every Mok; below, two pages: the Mok in 3D with its drawing on the left, all about it on the right.
-// Turning is a leaf that swings over the spine; choosing a card far away flips quickly through the pages in between.
+// Turning is a leaf that swings over the spine; choosing a card far away sends a flurry of leaves over it.
 import { MOKI, ELEMENTS, SKILLS } from './data.js';
 import { finalSkills } from './rules.js';
 import { numberText } from './numbers.js';
@@ -47,7 +47,7 @@ export function drawBook(opts) {
 }
 addEventListener('keydown', e => {
   const d = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[e.key];
-  if (!d || !o?.page.querySelector('.mokobook') || document.querySelector('dialog[open]') || e.target.closest?.('.hole, input, select, textarea')) return;
+  if (!d || !o?.page.querySelector('.mokobook') || [...document.querySelectorAll('dialog[open]')].some(d => !d.contains(o.page)) || e.target.closest?.('.hole, input, select, textarea')) return;
   e.preventDefault(); turnTo(o.ids[o.ids.indexOf(target) + d]);
 });
 
@@ -85,18 +85,20 @@ async function turnTo(id) {
   const need = [shown, id].filter(k => !stills[k]);
   if (need.length) { await Promise.race([preload(need).then(() => take(need)), new Promise(ok => setTimeout(ok, 900))]); if (!live()) return; }
   o.stage.hide(); tome.querySelectorAll('.turning').forEach(x => x.remove());
-  // a few of the pages in between, so that a far card is still quickly reached
-  const n = Math.min(6, Math.abs(b - a)), path = Array.from({ length: n + 1 }, (_, k) => Math.round(a + (b - a) * k / n)), fwd = b > a, ms = n === 1 ? 750 : Math.max(170, 900 / n);
-  for (let k = 0; k < n; k++) {
-    const [l0, r0] = pages(o.ids[path[k]], path[k]), [l1, r1] = pages(o.ids[path[k + 1]], path[k + 1]);
-    tome.innerHTML = (fwd ? l0 + r1 : l1 + r0) + `<div class="turning ${fwd ? 'fwd' : 'back'}" inert><div class="face front">${fwd ? r0 : l0}<i></i></div><div class="face rear">${fwd ? l1 : r1}<i></i></div></div>`;
-    stack(path[k + 1]);
-    const leaf = $('.turning', tome), end = fwd ? -180 : 180, timing = { duration: ms, easing: n === 1 ? 'cubic-bezier(.45,.05,.3,1)' : 'linear', fill: 'forwards' };
-    sfx.tap();
-    const swing = leaf.animate([{ transform: 'rotateY(0deg) scaleY(1)' }, { transform: `rotateY(${end / 2}deg) scaleY(1.045)`, offset: 0.5 }, { transform: `rotateY(${end}deg) scaleY(1)` }], timing);
+  const fwd = b > a, far = Math.abs(b - a) > 1, [l0, r0] = pages(shown, a), [l1, r1] = pages(id, b), end = fwd ? -180 : 180;
+  // The next page: one leaf. Further away: several leaves one after the other, and only the first and the last side of them are drawn.
+  const n = far ? Math.min(7, 3 + Math.floor(Math.abs(b - a) / 4)) : 1, ms = far ? 420 : 750, gap = far ? 65 : 0, paper = `<div class="leaf-page paper"></div>`;
+  const face = (side, html) => `<div class="face ${side}">${html}<i></i></div>`;
+  tome.innerHTML = (fwd ? l0 + r1 : l1 + r0) + Array.from({ length: n }, (_, k) => `<div class="turning ${fwd ? 'fwd' : 'back'}" inert>${face('front', k ? paper : fwd ? r0 : l0)}${face('rear', k < n - 1 ? paper : fwd ? l1 : r1)}</div>`).join('');
+  stack(b);
+  const done = [...tome.querySelectorAll('.turning')].map((leaf, k) => {
+    const timing = { duration: ms, delay: k * gap, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' }; // the top leaf leaves first, and lands at the bottom of the other pile
+    const swing = leaf.animate([{ transform: 'rotateY(0deg) scaleY(1)', zIndex: 2 + n - k }, { transform: `rotateY(${end / 2}deg) scaleY(1.045)`, zIndex: 3 + n, offset: 0.5 }, { transform: `rotateY(${end}deg) scaleY(1)`, zIndex: 2 + k }], timing);
     leaf.querySelectorAll('.face > i').forEach(i => i.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], timing)); // the light running over the bent paper
-    await Promise.race([swing.finished.catch(() => {}), new Promise(ok => setTimeout(ok, ms + 300))]);
-    if (!live()) return;
-  }
+    setTimeout(() => live() && sfx.tap(), k * gap);
+    return swing.finished.catch(() => {});
+  });
+  await Promise.race([Promise.all(done), new Promise(ok => setTimeout(ok, ms + n * gap + 300))]);
+  if (!live()) return;
   open(id);
 }

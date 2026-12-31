@@ -572,3 +572,15 @@ body.book{background:radial-gradient(#2a2350,#0b0918 70%) fixed}body.book #gl{z-
 .marks button[aria-current=true]{width:36px;filter:brightness(1.18)}
 @media (orientation:landscape) and (max-height:500px){.bound{margin-right:28px}.marks{top:10px;bottom:10px;gap:3px;margin-left:7px}.marks button{width:22px;font:800 11px/22px Grandstander,sans-serif}.marks button[aria-current=true]{width:27px}}
 .backhome{position:fixed;left:50%;translate:-50% 0;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;box-shadow:0 4px 16px #0008}
+/* the closed books of the four artists, and the window in which one is open */
+.artshelf{margin-top:18px}.artshelf>div{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;padding-top:12px}
+.artshelf .shut{position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;width:128px;height:172px;padding:14px 10px 12px 18px;border:0;border-radius:4px 12px 12px 4px;background:linear-gradient(90deg,#0006 0 10px,#fff2 11px,#0000 14px),var(--cover);color:#ffe9ad;box-shadow:3px 3px 0 #efe4c4,5px 5px 0 #c9bd9a,8px 9px 14px #0008;transition:translate .15s;cursor:pointer}
+.artshelf .shut:hover{translate:0 -6px}.artshelf .shut:disabled{opacity:.45;translate:none}
+.artshelf .shut b{font-size:17px;line-height:1.2;text-align:center}.artshelf .shut i{font-style:normal;font-size:34px;border:2px solid #e6b33f;border-radius:50%;width:58px;height:58px;display:grid;place-content:center}.artshelf .shut span{font-size:13px}
+[data-artist=c1]{--cover:#7a2f2a}[data-artist=c2]{--cover:#245a45}[data-artist=c3]{--cover:#8a6410}[data-artist=c4]{--cover:#2d4a80}[data-types]{--cover:#5a3a78}
+dialog.artbook{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:radial-gradient(#2a2350,#0b0918 70%);overflow:auto}
+dialog.artbook>header{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1090px;margin:0 auto 8px}dialog.artbook>header h2{font-size:22px}
+.artpage{max-width:1090px;margin:0 auto}.artpage .mokobook{--h:calc(100dvh - 190px)}
+@media (orientation:landscape) and (max-height:500px){.artpage .mokobook{--h:calc(100dvh - 135px)}dialog.artbook>header{margin-bottom:4px}dialog.artbook>header h2{font-size:18px}.artshelf .shut{width:112px;height:148px}}
+.leaf-page.paper{background:repeating-linear-gradient(#0000 0 25px,#8a7a5a2e 25px 26px),#f6efdc}
+dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px)}dialog.poster .count{margin:0;border:0;padding:0}
