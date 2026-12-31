@@ -6,6 +6,7 @@ import {
 } from './data.js';
 import * as R from './rules.js';
 import { numberText, byNumber } from './numbers.js';
+import { initTurn } from './turn.js';
 import { CHART, TYPES, cleanChart, factorOf, nextCell } from './types.js';
 import { CHANGES } from './changelog.js';
 import { changeList, longDate as dateIn } from './changelist.js';
@@ -742,4 +743,5 @@ splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && 
 preload([sel]).then(() => preloadQuietly([...new Set([...save.bench, ...visible(), ...Object.keys(MOKI)])]));
 
 // For the automatic tests
+initTurn({ hold: () => theMatch()?.hold(), go: () => { if (theMatch() && !document.querySelector('dialog[open]')) theMatch().go(); } });
 window.__mokomo = { stage, get fight() { return fight; }, get net() { return net; }, get choice() { return choice; }, musicPlace, musicName, getLang, save, get match() { return theMatch(); }, get trip() { return exploring(); }, play };

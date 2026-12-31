@@ -97,7 +97,7 @@ Name, type, attacks, material, size and colours of a finished Mok can be changed
 - [ ] Polish texts in `js/i18n.js`
 - [ ] Compared with the design sheet from the front, side and back
 - [ ] Stored files made with `node tools/moki-files/make.mjs`, last of all changes to the model or its colours, and `node tests/moki-files.test.mjs` passes
-- [ ] Name fits its tile on a phone (390 px wide)
+- [ ] Name fits its tile on a phone held sideways (844 × 390; the game is not played upright)
 - [ ] `node tests/texts.test.mjs` and `node tests/rules.test.mjs` pass (ignore the balance report for now)
 - [ ] `tests/duel.cjs` passes, with the new Mok as one of the fighters
 - [ ] New version at the top of `js/changelog.js`, in English and Polish, every change with its kind in front, as in `New Moki · ...` (devices notice changed Moki by themselves)

@@ -393,6 +393,7 @@ export const PL = {
   'The two devices have different versions of Mokomo. Reload the page on both.': 'Na urządzeniach są różne wersje Mokomo. Odświeżcie stronę na obu.',
   'That room is already full.': 'Ten pokój jest już pełny.', 'The connection was lost. Open or join a room again.': 'Połączenie zostało przerwane. Załóż pokój albo dołącz ponownie.',
   'Room not found. Check the code.': 'Nie ma takiego pokoju. Sprawdź kod.', 'Can’t reach the matchmaking server. Check your internet and try again.': 'Brak połączenia z serwerem gry. Sprawdź internet i spróbuj ponownie.',
+  'Turn your phone': 'Obróć telefon', 'Mokomo is played sideways.': 'W Mokomo gra się w poziomie.',
   'This browser can’t do live connections.': 'Ta przeglądarka nie obsługuje gry online.', 'Matchmaking library missing.': 'Nie udało się wczytać modułu gry online.', 'No answer from that room. Are both phones online?': 'Pokój nie odpowiada. Czy oba telefony mają internet?',
   'The other player': 'Drugi gracz',
   // Battle

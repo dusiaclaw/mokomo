@@ -8,7 +8,7 @@ Needs a web server (opening `index.html` directly does not work):
 
     python -m http.server 8771
 
-Then open http://localhost:8771. One player presses **Host a game** and shares the 4-character code or link; the other joins, the host chooses the arena and the battle starts. There is also a practice battle against the computer.
+Then open http://localhost:8771. **On a phone the game is played in landscape**: held upright it asks to be turned (`js/turn.js`). One player presses **Host a game** and shares the 4-character code or link; the other joins, the host chooses the arena and the battle starts. There is also a practice battle against the computer.
 
 ## Rules
 - 100 skill points per Mok over Health, Attack, Defence, Speed and Luck (50 at most in one), plus a small natural gift.

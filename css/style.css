@@ -512,3 +512,18 @@ body[data-screen=games]:not(.fight)::before{background:linear-gradient(#141f25c9
 .lobby{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.chooser .mine{display:flex;flex-direction:column;align-items:center}.chooser .mine img{width:100%;height:130px;object-fit:contain}.chooser .faces{max-height:340px;overflow-y:auto;padding-right:2px}.chooser .mine small{color:var(--dim)}
 @media (max-width:1100px){.lobby{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lobby>.col:last-child{grid-column:1/-1}}
 @media (max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}.chooser .faces{max-height:220px}.chooser .mine img{height:90px}}
+
+/* A phone held upright: turn it */
+#turn:popover-open{position:fixed;inset:0;width:100%;height:100%;margin:0;border:0;padding:24px;background:var(--night);color:var(--paper,#f4ecd8);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center}
+#turn i{width:70px;height:120px;border:6px solid var(--torch);border-radius:14px;animation:turnphone 2.2s ease-in-out infinite}
+@keyframes turnphone{0%,25%{rotate:0deg}65%,100%{rotate:-90deg}}
+@media (prefers-reduced-motion:reduce){#turn i{animation:none;rotate:-90deg}}
+/* A phone held sideways: the top is one low row, so that the game has the height */
+@media (orientation:landscape) and (max-height:500px){
+  #top{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding-top:4px;padding-bottom:4px;min-height:0}
+  #top>h1,#top>.verno{display:none}
+  #top nav{order:-1;flex:1;min-width:0;flex-wrap:nowrap;justify-content:space-between;margin:0;padding:3px}
+  #top button{min-height:36px;padding:4px 8px;font-size:15px}
+  #top .lang{flex:none}
+  .chooser .mine{min-height:0}.chooser .mine img{height:80px}.chooser .faces{max-height:190px}
+}
