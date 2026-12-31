@@ -22,8 +22,8 @@ export const canGrow = (s, cid, pool) => { const m = s.caught[cid]; return !!(m 
 export function grow(s, cid, pool = Object.keys(MOKI), rnd = Math.random) { const m = s.caught[cid], all = freeForms(s, cid, pool), to = all[Math.floor(rnd() * all.length)]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
 // Every type lives somewhere, so a new Mok finds its home by itself. lv: how strong the wild Moki are; arena: where the battles are fought; songs: what is played there in turn, the first one first (js/audio.js).
 export const REGIONS = {
-  meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', songs: ['glassbay', 'palms', 'jaslo', 'krakow', 'alps', 'lake', 'paris', 'savanna'] },
-  beach:   { name: 'The Beach', els: ['tide', 'sky', 'psychic', 'ice', 'electric', 'poison'], lv: [3, 10], arena: 'sardinia', songs: ['palms', 'glassbay', 'sardinia', 'liguria', 'island', 'kyoto', 'newyork'] },
+  meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', songs: ['glassbay', 'palms', 'saltwater', 'afternoon', 'jaslo', 'krakow', 'alps', 'lake', 'paris', 'savanna'] },
+  beach:   { name: 'The Beach', els: ['tide', 'sky', 'psychic', 'ice', 'electric', 'poison'], lv: [3, 10], arena: 'sardinia', songs: ['palms', 'glassbay', 'afternoon', 'saltwater', 'sardinia', 'liguria', 'island', 'kyoto', 'newyork'] },
   volcano: { name: 'The Volcano', els: ['ember', 'rock', 'ground', 'drake', 'steel', 'ghost', 'dark'], lv: [6, 16], arena: 'volcano', songs: ['volcano', 'ruins', 'egypt', 'mushroom', 'stadium'] },
 };
 export const regionsOf = cid => Object.keys(REGIONS).filter(r => typesOf(MOKI[cid]).some(e => REGIONS[r].els.includes(e)));

@@ -64,6 +64,8 @@ export const TRACKS = {
   savanna:  { file: 'savanna.mp3',  from: 27.301, to: 104.72 },
   glassbay: { file: 'glassbay.mp3', from: 27.79, to: 110.45 },  // calm, for walking round the island (Gemini)
   palms:    { file: 'palms.mp3',    from: 27.29, to: 91.26 },   // calm, for walking round the island (Gemini)
+  saltwater: { file: 'saltwater.mp3', from: 11.0, to: 154.03 },  // calm, for walking round the island (Gemini)
+  afternoon: { file: 'afternoon.mp3', from: 27.19, to: 91.16 },  // calm, for walking round the island (Gemini)
 };
 const FADE = 0.03, KEEP = 2; // a decoded song needs about 50 MB, so only the last two stay in memory
 const loaded = new Map(); // id -> promise of the decoded song
