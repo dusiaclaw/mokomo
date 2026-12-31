@@ -9,7 +9,7 @@ import { MOKI } from '../data.js';
 import { t } from '../i18n.js';
 import { sfx } from '../audio.js';
 import { makePerson } from './person.js';
-import { gable, glow, picture, star } from './temples.js';
+import { gable, glow, picture, star, doors } from './temples.js';
 import { galleriesIn, newestIn, mastersIn } from './rules.js';
 import { buildPainters, roomFor } from './painters.js';
 import { CHANGES } from '../changelog.js';
@@ -39,15 +39,15 @@ export function buildMuseum(y) {
   for (const x of [-6, -3.9, -1.75, 1.75, 3.9, 6]) { p.add(cyl(0.36, 0.43, 4.7, 14), '#fffaf0', [x, 2.6, 5]); p.add(box(1.05, 0.3, 1.05), stone, [x, 0.3, 5]); p.add(box(1.05, 0.32, 1.05), gold, [x, 5, 5]); }
   p.add(box(13.4, 0.75, 2.9), cream, [0, 5.5, 4.3]); p.add(box(13.7, 0.2, 3.2), gold, [0, 5.95, 4.3]); p.add(gable(13.8, 3, 2.3), '#2f8f86', [0, 6.05, 4.3]); p.add(gable(11.4, 0.14, 1.75), '#fffaf0', [0, 6.18, 5.85]);
   // Door, windows and banners in the colours of the floors
-  p.add(box(3, 3.9, 0.3), gold, [0, 2, 3.4]); p.add(box(2.4, 3.5, 0.4), '#2a1a20', [0, 1.8, 3.42]); for (const s of [-1, 1]) { p.add(box(1.15, 3.4, 0.12), '#8a4f2a', [s * 1.65, 1.8, 4], [0, s * 1.05, 0]); p.add(box(1.4, 3.1, 0.14), gold, [s * 2.95, 2.9, 3.36]); p.add(box(1.1, 2.8, 0.18), blue, [s * 2.95, 2.9, 3.37]); p.add(box(0.95, 3, 0.06), FLOORS[s > 0 ? 1 : 0].carpet, [s * 4.85, 3, 3.5]); p.add(box(0.95, 0.35, 0.07), gold, [s * 4.85, 1.7, 3.51]); }
+  p.add(box(3, 3.9, 0.3), gold, [0, 2, 3.4]); p.add(box(2.4, 3.5, 0.4), '#2a1a20', [0, 1.8, 3.42]); for (const s of [-1, 1]) { p.add(box(1.4, 3.1, 0.14), gold, [s * 2.95, 2.9, 3.36]); p.add(box(1.1, 2.8, 0.18), blue, [s * 2.95, 2.9, 3.37]); p.add(box(0.95, 3, 0.06), FLOORS[s > 0 ? 1 : 0].carpet, [s * 4.85, 3, 3.5]); p.add(box(0.95, 0.35, 0.07), gold, [s * 4.85, 1.7, 3.51]); }
   // The dome of glass
   p.add(cyl(2.9, 3.05, 1.1, 20), cream, [0, 6.8, -0.8]); p.add(cyl(3.1, 3.1, 0.22, 20), gold, [0, 7.35, -0.8]); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; p.add(box(0.75, 0.65, 0.1), blue, [Math.sin(a) * 2.98, 6.8, -0.8 + Math.cos(a) * 2.98], [0, a, 0]); } for (let i = 0; i < 6; i++) p.add(new THREE.TorusGeometry(2.86, 0.07, 5, 18, PI), gold, [0, 7.4, -0.8], [0, i * PI / 6, 0]); p.add(cyl(0.42, 0.55, 0.5, 12), gold, [0, 10.35, -0.8]);
   for (const s of [-1, 1]) for (const [x, z] of [[2.7, 7.6], [7.2, 6.4]]) { p.add(cyl(0.5, 0.38, 0.7, 10), '#fffaf0', [s * x, 0.4, z]); p.add(rock(0.62, 1, 0.08, x), '#4f9440', [s * x, 1.2, z]); p.add(rock(0.42, 1, 0.08, z), '#61a549', [s * x, 1.95, z]); }
-  const house = p.mesh(null); g.add(house);
+  const house = p.mesh(null); g.add(house); const swing = doors(g, 2.4, 3.45, 1.8, 3.72, '#8a4f2a', gold);
   const glass = new THREE.Mesh(new THREE.SphereGeometry(2.8, 24, 10, 0, PI * 2, 0, PI / 2), new THREE.MeshStandardMaterial({ color: '#7fd6d0', emissive: '#2f8f96', emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.2 })); glass.position.set(0, 7.4, -0.8); glass.castShadow = true; g.add(glass);
   const top = new THREE.Mesh(star(0.95), glow('#ffd75e', 0.45)); top.position.set(0, 11.5, -0.8); g.add(top); const name = sign([[t('Moki Museum'), 0.52, 0.62]], 7.4, 0.72, { ink: '#8a5a12' }); name.position.set(0, 5.5, 5.78); g.add(name);
   const medal = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({ color: '#ffcf52', roughness: 0.3, metalness: 0.3 })); medal.position.set(0, 6.82, 5.95); g.add(medal); const brush = new THREE.Mesh(star(0.4), glow('#fff6dc', 0.3)); brush.position.set(0, 6.82, 5.98); g.add(brush);
-  return { g, x: MUSEUM.at[0], y, z: MUSEUM.at[1], update(k) { top.rotation.y = k * 0.8; } };
+  return { g, x: MUSEUM.at[0], y, z: MUSEUM.at[1], update(k, d = 99) { top.rotation.y = k * 0.8; swing(d, k); } };
 }
 
 // ---------- statues ----------

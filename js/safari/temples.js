@@ -72,14 +72,27 @@ const HOUSES = {
     const top = flame(1.6); top.position.set(0, 6.4, 0.1); g.add(top); alive.push(t => { top.scale.set(1, 1 + Math.sin(t * 8) * 0.12, 1); top.rotation.y = -t * 1.6; });
   },
 };
-/** Puts a temple on the island. Returns { g, update(t) }. */
+/** Two door leaves that swing out as the player comes near. Returns swing(d): d = how far the player is from the door. */
+export function doors(g, wide, high, y, z, wood, metal) {
+  const leaf = wide / 2, eye = V(), sides = [-1, 1].map(s => {
+    const p = new Pile(), x = -s * leaf / 2; // the hinge is at the outer edge
+    p.add(box(leaf - 0.03, high, 0.12), wood, [x, 0, 0]); for (const k of [-0.3, 0, 0.3]) p.add(box(leaf - 0.14, 0.07, 0.17), metal, [x, k * high, 0]); p.add(rock(0.07, 0, 0, 1), metal, [x - s * (leaf / 2 - 0.16), -0.08 * high, 0.11]);
+    const hinge = p.mesh(null); hinge.position.set(s * leaf, y, z); g.add(hinge);
+    // Just outside, the camera is behind the open leaves and they would cover the view: not drawn then
+    hinge.onBeforeRender = (r, sc, cam) => { const c = g.worldToLocal(eye.copy(cam.position)); hinge.geometry.setDrawRange(0, c.z < z + leaf + 0.4 && Math.abs(c.x) < wide ? 0 : Infinity); };
+    return { s, hinge };
+  });
+  let open = 0, last;
+  return (d, t) => { const to = clamp((4.6 - d) / 2.6, 0, 1), dt = Math.min(0.1, Math.max(0, t - (last ?? t))); last = t; open += (to - open) * (1 - Math.exp(-7 * dt)); for (const q of sides) q.hinge.rotation.y = q.s * open * 1.85; };
+}
+/** Puts a temple on the island. Returns { g, update(t, d) }, d = how far the player is from its door. */
 export function buildTemple(q, y) {
   const g = new THREE.Group(), p = new Pile(), alive = [], [, trim, , , carpet] = TONE[q.el]; g.position.set(q.at[0], y, q.at[1]); g.rotation.y = q.turn;
   p.add(cyl(4.5, 4.8, 1.3, 20), '#cfc4ae', [0, -0.45, 0]); p.add(box(2.6, 1, 2.4), '#e2d8c2', [0, -0.42, 4.2]); HOUSES[q.el](p, g, alive);
   // The same porch everywhere: a door that stands open, two flags, and the medal above it
-  p.add(box(2.7, 3, 1.4), TONE[q.el][0], [0, 1.6, 3.2]); p.add(gable(3.3, 1.7, 0.95), trim, [0, 3.05, 3.2]); p.add(box(1.8, 2.45, 0.12), trim, [0, 1.35, 3.9]); p.add(box(1.4, 2.2, 0.14), '#1c1620', [0, 1.25, 3.92]); for (const s of [-1, 1]) { p.add(box(0.72, 2.2, 0.1), '#9a6434', [s * 1.02, 1.25, 4.15], [0, s * 1.15, 0]); p.add(cyl(0.06, 0.06, 3.6, 6), '#e0b84e', [s * 2, 1.9, 4.3]); p.add(box(0.7, 1.4, 0.05), carpet, [s * 2.4, 2.9, 4.3]); }
-  const house = p.mesh(null); g.add(house); const m = disc(q.el, 0.85); m.position.set(0, 3.75, 4.12); g.add(m);
-  return { g, update(t) { for (const f of alive) f(t); } };
+  p.add(box(2.7, 3, 1.4), TONE[q.el][0], [0, 1.6, 3.2]); p.add(gable(3.3, 1.7, 0.95), trim, [0, 3.05, 3.2]); p.add(box(1.8, 2.45, 0.12), trim, [0, 1.35, 3.9]); p.add(box(1.4, 2.2, 0.14), '#1c1620', [0, 1.25, 3.92]); for (const s of [-1, 1]) { p.add(cyl(0.06, 0.06, 3.6, 6), '#e0b84e', [s * 2, 1.9, 4.3]); p.add(box(0.7, 1.4, 0.05), carpet, [s * 2.4, 2.9, 4.3]); }
+  const house = p.mesh(null); g.add(house); const m = disc(q.el, 0.85); m.position.set(0, 3.75, 4.12); g.add(m); const swing = doors(g, 1.4, 2.2, 1.25, 4.02, '#9a6434', '#e0b84e');
+  return { g, update(t, d = 99) { swing(d, t); for (const f of alive) f(t); } };
 }
 
 const LONG = 8.2, BROAD = 6.1; // half the length and width of the hall

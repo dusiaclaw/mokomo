@@ -138,7 +138,7 @@ class Trip {
   // ---------- the temples ----------
   /** Through the door: the island waits while the hall is on the stage. */
   enterTemple(q) {
-    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.whoosh(); clearTimeout(this.quiet); ui.stage.world = null;
+    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.door(); clearTimeout(this.quiet); ui.stage.world = null;
     this.hall = new Hall(ui.stage, q, { save: this.save, input: this.input, pool: ui.visible(), on: { talk: () => this.challenge(q), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); this.say(t(q.temple), t('{0} is waiting for you.', q.name), 2600);
   }
   // ---------- the World Map ----------
@@ -164,7 +164,7 @@ class Trip {
 
   // ---------- the School ----------
   enterSchool() {
-    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.whoosh(); clearTimeout(this.quiet); ui.stage.world = null;
+    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.door(); clearTimeout(this.quiet); ui.stage.world = null;
     this.hall = new Classroom(ui.stage, { save: this.save, input: this.input, pool: ui.visible(), on: { sit: () => this.lesson(), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); this.say(t('School'), t('Sit down at the desk with the star.'), 2800);
   }
   /** At the desk: the training points, and the attacks of every Mok they can make better. */
@@ -185,7 +185,7 @@ class Trip {
 
   // ---------- the museum ----------
   async enterMuseum() {
-    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.whoosh(); clearTimeout(this.quiet); ui.stage.world = null; ui.toast('');
+    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.door(); clearTimeout(this.quiet); ui.stage.world = null; ui.toast('');
     this.hall = new Museum(ui.stage, { save: this.save, input: this.input, box: this.box, pool: ui.visible(), name: floorName, on: { show: c => this.exhibit(c), film: el => this.television(el), painter: el => { const q = S.MASTERS.find(x => x.el === el); this.say(q.name, `${ui.elChip(el)} ${t(q.says)}`, 4200); }, soon: () => this.say(t('Exhibit in preparation'), t('Who will hang here? Meet all the painters in their temples, and the curtains will fall.'), 4200), artist: id => this.say(t(ARTISTS[id].name), t(ARTISTS[id].text), 4200), desk: () => this.floors(true), lift: () => this.floors(false), floor: (n, how) => this.travel(n, how), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); await this.travel(0, 'door');
   }
   /** To another floor. The screen is dark while the statues are put up. */
@@ -210,7 +210,7 @@ class Trip {
   }
   inside() { this.box.classList.toggle('inside', !!this.hall); const b = $('#looks', this.box); b.hidden = !!this.hall; }
   leaveTemple() {
-    const { q } = this.hall; sfx.whoosh(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); this.store(); if (this.world.detail.id !== ui.stage.detail) this.again();
+    const { q } = this.hall; sfx.door(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); this.store(); if (this.world.detail.id !== ui.stage.detail) this.again();
   }
   /** The painter tells the story and offers a battle. */
   challenge(q) {
