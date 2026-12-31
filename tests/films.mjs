@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.EXE, headles
 const run = async (name, width, height, lang) => {
   const c = await browser.newContext({ viewport: { width, height }, locale: lang === 'pl' ? 'pl-PL' : 'en-GB' }), p = await c.newPage(), bad = []; p.setDefaultTimeout(20000); p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (/could not be loaded/.test(m.text())) bad.push(m.text()); });
   if (standin) { await p.route('**/js/safari/film.js*', r => r.fulfill({ contentType: 'text/javascript', body: readFileSync(path.join(ROOT, 'js/safari/film.js'), 'utf8').replace(/READY = \[.*?\]/, `READY = ${JSON.stringify(els)}`) })); await p.route('**/img/films/*', r => r.fulfill({ contentType: 'image/webp', body: readFileSync(path.join(ROOT, 'img/splash.webp')) })); }
-  await p.goto(`http://localhost:${PORT}/`); await p.click('#play'); await p.waitForSelector('.first'); await p.click('.first [data-first=petarda]'); await p.waitForSelector('.home');
+  await p.goto(`http://localhost:${PORT}/`); await p.click('#play'); await p.waitForSelector('.home');
   await p.click('nav [data-go=games]'); await p.click('#safari'); await p.click('#new'); await p.fill('#who', 'Test'); await p.click('#next'); await p.click('[data-first=mip]'); await p.click('#next'); await p.waitForFunction(async () => (await import('./js/safari/safari.js')).exploring()?.world, null, { timeout: 60000 });
   for (let i = 0; i < 6; i++) { await p.waitForTimeout(500); if (await p.locator('dialog[open] .btn.main').count()) await p.locator('dialog[open] .btn.main').last().click(); }
   for (const el of els) {

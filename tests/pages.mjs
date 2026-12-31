@@ -8,8 +8,8 @@ const browser = await chromium.launch({ executablePath: process.env.EXE, headles
 try {
   for (const [name, width, height] of [['pc', 1366, 700], ['small', 1366, 600], ['phone', 390, 800]]) {
     const p = await (await browser.newContext({ viewport: { width, height }, locale: 'en-GB' })).newPage(), size = q => p.$$eval(q, l => l.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), getComputedStyle(e).position]; })); p.setDefaultTimeout(20000);
-    await p.goto(`http://localhost:${PORT}/`); await p.click('#play'); await p.waitForSelector('.first'); await p.waitForTimeout(500); if (OUT) await p.screenshot({ path: `${OUT}/first-${name}.png` });
-    await p.click('.first [data-first=petarda]'); await p.waitForSelector('.home'); const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('mokomo-save-1'))); assert.ok(kept.active === 'petarda' && kept.bench[0] === 'petarda' && !kept.first, 'the first Mok was not saved');
+    await p.goto(`http://localhost:${PORT}/`); await p.click('#play'); await p.waitForSelector('.home'); await p.waitForTimeout(500); if (OUT) await p.screenshot({ path: `${OUT}/first-${name}.png` });
+    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('mokomo-save-1'))); assert.ok(kept.active && kept.bench[0] === kept.active && !kept.first, 'the random first Mok was not saved');
     await p.reload(); await p.click('#play'); await p.waitForSelector('.home'); await p.waitForTimeout(700); if (OUT) await p.screenshot({ path: `${OUT}/home-${name}.png` });
     if (name !== 'phone') assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${name}: the home page does not fit on one screen`);
     for (const to of await p.$$eval('[data-tile]', l => l.map(e => e.dataset.tile))) { await p.click(`[data-tile=${to}]`); assert.equal(await p.getAttribute('nav [aria-current]', 'data-go'), to); if (OUT && to === 'games') { await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/games-${name}.png` }); } await p.click('nav [data-go=home]'); await p.waitForSelector('.home'); } // Safari is one of the games
