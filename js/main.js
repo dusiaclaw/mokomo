@@ -377,12 +377,12 @@ function drawLobby() {
       <form class="join" id="jf"><input type="text" id="code" maxlength="4" placeholder="${t('CODE')}" aria-label="${t('Room code')}" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(net?.want || '')}"><button class="btn">${t('Join')}</button></form>
       ${net?.error ? `<p class="err" role="alert">${esc(t(net.error))}</p>` : ''}</section>
     <section class="panel col"><h2>${t('Play alone')}</h2><p>${t('Practise against the computer with a random Mok.')}</p><button class="btn" id="solo">${t('Start practice battle')}</button></section>`;
-  page.innerHTML = `<div class="lobby"><div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
-    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}</div>
-    <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
-    <section class="panel side chooser" style="--c:var(--torch)"><header><h3>${t('Choose a Mok')}</h3></header>
+  page.innerHTML = `<div class="lobby"><section class="panel side chooser" style="--c:var(--torch)"><header><h3>${t('Choose a Mok')}</h3></header>
       <div class="mine">${shows(sel)}</div>
       <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${visible().sort(byNumber).map(id => `<button data-face="${id}" aria-pressed="${id === sel}" aria-label="${numberText(id)} ${MOKI[id].name}" title="${numberText(id)} ${MOKI[id].name}" ${state ? 'disabled' : ''}><img src="${thumbs[id] || ''}" alt=""></button>`).join('')}</div></section>
+    <div class="col" data-el="${c.el}"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button>
+    <div class="facts"><h2 style="font-size:32px">${c.name}</h2>${typeChips(c)}</div>
+    <label class="f">${t('Your name')}<input type="text" id="name" maxlength="14" value="${esc(save.name)}" placeholder="${t('Player')}" autocomplete="nickname" ${state ? 'disabled' : ''}></label></div>
     <div class="col">${right}</div></div>`;
   showMok();
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
