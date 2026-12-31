@@ -527,3 +527,9 @@ body[data-screen=games]:not(.fight)::before{background:linear-gradient(#141f25c9
   #top .lang{flex:none}
   .chooser .mine{min-height:0}.chooser .mine img{height:80px}.chooser .faces{max-height:190px}
 }
+
+/* Minigames on two devices */
+.friend{margin-bottom:18px;display:grid;gap:8px;justify-items:start}.friend .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.friend form{display:flex;gap:8px}.friend input{width:6.5em;text-align:center;text-transform:uppercase;letter-spacing:.2em;font-weight:800}.friend .code{font-size:40px;letter-spacing:.25em;color:var(--torch)}.friend .bad{color:#ff8a7a}
+.guest .faces{width:100%}
+.remote{position:fixed;inset:0;background:#000;overflow:hidden}.remote .frame{position:absolute;left:0;top:0;transform-origin:0 0}.remote video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}.remote .mirror{position:absolute;inset:0}
+.remote .mirror dialog[open]{position:fixed;inset:0;margin:auto;z-index:30}.remote .mirror #snd{display:none}.remote>.pads{z-index:40}

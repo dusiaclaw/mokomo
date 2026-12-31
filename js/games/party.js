@@ -2,6 +2,8 @@
 import { preload } from '../models.js';
 import { GAMES, MINI, BIG, MATH } from './list.js';
 import { Input } from './input.js';
+import * as online from './online.js';
+import { numberText, byNumber } from '../numbers.js';
 import { showRules } from './rules.js';
 import { inWords } from './keys.js';
 import { COLORS } from './world.js';
@@ -20,7 +22,11 @@ let ui, game = null, match = null;
 export const playing = () => !!match;
 export const theMatch = () => match;
 /** ui: { stage, save, store, visible, thumbs, dialog, askSound, toast, full, leave } from main.js */
-export function initGames(helpers) { ui = helpers; }
+export function initGames(helpers) {
+  ui = helpers;
+  online.initOnline({ ...ui, match: () => match, redraw: () => { if (!match && ui.onGames()) drawGames(); }, mine: () => choices().cids[0], choose: id => { choices().cids[0] = id; ui.store(); } });
+}
+export const inviteToPlay = online.invite;
 
 // ---------- all games ----------
 let picking = false, known = false; // picking: the page with the songs or the circuits is open; known: the rules of this game have just been read
@@ -29,9 +35,10 @@ const of = id => GAMES.find(g => g.id === id);
 const card = g => `<button data-game="${g.id}"><img src="img/games/${g.id}.webp" alt="" width="640" height="360" draggable="false" loading="lazy"><b>${t(g.name)}</b><span>${t(g.text)}</span></button>`;
 export function drawGames() {
   ui.stage.hide(); spinning = false;
+  if (online.guest()) return online.guestPage(page, ui.visible().sort(byNumber), numberText);
   if (picking && (game || cupOpen && cup)) return drawPick(); if (cupOpen && cup) return drawCup();
   if (game) return drawSetup();
-  page.innerHTML = `<div class="libtop"><h2>${t('Big games')}</h2></div>
+  page.innerHTML = `<section id="friend"></section><div class="libtop"><h2>${t('Big games')}</h2></div>
     <button class="tosafari" id="safari"><img src="img/safari.webp" alt="" width="1280" height="560" draggable="false"><span><small>${t('New: an adventure for one player')}</small><b>${t('Safari')}</b><i>${t('Explore an island, meet wild Moki, and catch them all with your magic sketchbook.')}</i></span></button>
     <div class="bigs">${BIG.map(of).map(g => `<button class="tosafari" data-game="${g.id}"><img src="img/games/${g.id}.webp" alt="" width="640" height="360" draggable="false"><span><b>${t(g.name)}</b><i>${t(g.text)}</i></span></button>`).join('')}</div>
     <div class="libtop minis"><h2>${t('Math games')}</h2><p class="dim">${t('For one player. Pictures show how plus, minus and times work. Number Hunt is also fun for two.')}</p></div>
@@ -39,6 +46,7 @@ export function drawGames() {
     <div class="libtop minis"><h2>${t('Minigames')}</h2><p class="dim">${t('Two players on one keyboard or one tablet, or one player against the computer.')}</p></div>
     <div class="acts rides"><button class="btn main" id="surprise">${t('Surprise me')}</button><button class="btn" id="cup">${cup ? t('Go on with the cup') : t('Moki Cup')}</button></div>
     <div class="games">${MINI.flat().map(id => card(of(id))).join('')}</div>`;
+  online.panel($('#friend'));
   page.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); open(of(b.dataset.game)); }; clipOn(b, b.dataset.game); });
   clipOn($('#safari'), 'safari'); $('#safari').onclick = () => { sfx.tap(); ui.safari(); }; $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
 }
@@ -100,14 +108,15 @@ function drawPick() {
 }
 function drawSetup() {
   const g = game, s = choices(), all = ui.visible().sort((a, b) => MOKI[a].name.localeCompare(MOKI[b].name, 'pl')), touch = matchMedia('(hover: none)').matches;
+  const pal = g.one ? null : online.friend(); if (pal) { s.cids[1] = pal.cid; s.alone = s.solo = false; } // the friend on the other device is player 2
   const solo = !!g.solo && (s.solo || !!g.one), one = s.alone || solo;
   const keys = i => { const act = g.pad !== 'arrows'; return touch || g.pad === 'none' ? '' : one ? `${inWords(0, act)} ${t('or')} ${inWords(1, act)}` : inWords(i, act); };
   const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
     <div class="mine" data-mine="${i}">${shows(s.cids[i])}</div>
-    <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${all.map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
+    <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${(pal && i ? [] : all).map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
     ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
   page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Games')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
-    ${g.one ? '' : `<div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>`}
+    ${pal ? `<p>${t('Your friend plays on the other device.')}</p>` : g.one ? '' : `<div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>`}
     ${g.cup ? `<div class="seg" role="group" aria-label="${t('How many games')}">${[3, 5, 7].map(n => `<button data-long="${n}" aria-pressed="${s.long === n}">${t('{0} games', n)}</button>`).join('')}</div>` : ''}
     <div class="sides">${side(0)}${solo ? '' : side(1)}</div>
     <button class="btn main" id="begin">${g.songs ? t('Choose a song') : g.tracks ? t('Choose a circuit') : t('Start')}</button></div>`;
@@ -126,10 +135,11 @@ function drawSetup() {
 
 // ---------- playing ----------
 export async function play(g, s, extra = {}) {
-  match?.close(); const solo = !!g.solo && (!!g.one || !!s.solo && !(cupOpen && cup)), cpu = extra.cpu || [false, s.alone || solo];
+  match?.close(); const solo = !!g.solo && (!!g.one || !!s.solo && !(cupOpen && cup)), pal = solo ? null : online.friend(), cpu = extra.cpu || [false, !pal && (s.alone || solo)];
   let mod; try { mod = await import(`./${g.id}.js`); } catch (e) { console.error(e); ui.toast(t('This game could not be loaded.')); return; }
   await preload(s.cids);
-  ui.full(); match = new Match(g, s, cpu, mod.default, { ...extra, solo }); await match.run();
+  if (pal) s.cids[1] = pal.cid;
+  ui.full(); match = new Match(g, s, cpu, mod.default, { ...extra, solo, remote: !!pal }); await match.run();
 }
 
 class Match {
@@ -139,9 +149,10 @@ class Match {
     const plate = i => `<div class="who p${i}" style="--c:${COLORS[i]}"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><div><b>${MOKI[s.cids[i]].name}</b><span>${names[i]}</span></div><strong class="pts num"></strong><i class="pips">${g.best > 1 ? '<u></u>'.repeat(Math.ceil(g.best / 2)) : ''}</i></div>`;
     screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${extra.solo ? '' : plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${ui.soundWord()}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
     this.box = $('.game', screen); this.pts = [...screen.querySelectorAll('.pts')]; this.clock = $('.clock', screen);
-    this.input = new Input(this.box, { alone: s.alone || extra.solo, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
+    this.input = new Input(this.box, { alone: s.alone || extra.solo, remote: extra.remote, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
     this.world = new Game(ui.stage, { arena: g.tracks || g.own ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: [0, 1].map(i => levelNow(g, s, i, extra.solo)), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), prefs: s, store: ui.store, ...extra });
     ui.stage.startGame(this.world);
+    if (extra.remote) online.matchStarted(g, this.input);
     $('#snd', screen).onclick = () => { this.hold(); ui.askSound(screen, () => this.go()); }; $('#quit', screen).onclick = () => this.askLeave();
     this.esc = e => { if (e.key === 'Escape' && !$('dialog[open]')) this.askLeave(); }; addEventListener('keydown', this.esc);
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
@@ -161,7 +172,7 @@ class Match {
 
   async run() {
     const { g, s, world, wins, cpu, names, extra } = this, need = Math.ceil(g.best / 2);
-    if (!extra.again && !cpu.every(Boolean)) { world.setup(1); await showRules(screen, g, { cids: s.cids, cpu, names, thumbs: ui.thumbs(), alone: s.alone, solo: extra.solo, typing: !!world.typing }); if (!this.open) return; }
+    if (!extra.again && !cpu.every(Boolean)) { world.setup(1); await showRules(screen, g, { cids: s.cids, cpu, names, thumbs: ui.thumbs(), alone: s.alone || extra.remote, solo: extra.solo, typing: !!world.typing }); if (!this.open) return; }
     for (let round = 1, draws = 0; ; round++) {
       world.setup(round); this.input.on = false;
       if (!await this.wait(300)) return;
@@ -205,5 +216,5 @@ class Match {
     });
   }
   leave() { this.close(); match = null; ui.leave(); }
-  close() { this.open = false; this.stop?.(); removeEventListener('keydown', this.esc); this.input.close(); this.wake?.release().catch(() => {}); stopMusic(); ui.stage.hide(); screen.innerHTML = ''; }
+  close() { online.matchEnded(); this.open = false; this.stop?.(); removeEventListener('keydown', this.esc); this.input.close(); this.wake?.release().catch(() => {}); stopMusic(); ui.stage.hide(); screen.innerHTML = ''; }
 }

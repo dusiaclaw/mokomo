@@ -17,7 +17,7 @@ import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, mus
 import { splash, appPanel, paint, shareAddress } from './app.js';
 import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './games/keys.js';
 import { COLORS } from './games/world.js';
-import { initGames, drawGames, leaveSetup, playing, theMatch, play } from './games/party.js';
+import { initGames, drawGames, leaveSetup, playing, theMatch, play, inviteToPlay } from './games/party.js';
 import { STARTERS } from './safari/rules.js';
 import { floorName } from './safari/painters.js';
 import { initSafari, drawSafari, leaveSafari, exploring, latest, goOn } from './safari/safari.js';
@@ -730,14 +730,15 @@ class Fight {
 }
 
 // ---------- games for two on one device ----------
-initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari') });
+initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari'), onGames: () => screen === 'games' && !page.hidden });
 initSafari({ langRow, wireLang, creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);
 thumbs = stage.pictures(Object.keys(MOKI));
 const invited = normalizeCode(new URLSearchParams(location.search).get('room'));
-if (invited.length === 4) { net = { want: invited }; go('lobby'); } else go('home');
+const friendly = normalizeCode(new URLSearchParams(location.search).get('play')); // a link to play the games together
+if (invited.length === 4) { net = { want: invited }; go('lobby'); } else if (friendly.length === 4) { inviteToPlay(friendly); go('games'); } else go('home');
 splash({ dialog, toast, esc, locale, saved, tap: sfx.tap, idle: () => !fight && !choice && !playing() && !exploring() && !net?.state }).then(() => { sfx.up(); if (invited.length === 4) toast(t('Tap Join to enter the room')); });
 
 preload([sel]).then(() => preloadQuietly([...new Set([...save.bench, ...visible(), ...Object.keys(MOKI)])]));

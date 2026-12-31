@@ -17,6 +17,8 @@ export function unlockAudio() {
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
+/** A copy of everything that is heard, as a stream (for the friend on the other device). */
+export function audioTap() { if (!ctx) return null; const d = ctx.createMediaStreamDestination(); master.connect(d); return { stream: d.stream, stop: () => { try { master.disconnect(d); } catch { /* gone already */ } } }; }
 export function applyVolume() { if (ctx) { musicBus.gain.cancelScheduledValues(0); musicBus.gain.value = volume.on * volume.music * 0.8 * soft; voiceBus.gain.value = volume.on * volume.voice; sfxBus.gain.value = volume.on * volume.sfx * 0.7; } }
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 

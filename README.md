@@ -42,6 +42,8 @@ The Games tab shows the big games first (Safari, Dance-Off, Moki Kart; `BIG` in 
 
 Dance-Off: `tools/dance/beats.py` finds the beats of the songs, `steps.js` makes the arrows from them (levels, two at once, long ones), `results.js` is the window at the end. Moki Kart: `circuits.js` has one circuit for every arena, `scenery.js` builds what stands beside it, and `js/air.js` has the sky and light it shares with the battles. A new arena needs a circuit and a scene as well. `node tests/dance.test.mjs` checks all arrows and circuits.
 
+**On two devices** (`online.js`): on the Games page one player hosts and the other joins with the code (or the link `?play=CODE`). The host's device runs the game and sends picture, sound and the words over it (WebRTC); the friend sends back the keys. Every game works, with no net code of its own. Test: `tests/games-online.mjs`.
+
 ## Math games
 Four games with their own group on the Games page (`MATH` in js/games/list.js). Number Hunt (`math.js`) can also be played by two; the other three are only for one player (`one: true`): `maze.js` (Number Labyrinth), `hops.js` (Number Path) and `garden.js` (Berry Garden). They run through `party.js` like the other games, but are left out of the surprise wheel and the Moki Cup. `sums.js` makes the sums (plus and minus up to 100, times up to 30) and takes them apart into easy steps, `pictures.js` draws those steps (number line, frames of ten, tens and ones, rows), `quiz.js` asks the question, and `meadow.js` is the place they share. The pictures never show the answer until it is found or missed twice. `node tests/math.test.mjs` checks all sums and pictures.
 

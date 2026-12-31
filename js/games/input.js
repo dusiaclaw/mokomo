@@ -5,7 +5,8 @@ const ARROW = { left: '←', down: '↓', up: '↑', right: '→' };
 
 export class Input {
   /** alone: both halves of the keyboard and the whole screen belong to player 0. onPress(player, name, time) hears every press. */
-  constructor(box, { alone = false, pad = 'stick', act = '', onPress } = {}) {
+  constructor(box, { alone = false, pad = 'stick', act = '', onPress, remote = false } = {}) {
+    alone ||= remote; // remote: player 2 is on another device, so the whole keyboard and screen here are player 1's
     Object.assign(this, { alone, onPress, box, on: true });
     this.held = [new Map(), new Map()]; this.hits = [false, false]; this.stick = [null, null];
     this.down = e => this.key(e, true); this.up = e => this.key(e, false);

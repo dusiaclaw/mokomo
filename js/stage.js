@@ -333,6 +333,7 @@ export class Stage {
       r.setClearColor('#1c3046', 1); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.clear();
       const views = this.world.views(this.w, this.h); r.setScissorTest(views.length > 1);
       for (const v of views) { v.off ? v.cam.setViewOffset(v.w, v.h, 0, v.off * v.h, v.w, v.h) : v.cam.clearViewOffset(); v.cam.updateProjectionMatrix(); r.setViewport(v.x, v.y, v.w, v.h); r.setScissor(v.x, v.y, v.w, v.h); r.render(this.world.scene, v.cam); }
+      this.after?.(); // the two-device game copies the picture while it is still there
       return;
     }
     if (battle) {
