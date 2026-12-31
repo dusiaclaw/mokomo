@@ -613,3 +613,25 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   .songpage .now>.btn{grid-column:3;grid-row:1;justify-self:end;align-self:center}
   .songpage .now .btn.main{font-size:22px;padding:8px 16px 5px}
 }
+
+/* Battle on a phone (landscape): both life bars on the left, the attacks in one column on the right, smaller text */
+@media (max-height:480px){
+  #battle .plate.foe{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:auto;width:196px;padding:4px 8px 5px}
+  #battle .plate.me{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:auto;width:196px;padding:4px 8px 5px}
+  #battle .dock{top:58px;bottom:max(8px,env(safe-area-inset-bottom));left:auto;right:max(8px,env(safe-area-inset-right));width:250px;padding:6px 8px;border-radius:12px;background:#1d2a30ea;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+  #battle .dock>*{max-width:none;margin:0}
+  #battle .dock .say{font-size:14px;min-height:0;margin:0;line-height:1.2}
+  #battle .menu{display:flex;flex-direction:column;gap:4px;min-height:0;flex:1}
+  #battle .moves{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+  #battle .moves button{min-height:30px;padding:2px 8px 2px 5px;gap:6px}
+  #battle .moves b{font-size:14px}
+  #battle .menu .screen{display:block;min-height:0;padding:4px 8px;overflow:hidden}
+  #battle .screen header b{font-size:15px}
+  #battle .screen dl{gap:8px;margin:2px 0}
+  #battle .screen dt{font-size:12px}
+  #battle .screen dd{font-size:15px}
+  #battle .menu .screen p{font-size:12px;line-height:1.2}
+  #battle .use{min-height:28px;padding:2px 10px;font-size:14px;margin-top:4px}
+  #battle .tools{top:8px;right:max(8px,env(safe-area-inset-right))}
+  #battle .tools button{min-height:36px;padding:6px 10px;font-size:14px}
+}

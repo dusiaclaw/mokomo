@@ -597,7 +597,8 @@ class Fight {
     $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => askSound(arenaEl);
     this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)]; this.cursor = 0; this.keys = e => this.key(e); addEventListener('keydown', this.keys);
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
-    this.fit = () => { const h = $('.dock', arenaEl).offsetHeight; arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = h; stage.signs = this.plates.map(p => p.getBoundingClientRect()); };
+    this.fit = () => { const dock = $('.dock', arenaEl), h = dock.offsetHeight, side = matchMedia('(max-height:480px)').matches; // phone in landscape: the attacks are a column on the right, so the action moves left of it
+      arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = side ? 0 : h; stage.side = side ? dock.offsetWidth : 0; stage.signs = this.plates.map(p => p.getBoundingClientRect()); };
     this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl));
     [0, 1].forEach(w => this.drawPlate(w)); this.drawMoves(false); this.say('');
     navigator.wakeLock?.request('screen').then(w => { this.open ? wake = w : w.release(); }).catch(() => {});
