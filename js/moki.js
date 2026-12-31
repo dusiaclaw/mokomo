@@ -13,8 +13,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "brawl",
     "title": "The Belly Boxer",
-    "height": "1.5 m",
-    "weight": "388 kg",
+    "height": "1.25 m",
+    "weight": "222 kg",
     "material": "animal",
     "look": "A big round cat with a cream coat, violet patches and a striped tail. One of its ears is larger than the other.",
     "text": "Sits still, round as a boulder, until somebody pokes its belly. Nobody has ever poked it twice.",
@@ -24,6 +24,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "cinderspit",
     "glb": null,
+    "size": 0.831,
     "build": {
       "skills": {"hp":28,"atk":27,"def":18,"spd":14,"luk":13},
       "moves": [
@@ -40,8 +41,8 @@ export const MOKI = {
     "el": "sky",
     "el2": "drake",
     "title": "The Fan-Winged Dragon",
-    "height": "2.06 m",
-    "weight": "703 kg",
+    "height": "2.05 m",
+    "weight": "691 kg",
     "material": "animal",
     "look": "A blue dragon with wings like yellow fans, a wide orange mouth and red spikes on its back. Its feet are brown and very fluffy.",
     "text": "Its big eyes notice everything around it. It lands only when its fluffy feet get cold.",
@@ -51,7 +52,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "undertow",
     "glb": null,
-    "size": 1.4,
+    "size": 1.392,
     "build": {
       "skills": {"hp":24,"atk":24,"def":14,"spd":22,"luk":16},
       "moves": [
@@ -67,8 +68,8 @@ export const MOKI = {
     "by": ["c4"],
     "el": "fairy",
     "title": "The Long-Nosed Oddball",
-    "height": "1.49 m",
-    "weight": "34 kg",
+    "height": "1.6 m",
+    "weight": "41 kg",
     "material": "animal",
     "look": "A thin, cheerful creature with a very long nose, a tall red hat and a round belly in green and violet. Its shoes are red too.",
     "text": "It waves to everybody, even to trees. Its hat is so tall that it always knows first when it starts to rain.",
@@ -78,6 +79,7 @@ export const MOKI = {
     "gift": {"luk":8},
     "extra": "heartkisses",
     "glb": null,
+    "size": 1.073,
     "build": {
       "skills": {"hp":22,"atk":22,"def":21,"spd":20,"luk":15},
       "moves": [
@@ -120,8 +122,8 @@ export const MOKI = {
     "by": ["c1"],
     "el": "plain",
     "title": "The Plunger Knight",
-    "height": "1.24 m",
-    "weight": "242 kg",
+    "height": "1.05 m",
+    "weight": "147 kg",
     "material": "poop",
     "look": "A brown swirl with a big smile, striped arms and legs, and a plunger that it holds up like a sword.",
     "text": "It proudly guards every bathroom in the land. Its plunger has never lost a fight.",
@@ -131,6 +133,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "bellybump",
     "glb": null,
+    "size": 0.846,
     "build": {
       "skills": {"hp":32,"atk":20,"def":28,"spd":8,"luk":12},
       "moves": [
@@ -146,8 +149,8 @@ export const MOKI = {
     "by": ["c1"],
     "el": "fairy",
     "title": "The Living Flag",
-    "height": "1.13 m",
-    "weight": "19 kg",
+    "height": "0.75 m",
+    "weight": "5.6 kg",
     "material": "cloth",
     "look": "A white and red flag with big blue eyes, thick eyebrows and thin blue arms and legs.",
     "text": "It flutters proudly even when there is no wind. The smell of fresh pierogi makes it twice as brave.",
@@ -157,6 +160,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "haymaker",
     "glb": null,
+    "size": 0.666,
     "build": {
       "skills": {"hp":22,"atk":24,"def":18,"spd":24,"luk":12},
       "moves": [
@@ -172,8 +176,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "tide",
     "title": "The Waterfall Cat",
-    "height": "1.28 m",
-    "weight": "195 kg",
+    "height": "1.4 m",
+    "weight": "253 kg",
     "material": "animal",
     "look": "A big brown cat with a small head, a belly like an egg and a tail as thick as a sausage. One ear stands up, the other points sideways.",
     "text": "It is the only cat in the world that loves baths. Wherever it sits down for a while, a waterfall soon appears.",
@@ -183,6 +187,7 @@ export const MOKI = {
     "gift": {"hp":8},
     "extra": "tailsweep",
     "glb": null,
+    "size": 1.091,
     "build": {
       "skills": {"hp":32,"atk":24,"def":20,"spd":10,"luk":14},
       "moves": [
@@ -198,8 +203,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "bloom",
     "title": "The Pocket Mouse",
-    "height": "0.61 m",
-    "weight": "138 kg",
+    "height": "0.4 m",
+    "weight": "39 kg",
     "material": "animal",
     "look": "A pink mouse with a pointed nose, round ears and thin green edges. Its curly green tail never stops waving.",
     "text": "It can shrink until it fits inside a snail shell. The snail was not asked first.",
@@ -209,6 +214,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "nosepoke",
     "glb": null,
+    "size": 0.657,
     "build": {
       "skills": {"hp":20,"atk":24,"def":10,"spd":28,"luk":18},
       "moves": [
@@ -225,8 +231,8 @@ export const MOKI = {
     "el": "ember",
     "el2": "sky",
     "title": "The Unseen Flutterer",
-    "height": "1.29 m",
-    "weight": "124 kg",
+    "height": "1.05 m",
+    "weight": "66 kg",
     "material": "animal",
     "look": "A blue head like an egg, a yellow body with five wavy stripes, and two big wings, half pink and half green like puzzle pieces.",
     "text": "Half bee, half butterfly, and as warm as a candle. It wins every game of hide-and-seek, because nobody sees it.",
@@ -236,6 +242,7 @@ export const MOKI = {
     "gift": {"luk":8},
     "extra": "pollenhaze",
     "glb": null,
+    "size": 0.813,
     "build": {
       "skills": {"hp":20,"atk":28,"def":12,"spd":24,"luk":16},
       "moves": [
@@ -252,8 +259,8 @@ export const MOKI = {
     "el": "brawl",
     "el2": "plain",
     "title": "The Fastest Hooves",
-    "height": "1.22 m",
-    "weight": "154 kg",
+    "height": "1.15 m",
+    "weight": "128 kg",
     "material": "animal",
     "look": "A brown horse with a plum mane, a very long tail and a colourful hill on its back: green, blue and violet.",
     "text": "It runs so fast that its own shadow arrives later. The hill on its back has never lost its violet ball.",
@@ -263,6 +270,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "featherdart",
     "glb": null,
+    "size": 0.94,
     "build": {
       "skills": {"hp":20,"atk":24,"def":14,"spd":32,"luk":10},
       "moves": [
@@ -279,8 +287,8 @@ export const MOKI = {
     "el": "brawl",
     "el2": "plain",
     "title": "The Two-Headed Knight",
-    "height": "1.77 m",
-    "weight": "352 kg",
+    "height": "1.6 m",
+    "weight": "259 kg",
     "material": "animal",
     "look": "A horse with two crowned heads, wooden swords on both crowns and in the tower on its back. A blue eye on each shield sees everything.",
     "text": "One head plans the battle, the other one tells jokes. Together they know the way to every castle.",
@@ -290,7 +298,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "ironshell",
     "glb": null,
-    "size": 1.4,
+    "size": 1.265,
     "build": {
       "skills": {"hp":24,"atk":26,"def":35,"spd":12,"luk":3},
       "moves": [
@@ -307,8 +315,8 @@ export const MOKI = {
     "el": "rock",
     "el2": "plain",
     "title": "The Living Tower",
-    "height": "1.71 m",
-    "weight": "354 kg",
+    "height": "2.5 m",
+    "weight": "1115 kg",
     "material": "brick",
     "look": "A tall, slightly crooked tower of grey bricks, light at the top and almost black at the bottom. It has big eyes and two very short arms.",
     "text": "It once stood guard at a castle, until it got bored and went for a walk. Birds love to sit on its head.",
@@ -318,7 +326,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "hammerswing",
     "glb": null,
-    "size": 1.4,
+    "size": 2.052,
     "build": {
       "skills": {"hp":28,"atk":22,"def":36,"spd":4,"luk":10},
       "moves": [
@@ -334,8 +342,8 @@ export const MOKI = {
     "by": ["c2"],
     "el": "plain",
     "title": "The Rolling Dough",
-    "height": "1.04 m",
-    "weight": "424 kg",
+    "height": "0.7 m",
+    "weight": "130 kg",
     "material": "dough",
     "look": "A soft lump of raw dough with big eyes, dusted with flour. You can still see where it was kneaded.",
     "text": "It rolls everywhere, because walking takes too long. One day it will be folded and baked, and become a Kotem.",
@@ -345,6 +353,7 @@ export const MOKI = {
     "gift": {"hp":8},
     "extra": "bellybump",
     "glb": null,
+    "size": 0.674,
     "build": {
       "skills": {"hp":34,"atk":20,"def":24,"spd":12,"luk":10},
       "moves": [
@@ -360,8 +369,8 @@ export const MOKI = {
     "by": ["c2"],
     "el": "plain",
     "title": "The Crunchy Pieróg",
-    "height": "1.08 m",
-    "weight": "283 kg",
+    "height": "1.25 m",
+    "weight": "444 kg",
     "material": "dumpling",
     "look": "A golden pieróg with a big smile, yellow teeth and seventeen crunchy tips around its edge.",
     "text": "It used to be a Komet, until somebody forgot it in the oven. It never tells anyone what its filling is.",
@@ -371,6 +380,7 @@ export const MOKI = {
     "gift": {"luk":8},
     "extra": "polskiesmaki",
     "glb": null,
+    "size": 1.162,
     "build": {
       "skills": {"hp":26,"atk":26,"def":20,"spd":14,"luk":14},
       "moves": [
@@ -386,8 +396,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "psychic",
     "title": "The Bun That Reads Minds",
-    "height": "1.07 m",
-    "weight": "222 kg",
+    "height": "0.95 m",
+    "weight": "157 kg",
     "material": "bun",
     "look": "A big lime green steamed bun with blue wire ears, whiskers and glasses. It has green and brown patches, and red jam all over its face.",
     "text": "It knows what you are thinking, above all when you are thinking of jam. One eye watches you, the other one watches the clock.",
@@ -397,6 +407,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "polskiesmaki",
     "glb": null,
+    "size": 0.891,
     "build": {
       "skills": {"hp":28,"atk":24,"def":20,"spd":10,"luk":18},
       "moves": [
@@ -411,8 +422,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "fairy",
     "title": "The Worm With Eleven Legs",
-    "height": "1.0 m",
-    "weight": "448 kg",
+    "height": "0.8 m",
+    "weight": "231 kg",
     "material": "animal",
     "look": "A long red earthworm with a pink cat face, black eyes and lipstick. It walks on eleven yellow legs and has a black tuft on its tail.",
     "text": "It loves rain, because rain makes mud, and mud makes everybody else slip. It never slips itself: it has legs to spare.",
@@ -422,6 +433,7 @@ export const MOKI = {
     "gift": {"luk":8},
     "extra": "tailsweep",
     "glb": null,
+    "size": 0.802,
     "build": {
       "skills": {"hp":26,"atk":24,"def":18,"spd":18,"luk":14},
       "moves": [
@@ -463,8 +475,8 @@ export const MOKI = {
     "by": ["c1"],
     "el": "psychic",
     "title": "The Boss With Stars in His Eyes",
-    "height": "1.26 m",
-    "weight": "44 kg",
+    "height": "1.8 m",
+    "weight": "127 kg",
     "material": "animal",
     "look": "A tall gentleman with a pleated red cap, glasses and star-shaped eyes. He wears a gold dollar chain, a gold belt and Japanese sandals, and has three tails.",
     "text": "He never hurries and never worries. One look through his glasses, and you forget what you wanted to say.",
@@ -474,6 +486,7 @@ export const MOKI = {
     "gift": {"luk":8},
     "extra": "haymaker",
     "glb": null,
+    "size": 1.429,
     "build": {
       "skills": {"hp":22,"atk":26,"def":14,"spd":18,"luk":20},
       "moves": [
@@ -490,8 +503,8 @@ export const MOKI = {
     "el": "ember",
     "el2": "brawl",
     "title": "The Short Fuse",
-    "height": "1.52 m",
-    "weight": "46 kg",
+    "height": "1.8 m",
+    "weight": "76 kg",
     "material": "cardboard",
     "look": "A grey firecracker with a tall flame on its head, angry eyes and very strong copper-brown arms.",
     "text": "It gets angry fast and calms down just as fast. Its friends count to three and then cover their ears.",
@@ -501,7 +514,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "dripdart",
     "glb": null,
-    "size": 1.25,
+    "size": 1.477,
     "build": {
       "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
       "moves": [
@@ -517,8 +530,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "bloom",
     "title": "The Flower That Is Never Alone",
-    "height": "1.24 m",
-    "weight": "18 kg",
+    "height": "1.9 m",
+    "weight": "66 kg",
     "material": "plant",
     "look": "A big blue flower with eyes on its petals and two green leaves for hands. The little red flower Mimo grows from the same root.",
     "text": "Wilga looks deep into your eyes until you feel sleepy. Meanwhile, Mimo waves at you and ties your shoelaces together.",
@@ -528,6 +541,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "hypnosis",
     "glb": null,
+    "size": 1.536,
     "build": {
       "skills": {"hp":26,"atk":20,"def":22,"spd":14,"luk":18},
       "moves": [
@@ -543,8 +557,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "fairy",
     "title": "The Cat With Too Many Feet",
-    "height": "0.87 m",
-    "weight": "369 kg",
+    "height": "0.75 m",
+    "weight": "238 kg",
     "material": "animal",
     "look": "A long raspberry red caterpillar with a cat’s face, blue-edged ears and three hearts on each side. It has a row of little legs and two tails.",
     "text": "It kicks with all its feet, one after another. That takes a while, but nobody has ever stayed standing until the last one.",
@@ -554,6 +568,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "tailsweep",
     "glb": null,
+    "size": 0.864,
     "build": {
       "skills": {"hp":24,"atk":28,"def":16,"spd":20,"luk":12},
       "moves": [
@@ -570,8 +585,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "ground",
     "title": "The Doughnut That Listens",
-    "height": "1.24 m",
-    "weight": "62 kg",
+    "height": "0.85 m",
+    "weight": "20 kg",
     "material": "bun",
     "look": "A big golden brown doughnut with colourful sugar sprinkles. It has two blue and pink ears, each with a little blue tulip inside, and a hole you can see right through.",
     "text": "It grows in the garden between the strawberries. It has no eyes and no mouth, but it hears everything, above all the word dessert.",
@@ -581,6 +596,7 @@ export const MOKI = {
     "gift": {"hp":8},
     "extra": "rolling",
     "glb": null,
+    "size": 0.687,
     "build": {
       "skills": {"hp":26,"atk":24,"def":22,"spd":14,"luk":14},
       "moves": [
@@ -597,8 +613,8 @@ export const MOKI = {
     "el": "steel",
     "el2": "ice",
     "title": "The Silver Stare",
-    "height": "1.18 m",
-    "weight": "171 kg",
+    "height": "1.3 m",
+    "weight": "227 kg",
     "material": "animal",
     "look": "A big silver cat with huge yellow eyes, long whiskers and a big fluffy tail.",
     "text": "She sits there and looks at you until you forget what you wanted to do. Then she gets up, walks once around you and sits down again.",
@@ -608,6 +624,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "giantpaw",
     "glb": null,
+    "size": 1.1,
     "build": {
       "skills": {"hp":24,"atk":24,"def":24,"spd":16,"luk":12},
       "moves": [
@@ -650,8 +667,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "bug",
     "title": "The Grumpy Caterpillar",
-    "height": "1.22 m",
-    "weight": "167 kg",
+    "height": "0.75 m",
+    "weight": "39 kg",
     "material": "animal",
     "look": "A caterpillar with a huge bumpy green head, clenched teeth and a spiral in each eye. Its body is blue, green and blue, with six black legs.",
     "text": "He is always in a bad mood, because he is always hungry. He eats a whole bush for breakfast, and then everybody hears it.",
@@ -661,6 +678,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "sourcloud",
     "glb": null,
+    "size": 0.616,
     "build": {
       "skills": {"hp":24,"atk":26,"def":18,"spd":18,"luk":14},
       "moves": [
@@ -677,8 +695,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "bug",
     "title": "The Shy Cocoon",
-    "height": "1.2 m",
-    "weight": "49 kg",
+    "height": "1.3 m",
+    "weight": "62 kg",
     "material": "plant",
     "look": "A dark blue cocoon, wrapped in ribbons from the pointed tip down to a foot like an anchor. He holds his hands before his mouth.",
     "text": "He is very shy and would like to stay in his cocoon for ever. When something smells strange, he holds his hands before his mouth and looks away.",
@@ -689,6 +707,7 @@ export const MOKI = {
     "extra": "ownunik",
     "also": "ownobrona",
     "glb": null,
+    "size": 1.083,
     "build": {
       "skills": {"hp":30,"atk":18,"def":32,"spd":10,"luk":10},
       "moves": [
@@ -732,8 +751,8 @@ export const MOKI = {
     "by": ["c1"],
     "el": "ghost",
     "title": "The Cat Without a Coat",
-    "height": "1.26 m",
-    "weight": "44 kg",
+    "height": "1.1 m",
+    "weight": "29 kg",
     "material": "bone",
     "look": "A cat made only of bones, with six pairs of ribs, two big fangs and a long bony tail. A blue flame burns at its tip, as blue as his eyes.",
     "text": "He rattles through the house at night and waves at everybody. He only wants to play, but nobody ever stays long enough to find out.",
@@ -743,6 +762,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "lightsout",
     "glb": null,
+    "size": 0.87,
     "build": {
       "skills": {"hp":20,"atk":26,"def":14,"spd":26,"luk":14},
       "moves": [
@@ -759,8 +779,8 @@ export const MOKI = {
     "el": "dark",
     "el2": "ghost",
     "title": "The Midnight Knight",
-    "height": "1.69 m",
-    "weight": "89 kg",
+    "height": "1.9 m",
+    "weight": "126 kg",
     "material": "bone",
     "look": "A skeleton cat on a skeleton horse with a red saddle. Blue fire burns on both tails, in the eyes and in the mouth of the horse, and the blade of his sword is made of it too.",
     "text": "He gallops through the night and rattles so loudly that everybody hears him three streets away. He calls it a surprise attack.",
@@ -770,7 +790,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "kick",
     "glb": null,
-    "size": 1.15,
+    "size": 1.29,
     "build": {
       "skills": {"hp":24,"atk":28,"def":18,"spd":20,"luk":10},
       "moves": [
@@ -786,8 +806,8 @@ export const MOKI = {
     "by": ["c3"],
     "el": "ghost",
     "title": "The Candle Keeper",
-    "height": "1.25 m",
-    "weight": "0.29 kg",
+    "height": "0.85 m",
+    "weight": "0.09 kg",
     "material": "mist",
     "look": "A tall white ghost with round blue eyes and a big laughing mouth. He holds a candle in both hands, and blue flames float all around him.",
     "text": "He carries his candle through dark hallways because he is a little afraid of the dark himself. When he says boo, he is usually the first to jump.",
@@ -797,6 +817,7 @@ export const MOKI = {
     "gift": {"luk":8},
     "extra": "lightsout",
     "glb": null,
+    "size": 0.68,
     "build": {
       "skills": {"hp":22,"atk":24,"def":14,"spd":22,"luk":18},
       "moves": [
@@ -812,8 +833,8 @@ export const MOKI = {
     "by": ["c4"],
     "el": "steel",
     "title": "The Silver Duckling",
-    "height": "0.92 m",
-    "weight": "14 kg",
+    "height": "0.6 m",
+    "weight": "3.9 kg",
     "material": "foil",
     "look": "A tiny duck folded from plain silver foil. She has a dark blue beak, blue feet, golden-brown eyes and a long pointed tail.",
     "text": "She usually rides on the shoulders of Kadetmok and tells him which way to go. Now she wants to see the world on her own two feet.",
@@ -823,6 +844,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "chickenalarm",
     "glb": null,
+    "size": 0.653,
     "build": {
       "skills": {"hp":24,"atk":22,"def":18,"spd":22,"luk":14},
       "moves": [
@@ -866,8 +888,8 @@ export const MOKI = {
     "by": ["c4"],
     "el": "steel",
     "title": "The Candy Cadet",
-    "height": "1.04 m",
-    "weight": "8.8 kg",
+    "height": "1.0 m",
+    "weight": "7.9 kg",
     "material": "foil",
     "look": "A small cat on four thin legs, folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and a short pointed tail. The tiny silver duck Bacinka sits on his shoulders.",
     "text": "One day he wants to be a captain like Kapitanmok, but first he has to learn how to stand on two legs. Until then his duck Bacinka tells him which way to go.",
@@ -877,6 +899,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "heartkisses",
     "glb": null,
+    "size": 0.963,
     "build": {
       "skills": {"hp":22,"atk":24,"def":18,"spd":22,"luk":14},
       "moves": [
@@ -893,8 +916,8 @@ export const MOKI = {
     "el": "fairy",
     "el2": "steel",
     "title": "The Candy Captain",
-    "height": "1.34 m",
-    "weight": "4.6 kg",
+    "height": "1.65 m",
+    "weight": "8.6 kg",
     "material": "foil",
     "look": "A metal cat folded from silver candy wrappers with blue stars. He has golden-brown eyes, a twisted brown mouth with a big grin and wide brown sleeves with golden stars. A mantle of starry foil flies behind him, and the little chicken Bacimok sits on his arm.",
     "text": "He never goes anywhere without his chicken Bacimok. He gives the orders, and Bacimok decides whether they are any good.",
@@ -904,6 +927,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "sweetblaster",
     "glb": null,
+    "size": 1.233,
     "build": {
       "skills": {"hp":24,"atk":24,"def":22,"spd":14,"luk":16},
       "moves": [
@@ -947,8 +971,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "ghost",
     "title": "The Doctor of the Vines",
-    "height": "1.21 m",
-    "weight": "19 kg",
+    "height": "1.7 m",
+    "weight": "53 kg",
     "material": "plant",
     "look": "A green ghost made of vines and thorns, with a collar of leaves. He wears round glasses, a moustache and a pointed black beard.",
     "text": "He is a doctor and cures everything with herbs, pills and good jokes. He and his wife Kasioko are the best grandparents in the world.",
@@ -958,6 +982,7 @@ export const MOKI = {
     "gift": {"def":8},
     "extra": "secondbreakfast",
     "glb": null,
+    "size": 1.401,
     "build": {
       "skills": {"hp":30,"atk":22,"def":20,"spd":12,"luk":16},
       "moves": [
@@ -974,8 +999,8 @@ export const MOKI = {
     "el": "electric",
     "el2": "ghost",
     "title": "The Heart Full of Lightning",
-    "height": "1.18 m",
-    "weight": "0.01 kg",
+    "height": "1.55 m",
+    "weight": "0.02 kg",
     "material": "fire",
     "look": "A ghost made of yellow lightning, with long grey hair, round glasses and a very big smile.",
     "text": "Nobody leaves her kitchen hungry or without a hug. She and her husband Tomoko are the best grandparents in the world.",
@@ -985,6 +1010,7 @@ export const MOKI = {
     "gift": {"hp":8},
     "extra": "polskiesmaki",
     "glb": null,
+    "size": 1.317,
     "build": {
       "skills": {"hp":28,"atk":24,"def":14,"spd":18,"luk":16},
       "moves": [
@@ -1028,8 +1054,8 @@ export const MOKI = {
     "el": "ember",
     "el2": "ghost",
     "title": "The Flame of the Costa Brava",
-    "height": "1.18 m",
-    "weight": "0.01 kg",
+    "height": "1.5 m",
+    "weight": "0.03 kg",
     "material": "fire",
     "look": "A fire ghost with long black hair and a sly smile. Her body is a whirl of orange-red rings, and a flame burns above each of her hands.",
     "text": "She lives on the Costa Brava and dances above the beach at night. Tourists take her for a lighthouse and wave at her.",
@@ -1039,6 +1065,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "dizzywaves",
     "glb": null,
+    "size": 1.27,
     "build": {
       "skills": {"hp":22,"atk":28,"def":14,"spd":22,"luk":14},
       "moves": [
@@ -1055,8 +1082,8 @@ export const MOKI = {
     "el": "ember",
     "el2": "dark",
     "title": "The Lord of Eight Flames",
-    "height": "1.52 m",
-    "weight": "49 kg",
+    "height": "1.9 m",
+    "weight": "96 kg",
     "material": "animal",
     "look": "A strong brown creature with a black mask and a huge crown of bones with a blue and green jewel. Eight flames burn on him: four on the crown, two on the shoulders and two on the pole at his waist.",
     "text": "His crown is so wide that he goes through every door sideways. Nobody has ever seen him without it, not even his barber.",
@@ -1066,6 +1093,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "chainrattle",
     "glb": null,
+    "size": 1.251,
     "build": {
       "skills": {"hp":24,"atk":28,"def":20,"spd":16,"luk":12},
       "moves": [
@@ -1082,8 +1110,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "plain",
     "title": "The Most Important Meal",
-    "height": "1.22 m",
-    "weight": "49 kg",
+    "height": "0.8 m",
+    "weight": "14 kg",
     "material": "bread",
     "look": "A slice of brown bread with two halves of an egg for eyes and a slice of pickle for a mouth. He holds a fork in one hand and a knife in the other.",
     "text": "He is the first to get up in the morning and wakes everybody by banging his cutlery together. Nobody is allowed to leave the house without him.",
@@ -1093,6 +1121,7 @@ export const MOKI = {
     "gift": {"hp":8},
     "extra": "polskiesmaki",
     "glb": null,
+    "size": 0.657,
     "build": {
       "skills": {"hp":30,"atk":22,"def":22,"spd":14,"luk":12},
       "moves": [
@@ -1109,8 +1138,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "psychic",
     "title": "The Mind of the Morning",
-    "height": "1.84 m",
-    "weight": "109 kg",
+    "height": "1.25 m",
+    "weight": "34 kg",
     "material": "bread",
     "look": "A big, dark brown slice of toast with egg eyes, a nose of mayonnaise and wild hair of smoked cheese. His mouth is a pickle cut in two, and his fork and knife have grown with him.",
     "text": "He knows what you want to eat before you know it yourself. Unfortunately, he always thinks that it is him.",
@@ -1120,7 +1149,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "forkandknife",
     "glb": null,
-    "size": 1.25,
+    "size": 0.849,
     "build": {
       "skills": {"hp":26,"atk":28,"def":16,"spd":18,"luk":12},
       "moves": [
