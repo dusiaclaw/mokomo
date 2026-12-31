@@ -1,7 +1,7 @@
 # Mokomo
 
 A turn-based 3D creature battle game for two devices, in the browser. The version number is the first line of `js/changelog.js`.
-The creatures (Moki), moves, arena, music and artwork are original to this game.
+The creatures (Moki) were drawn or made by hand by the four artists of Mokomo. The code was written with Claude, the pictures and music were made with Gemini, and the voices of the films are invented and computer-made (Kokoro, Chatterbox).
 
 ## Play
 **Play it here: https://dusiaclaw.github.io/mokomo/**
@@ -97,6 +97,9 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 - `node tests/safari.test.mjs`: the rules of Safari (homes of the Moki, levels, catching, saved adventures)
 - `node tests/films.mjs [bloom ...]`: plays the films in the real game (requirements at the top of the file)
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
+
+## Privacy
+No accounts, no cookies, no advertising, no counting of visitors. Saves and settings stay in the browser of the device. Playing on two devices online needs two outside services: the public PeerJS server passes on the room code, Google's STUN servers help the devices find each other, and then the devices talk directly. These services and the other player's device can see your IP address, as with any direct connection. `?peer=host:port` uses your own PeerJS server instead. The public page is on GitHub Pages, so GitHub sees the visits, as every web host does.
 
 ## Licences
 - **The game**: Copyright © 2026 the makers of Mokomo. Free software under the GNU General Public License, version 3 ([LICENSE](LICENSE)), without any warranty.
