@@ -19,6 +19,21 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.01', '2026-12-31', [
+    'Improvement · New players start with a random Mok as their fighter, so there is no starter to choose first.',
+    'Improvement · On a phone in landscape, the battle bars and the attack menu are smaller, so you see more of the battle.',
+    'Fix · On a phone, the Safari buttons no longer cover the Jump button.',
+    'Improvement · On a phone, Safari shows only the icons of its buttons, and the Moki box in the corner is smaller.',
+    'Improvement · On a phone, the Mokipedia list runs down the left, and the open book is smaller beside it.',
+    'Fix · On a phone, the Dance-Off song page fits on the screen, so the Dance! button is always visible.',
+  ], [
+    'Ulepszenie · Nowi gracze zaczynają od losowego Moka jako wojownika, więc nie ma wyboru startowego.',
+    'Ulepszenie · Na telefonie w poziomie paski życia i menu ataków są mniejsze, więc widać więcej walki.',
+    'Poprawka · Na telefonie przyciski w Safari nie zasłaniają już przycisku skoku.',
+    'Ulepszenie · Na telefonie Safari pokazuje same ikony przycisków, a pudełko Moka w rogu jest mniejsze.',
+    'Ulepszenie · Na telefonie lista Mokopedii biegnie z lewej strony, a otwarta księga jest obok, mniejsza.',
+    'Poprawka · Na telefonie strona wyboru piosenki w Dance-Off mieści się na ekranie, więc przycisk Tańcz! jest zawsze widoczny.',
+  ]],
   ['1.00', '2026-12-31', ['New Feature · Mokomo is on the internet now: anybody can open the page, play and install the game.'], ['Nowa funkcja · Mokomo jest teraz w internecie: każdy może otworzyć stronę, zagrać i zainstalować grę.']],
   ['0.93', '2026-12-31', ['Fix · Grit Attack costs 15 attack points now, not 18, like every attack of its strength.'], ['Poprawka · Atak skrupą kosztuje teraz 15 punktów ataku, a nie 18, tak jak każdy atak o tej sile.']],
   ['0.92', '2026-12-31', ['Improvement · Safari has its own button in the top bar, and the buttons stand in the same order as on the home page.', 'New Feature · A fifth book, Types, unfolds into a poster of the Moki of every type.', 'Improvement · Jumping far in the Mokopedia now riffles through the pages in one quick flurry.', 'New Feature · Under the Mokopedia stand four closed books, one for each artist. Open one to see only that artist’s Moki.', 'Removed · The Library and Training tabs are gone from the top bar.'], ['Ulepszenie · Safari ma własny przycisk na górnym pasku, a przyciski stoją w tej samej kolejności co na stronie głównej.', 'Nowa funkcja · Piąta książka, Typy, rozkłada się w plakat z Mokami każdego typu.', 'Ulepszenie · Daleki skok w Mokopedii to teraz jedno szybkie przekartkowanie.', 'Nowa funkcja · Pod Mokopedią stoją cztery zamknięte książki, po jednej dla każdego artysty. Otwórz którąś, a zobaczysz tylko Moki tego artysty.', 'Usunięte · Zakładki Biblioteka i Trening zniknęły z górnego paska.']],
