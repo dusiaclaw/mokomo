@@ -16,6 +16,7 @@ import { draw as sketch } from './sketch.js';
 import { pagePicture } from './caught.js';
 import { Hall, medalOf } from './temples.js';
 import { Museum, MUSEUM } from './museum.js';
+import { Home, HOME } from './house.js';
 import { ARTISTS, floorName } from './painters.js';
 import { hasFilm, playFilm } from './film.js';
 
@@ -43,6 +44,7 @@ const ICONS = {
   looks: '<path d="m8 3-6 4 2.5 4.5L7 10v11h10V10l2.5 1.5L22 7l-6-4c-.8 2-2.2 3-4 3S8.8 5 8 3z" fill="#6cc0e8"/>',
   help: '<circle cx="12" cy="12" r="10" fill="#7db24b"/><path d="M8.8 9.2c.2-2 1.5-3 3.3-3 1.9 0 3.3 1.1 3.3 2.8 0 2.5-3.2 2.5-3.2 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12.2" cy="17.7" r="1.5" fill="#fff"/>',
   gear: '<path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6 4.6 19.4" stroke="#c9d6dc" stroke-width="4.2"/><circle cx="12" cy="12" r="7.5" fill="#c9d6dc"/><circle cx="12" cy="12" r="3.2" fill="#1d2a30"/>',
+  home: '<path d=\"M4 11 12 4l8 7v9h-5v-6H9v6H4Z\" fill=\"#ffd23f\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>',
   school: '<path d="M12 3 1 8.5 12 14l11-5.5z" fill="#ffd23f"/><path d="M6 12v5c3 3 9 3 12 0v-5l-6 3z" fill="#fff3d6"/><path d="M21 9.500v7" stroke="#e4573d" stroke-width="2.2" stroke-linecap="round"/>',
   quit: '<path d="M3 2h11v20H3z" fill="#b5793f"/><circle cx="11" cy="12.5" r="1.3" fill="#ffd23f"/><path d="M15 12h7m-3-3.5 3.2 3.5-3.2 3.5" fill="none" stroke="#fff3d6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   save: '<path d="M12 3v11m-4.5-4 4.5 4.5L16.5 10M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -118,17 +120,17 @@ async function start(s) { ui.full(); screen.innerHTML = `<div class="game trip">
 class Trip {
   constructor(save) {
     this.save = save; this.open = true; this.since = 0; this.build();
-    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { museum: () => this.enterMuseum(), school: () => this.enterSchool(), temple: q => this.enterTemple(q), meet: w => this.meet(w), region: r => this.enter(r), spring: i => this.spring(i), trainer: q => this.talk(q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
+    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { museum: () => this.enterMuseum(), school: () => this.enterSchool(), home: () => this.enterHome(), temple: q => this.enterTemple(q), meet: w => this.meet(w), region: r => this.enter(r), spring: i => this.spring(i), trainer: q => this.talk(q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
     ui.stage.startGame(this.world); this.enter(this.world.region); this.team();
     this.away = () => { if (document.hidden) this.store(); }; document.addEventListener('visibilitychange', this.away);
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
   }
   build() {
-    screen.innerHTML = `<div class="game trip"><div class="tags"></div><div class="mine"></div><button class="map" id="mini" title="${t('World Map')}" aria-label="${t('World Map')}"><canvas></canvas><span></span><i class="me"></i></button><div class="tools icons">${[['world', 'World Map'], ['book', 'Sketchbook'], ['medals', 'Medals'], ['looks', 'Looks'], ['help', 'Help'], ['gear', 'Settings'], ['quit', 'Leave']].map(([id, n]) => `<button id="${id}" title="${t(n)}">${icon(id)}<span>${t(n)}</span></button>`).join('')}</div><div class="banner" aria-live="polite"></div></div>`;
+    screen.innerHTML = `<div class="game trip"><div class="tags"></div><div class="mine"></div><button class="map" id="mini" title="${t('World Map')}" aria-label="${t('World Map')}"><canvas></canvas><span></span><i class="me"></i></button><div class="tools icons">${[['world', 'World Map'], ['book', 'Sketchbook'], ['medals', 'Medals'], ['gear', 'Settings'], ['quit', 'Leave']].map(([id, n]) => `<button id="${id}" title="${t(n)}">${icon(id)}<span>${t(n)}</span></button>`).join('')}</div><div class="banner" aria-live="polite"></div></div>`;
     this.box = $('.game', screen); this.tags = $('.tags', this.box); this.me = $('.map .me', this.box); this.spot = drawMap($('.map canvas', this.box));
-    $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + (([x, y]) => `<i class="museum" style="left:${x}%;top:${y}%"></i>`)(this.spot(...MUSEUM.at)) + (([x, y]) => `<i class="school" style="left:${x}%;top:${y}%"></i>`)(this.spot(...SCHOOL.at));
+    $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + (([x, y]) => `<i class="museum" style="left:${x}%;top:${y}%"></i>`)(this.spot(...MUSEUM.at)) + (([x, y]) => `<i class=\"home\" style=\"left:${x}%;top:${y}%\"></i>`)(this.spot(...HOME.at)) + (([x, y]) => `<i class="school" style="left:${x}%;top:${y}%"></i>`)(this.spot(...SCHOOL.at));
     this.input?.close(); this.input = new Input(this.box, { alone: true, pad: 'stick', act: t('Jump') });
-    const held = f => () => { sfx.tap(); this.hold(); f(); }; $('#world', this.box).onclick = $('#mini', this.box).onclick = held(() => this.worldMap()); $('#book', this.box).onclick = held(() => this.book()); $('#medals', this.box).onclick = held(() => medalPage(screen, this.save, t(this.hall ? 'Back' : 'Back to the island'), () => this.go())); $('#help', this.box).onclick = held(() => this.guide()); $('#gear', this.box).onclick = held(() => this.settings()); $('#quit', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#looks', this.box).onclick = () => { sfx.tap(); const s = this.save; this.store(); this.close(); trip = null; ui.leave(); change(s, () => start(s)); }; // the island waits; the player comes back to the same place
+    const held = f => () => { sfx.tap(); this.hold(); f(); }; $('#world', this.box).onclick = $('#mini', this.box).onclick = held(() => this.worldMap()); $('#book', this.box).onclick = held(() => this.book()); $('#medals', this.box).onclick = held(() => medalPage(screen, this.save, t(this.hall ? 'Back' : 'Back to the island'), () => this.go())); $('#gear', this.box).onclick = held(() => this.settings()); $('#quit', this.box).onclick = () => { sfx.tap(); this.leave(); };
     removeEventListener('keydown', this.keys); this.keys = e => { if ($('dialog[open]') || this.fight || e.repeat || !e.target.matches?.('body,button')) return; if (e.key === 'Escape') { e.preventDefault(); $('#book', this.box).click(); } }; addEventListener('keydown', this.keys);
   }
   /** Where the player is: the island, or the hall of a painter. */
@@ -147,20 +149,40 @@ class Trip {
     this.hold(); const { world, save } = this, pool = ui.visible(); let to = null;
     const all = [{ kind: 'museum', at: MUSEUM.at, up: 16, name: t('Moki Museum'), pic: icon('museum'), go: { q: MUSEUM } },
       { kind: 'school', at: SCHOOL.at, up: 8, name: t('School'), pic: icon('school'), go: { q: SCHOOL } },
+      { kind: 'home', at: HOME.at, up: 6, name: t('Home'), pic: icon('home'), go: { q: HOME } },
       ...SPRINGS.map((at, i) => ({ kind: 'spring', at, up: 1, name: t(['Village spring', 'Beach spring', 'Volcano spring'][i]), pic: icon('drop'), go: { spring: i } })),
       ...S.mastersIn(pool).map(q => ({ kind: 'temple', at: q.at, up: 13, name: t(q.temple), note: `${q.name} · ${t('Lv {0}', q.lv)}`, el: q.el, won: !!save.medals[q.el], pic: `<img src="${medalOf(q.el)}" alt="">`, go: { q } })),
       ...world.people.map(q => ({ kind: 'trainer', at: [q.x, q.z], up: 1, name: q.tr.name, note: `${t('Trainer')} · ${t('Lv {0}', q.tr.lv)}`, el: q.tr.el, won: !!save.badges[q.tr.el], pic: icon('person'), go: { person: q } }))];
     const [mx, my] = onMap(world.pos.x, world.pos.z), spots = all.map(p => onMap(...p.at, p.up));
-    const names = all.flatMap((p, i) => p.kind === 'temple' || p.kind === 'museum' || p.kind === 'school' ? [-6, 0, 6].map(x => [spots[i][0] + x + (p.el === 'ember' ? -6 : p.el === 'brawl' ? 5 : 0), spots[i][1] - 7.1]) : []); // the names above the houses, see .place in safari.css
+    const names = all.flatMap((p, i) => p.kind === 'temple' || p.kind === 'museum' || p.kind === 'school' || p.kind === 'home' ? [-6, 0, 6].map(x => [spots[i][0] + x + (p.el === 'ember' ? -6 : p.el === 'brawl' ? 5 : 0), spots[i][1] - 7.1]) : []); // the names above the houses, see .place in safari.css
     // Trainers step aside, so that no button covers another or a name. Distances in percent of the width; the map is 4:3.
-    for (let n = 0; n < 12; n++) all.forEach((p, i) => { if (p.kind === 'trainer') [...spots, ...names].forEach((q, j) => { const s = spots[i], dx = s[0] - q[0], dy = (s[1] - q[1]) * 0.75, d = Math.hypot(dx, dy), far = !all[j] ? 4.1 : all[j].kind === 'temple' || all[j].kind === 'museum' || all[j].kind === 'school' ? 6.2 : 5.2; if (i !== j && d < far) { const k = d > 0.01 ? (far - d) / d : 0; s[0] += k ? dx * k : far; s[1] += dy * k / 0.75; } }); });
+    for (let n = 0; n < 12; n++) all.forEach((p, i) => { if (p.kind === 'trainer') [...spots, ...names].forEach((q, j) => { const s = spots[i], dx = s[0] - q[0], dy = (s[1] - q[1]) * 0.75, d = Math.hypot(dx, dy), far = !all[j] ? 4.1 : all[j].kind === 'temple' || all[j].kind === 'museum' || all[j].kind === 'school' || all[j].kind === 'home' ? 6.2 : 5.2; if (i !== j && d < far) { const k = d > 0.01 ? (far - d) / d : 0; s[0] += k ? dx * k : far; s[1] += dy * k / 0.75; } }); });
     ui.dialog(screen, `<header><h2>${t('World Map')}</h2><p>${t('Tap a place to go there.')}</p><button class="shut" aria-label="${t('Close')}">✕</button></header><div class="sheetmap"><div class="island"><img src="img/worldmap.webp" alt="" width="2304" height="1728" draggable="false"><i class="here" style="left:${mx}%;top:${my}%" title="${t('You are here')}"></i>${all.map((p, i) => { const [x, y] = spots[i]; return `<button type="button" class="place at-${p.kind} ${p.won ? 'won' : ''} " data-place="${i}" ${p.el ? `data-el="${p.el}"` : ''} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${p.name}${p.note ? ', ' + p.note : ''}"><i>${p.pic}</i><span>${p.name}${p.note ? `<small>${p.note}</small>` : ''}</span></button>`; }).join('')}</div></div>
-      <footer><span class="at-museum"><i>${icon('museum')}</i>${t('Museum')}</span><span class="at-school"><i>${icon('school')}</i>${t('School')}</span><span class="at-temple"><i>${icon('medals')}</i>${t('Temples')}</span><span class="at-trainer"><i>${icon('person')}</i>${t('Trainers')}</span><span class="at-spring"><i>${icon('drop')}</i>${t('Springs')}</span><span><i class="here"></i>${t('You are here')}</span></footer>`, d => {
+      <footer><span class="at-home"><i>${icon('home')}</i>${t('Home')}</span><span class="at-museum"><i>${icon('museum')}</i>${t('Museum')}</span><span class="at-school"><i>${icon('school')}</i>${t('School')}</span><span class="at-temple"><i>${icon('medals')}</i>${t('Temples')}</span><span class="at-trainer"><i>${icon('person')}</i>${t('Trainers')}</span><span class="at-spring"><i>${icon('drop')}</i>${t('Springs')}</span><span><i class="here"></i>${t('You are here')}</span></footer>`, d => {
       d.classList.add('worldmap'); d.querySelectorAll('[data-place]').forEach(b => { b.onclick = () => { to = all[b.dataset.place]; d.close(); }; }); d.addEventListener('close', () => { if (to && this.open) this.jump(to); else this.go(); }); });
     const box = $('.worldmap .sheetmap', screen), w = $('.island', box); box.scrollLeft = w.offsetWidth * mx / 100 - box.clientWidth / 2; box.scrollTop = w.offsetHeight * my / 100 - box.clientHeight / 2; // on a phone the map is larger than the window
   }
   /** Out of the temple or the museum, if the player is in one, and off to another place. */
   jump(p) { if (this.hall) { this.leaveTemple(); if (!this.open) return; } sfx.whoosh(); this.world.jump(p.go); this.store(); this.go(); this.world.grace = 2; this.say(p.name, '', 1800); }
+
+  // ---------- home ----------
+  /** Into the house. at: where the player stands, after coming back from the mirror or the computer. */
+  enterHome(at) {
+    if (this.fight || this.hall) return; const { world, save } = this; world.live = false; world.unwatch(); this.store(); sfx.door(); clearTimeout(this.quiet); ui.stage.world = null;
+    this.hall = new Home(ui.stage, { at, save, input: this.input, pool: ui.visible(), temples: S.mastersIn(ui.visible()).map(q => ({ el: q.el, won: !!save.medals[q.el] })), badges: S.trainersIn(ui.visible()).map(x => x.el).filter(el => save.badges[el]), on: {
+      mirror: () => this.ask(t('Mirror'), t('Do you want to change your looks?'), () => this.away_(change, 'mirror')),
+      pc: () => this.ask('Mokopedia', t('Do you want to read the Mokopedia on your computer?'), () => this.away_(ui.openDex, 'pc')),
+      shelf: () => { this.hold(); sfx.tap(); medalPage(screen, save, t('Back'), () => this.go()); }, leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); this.say(t('Home'), t('Your own room: the mirror, the computer and your medals.'), 3200);
+  }
+  ask(title, text, yes) {
+    this.hold(); sfx.tap(); let ok = false;
+    ui.dialog(screen, `<h2>${title}</h2><p>${text}</p><div class="acts"><button type="button" class="btn main" id="yes">${t('Yes')}</button><button class="btn">${t('Maybe later')}</button></div>`, d => { $('#yes', d).onclick = () => { ok = true; d.close(); }; d.addEventListener('close', () => { if (ok && this.open) yes(); else this.go(); }); });
+  }
+  /** Leaves Safari for a screen of the game and comes back into the house, to the same spot. */
+  away_(open, at) {
+    const s = this.save; this.store(); this.close(); trip = null; ui.leave();
+    const back = () => start(s).then(() => trip?.enterHome(at)); open === change ? change(s, back) : open(back);
+  }
 
   // ---------- the School ----------
   enterSchool() {
@@ -208,7 +230,7 @@ class Trip {
     const c = MOKI[cid]; this.hold(); sfx.cry(cid); const now = ui.stage.portraits([cid], 660, 540)[cid];
     ui.dialog(screen, `<div class="exhibit" data-el="${c.el}"><div class="pair">${c.drawing ? `<figure><img src="${c.drawing}" alt="${t('The drawing of {0}', c.name)}"><figcaption>${t('Drawing')}</figcaption></figure>` : ''}<figure><img class="now" src="${now}" alt=""><figcaption>${t('In the game')}</figcaption></figure></div><div class="info">${ui.mokInfo(c)}</div></div><button class="btn main">${t('Close')}</button>`, d => { d.classList.add('wide', 'exhibition'); d.addEventListener('close', () => this.go()); }); $('dialog.exhibition', screen).scrollTop = 0;
   }
-  inside() { this.box.classList.toggle('inside', !!this.hall); const b = $('#looks', this.box); b.hidden = !!this.hall; }
+  inside() { this.box.classList.toggle('inside', !!this.hall); }
   leaveTemple() {
     const { q } = this.hall; sfx.door(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); this.store(); if (this.world.detail.id !== ui.stage.detail) this.again();
   }
@@ -310,14 +332,15 @@ class Trip {
   again(s = this.save, then) { this.store(); this.close(); trip = null; start(s).then(then); }
   /** Sound, details, and the adventure as a file. */
   settings() {
-    const was = ui.stage.detail, lang = getLang(); let next = null;
-    ui.dialog(screen, `<h2>${t('Settings')}</h2><div class="cols"><section><h3>${t('Sound')}</h3>${ui.soundRows()}</section><section><h3>${t('Details')}</h3>${ui.detailRow()}</section><section class="tongue"><h3>Language / Język</h3>${ui.langRow()}</section><section class="files"><h3>${t('Your adventure')}</h3><p class="dim">${t('It saves itself all the time. A file takes it to another computer.')}</p><div class="acts"><button type="button" class="btn" id="tofile">${icon('save')} ${t('Save as a file')}</button><button type="button" class="btn" id="unfile">${icon('load')} ${t('Load a file')}</button></div><input type="file" id="file" accept=".json,application/json" hidden></section></div><button class="btn main">${t('Done')}</button>`, d => {
+    const was = ui.stage.detail, lang = getLang(); let next = null, help = false;
+    ui.dialog(screen, `<h2>${t('Settings')}</h2><div class="cols"><section><h3>${t('Sound')}</h3>${ui.soundRows()}</section><section><h3>${t('Details')}</h3>${ui.detailRow()}</section><section class="tongue"><h3>Language / Język</h3>${ui.langRow()}</section><section class="files"><h3>${t('Your adventure')}</h3><p class="dim">${t('It saves itself all the time. A file takes it to another computer.')}</p><div class="acts"><button type="button" class="btn" id="tofile">${icon('save')} ${t('Save as a file')}</button><button type="button" class="btn" id="unfile">${icon('load')} ${t('Load a file')}</button></div><input type="file" id="file" accept=".json,application/json" hidden></section></div><button type="button" class="btn" id="howto">${icon('help')} ${t('Help')}</button><button class="btn main">${t('Done')}</button>`, d => {
       d.classList.add('setwin'); ui.wireSound(d); ui.wireDetail(d); ui.wireLang(d);
+      $('#howto', d).onclick = () => { sfx.tap(); help = true; d.close(); };
       $('#tofile', d).onclick = () => { sfx.tap(); this.store(); download(this.save); };
       $('#unfile', d).onclick = () => { sfx.tap(); if (slots().length >= S.SLOTS) return say(t('All {0} places for adventures are taken. Delete one first: Leave, then Delete.', S.SLOTS)); $('#file', d).click(); };
       const say = text => { $('.files p', d).textContent = text; $('.files p', d).className = 'warn'; }; // a toast would be hidden behind the window
       $('#file', d).onchange = async e => { const s = await readFile(e.target); if (s === null) { sfx.no(); return say(t('This file is not a Safari adventure.')); } if (s) { next = s; d.close(); } };
-      d.addEventListener('close', () => { if (!this.open) return; if (next) { sfx.up(); ui.toast(t('The adventure of {0} has been loaded.', next.name)); this.again(next); } else if (getLang() !== lang) { if (this.hall) this.leaveTemple(); if (this.open) this.again(this.save, () => trip.settings()); } else if (ui.stage.detail !== was && !this.hall) this.again(); else this.go(); }); // in a temple the island is built anew on the way out
+      d.addEventListener('close', () => { if (!this.open) return; if (next) { sfx.up(); ui.toast(t('The adventure of {0} has been loaded.', next.name)); this.again(next); } else if (getLang() !== lang) { if (this.hall) this.leaveTemple(); if (this.open) this.again(this.save, () => trip.settings()); } else if (ui.stage.detail !== was && !this.hall) this.again(); else if (help) this.guide(); else this.go(); }); // in a temple the island is built anew on the way out
     });
   }
   leave() { this.store(); this.close(); trip = null; ui.leave(); ui.toast(t('Your adventure is saved.')); }

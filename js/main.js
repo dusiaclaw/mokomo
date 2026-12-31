@@ -114,7 +114,7 @@ function go(to) {
   document.querySelectorAll('nav button').forEach(b => (b.dataset.go === (to === 'safari' ? 'games' : to) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   draw(); scrollTo(0, 0); menuMusic(to === 'lobby' ? 'lobby' : 'home');
 }
-document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); leaveSafari(); go(b.dataset.go); }; });
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { sfx.tap(); leaveSetup(); leaveSafari(); dexBack = null; go(b.dataset.go); }; });
 $('#top h1').onclick = () => $('nav [data-go=home]').click(); // the name of the game leads home, too
 function chooseLang(l) {
   save.lang = l; setLang(l);
@@ -187,10 +187,12 @@ const mokInfo = (c, more = '') => `
       <section class="bio"><h3>${t('Bio')}</h3><p>${t(c.look)}</p><p>${t(c.text)}</p></section>
       <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
       <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>`;
+let dexBack = null; // set while the computer at home shows the Mokopedia
 function drawDex() {
   const all = visible().sort(byNumber); if (!all.includes(sel)) sel = all[0];
   drawBook({ page, ids: all, sel, thumbs: () => thumbs, stage, select: id => { sel = id; }, show: h => showMok(h), drawing: showDrawing, chips: typeChips, creators: c => esc(creators(c)), date: longDate, metric, after: typeCount(all) });
   page.querySelectorAll('.count [data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); drawDex(); scrollTo(0, 0); }; });
+  if (dexBack) { page.insertAdjacentHTML('beforeend', `<button class="btn main backhome">← ${t('Back home')}</button>`); $('.backhome', page).onclick = () => { const back = dexBack; dexBack = null; sfx.tap(); stage.hide(); back(); }; }
   scrollTo(0, 0);
 }
 /** How many Moki there are of every type, so that everybody sees what is still to be drawn. */
@@ -722,7 +724,7 @@ class Fight {
 
 // ---------- games for two on one device ----------
 initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari'), onGames: () => screen === 'games' && !page.hidden });
-initSafari({ langRow, wireLang, creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
+initSafari({ openDex: back => { dexBack = back; go('dex'); }, langRow, wireLang, creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);

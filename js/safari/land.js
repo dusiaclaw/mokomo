@@ -7,6 +7,7 @@ import { MASTERS } from './rules.js';
 import { buildTemple, doorOf, WIDE } from './temples.js';
 import { MUSEUM, WALLS, buildMuseum } from './museum.js';
 import { SCHOOL, SCHOOL_WIDE, buildSchool } from './school.js';
+import { HOME } from './house.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 export const SIZE = 250, CELLS = 180, PEAK = [-12, -58], CRATER = 6;
@@ -62,8 +63,9 @@ export function buildLand(scene) {
   // Things are gathered in tiles, so that only the ones in view are drawn
   const piles = new Map(), at = (x, z) => { const k = `${Math.floor(x / 42)},${Math.floor(z / 42)}`; if (!piles.has(k)) piles.set(k, new Pile()); return piles.get(k); }, block = (x, z, r, tall = 0) => blocks.push([x, z, r, tall]); // tall: how wide it is above, where the camera would be
   const free = (x, z, r) => blocks.every(b => Math.hypot(b[0] - x, b[1] - z) > b[2] + r) && SPRINGS.every(s => Math.hypot(s[0] - x, s[1] - z) > 5 + r) && TEMPLES.every(s => Math.hypot(s.x - x, s.z - z) > 7.5 + r) && toMuseum(x, z) > 11.5 + r && toSchool(x, z) > 7 + r && Math.hypot(x, z) > 15;
-  // Village: five houses around the place, a signpost for each way
-  for (const [x, z, a, wall, roof] of [[-10, -5, 0.9, '#f4e3c3', '#c9543a'], [-10.5, 7, 1.9, '#f0c9a0', '#4d7ea8'], [10.5, 5.5, -1.7, '#e8eed6', '#c9543a'], [8.5, -8.5, -0.6, '#f6d8d0', '#6d8f4e'], [14.5, -2.2, -1.3, '#dfe9ef', '#a8672f']]) {
+  // Village: four houses around the place and the player's own (house.js, put up by world.js because it bears the name), a signpost for each way
+  block(...HOME.at, 2.9, 3.1);
+  for (const [x, z, a, wall, roof] of [[-10, -5, 0.9, '#f4e3c3', '#c9543a'], [-10.5, 7, 1.9, '#f0c9a0', '#4d7ea8'], [8.5, -8.5, -0.6, '#f6d8d0', '#6d8f4e'], [14.5, -2.2, -1.3, '#dfe9ef', '#a8672f']]) {
     const y = ground(x, z), p = at(x, z), w = 4.4, d = 3.8, sin = Math.sin(a), cos = Math.cos(a), put = (geo, color, dx, dy, dz, r = [0, 0, 0], s) => p.add(geo, color, [x + dx * cos + dz * sin, y + dy, z - dx * sin + dz * cos], [r[0], a + r[1], r[2]], s);
     put(box(w, 3, d), wall, 0, 1.4, 0); const roofShape = new THREE.CylinderGeometry(2.75, 2.75, w + 0.9, 3, 1).rotateZ(PI / 2).rotateX(-PI / 2).scale(1, 0.62, 1); put(roofShape, roof, 0, 3.72, 0); put(box(1, 1.9, 0.12), '#7c4d22', -0.8, 0.9, d / 2 + 0.04); put(box(1.1, 0.95, 0.12), '#bfe6f2', 1, 1.65, d / 2 + 0.04); put(box(1.3, 0.14, 0.24), '#fff3d6', 1, 1.12, d / 2 + 0.08); put(box(0.55, 1.5, 0.55), '#a56b52', 1.2, 4.6, -0.5); for (const k of [-1, 1]) put(box(0.12, 0.95, 1.1), '#bfe6f2', k * (w / 2 + 0.03), 1.65, 0);
     block(x, z, 2.9, 3.1);

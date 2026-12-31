@@ -129,3 +129,5 @@ dialog.lesson{width:min(980px,calc(100vw - 20px))}.lesson header{display:flex;fl
 .lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}.lessons .course{display:grid;gap:6px;align-content:start;background:var(--slab2);border-radius:12px;padding:10px 12px}.lessons .course header{gap:8px;flex-wrap:nowrap}.lessons .course small{color:var(--dim)}.lessons .up{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px}.lessons .up>span{display:block;white-space:nowrap}.lessons .up>.steps{color:var(--torch);letter-spacing:2px}.lessons .sq{width:40px;height:38px}
 @media (max-width:760px),(max-height:480px){.map span i.school{width:9px;height:9px;margin:-5px;border-width:2px}}
 .floors i.people img{width:auto;height:54px;margin-left:2px}@media (max-width:760px){.floors i.people img{height:36px;margin-left:0}}
+.wildtag.home{border-color:#ffd23f}.map span i.home{width:14px;height:14px;margin:-7px;border-radius:3px;background:#ffd23f;border:3px solid #d2503c}
+@media (max-width:760px),(max-height:480px){.map span i.home{width:9px;height:9px;margin:-5px;border-width:2px}}

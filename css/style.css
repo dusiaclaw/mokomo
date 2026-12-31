@@ -571,3 +571,4 @@ body.book{background:radial-gradient(#2a2350,#0b0918 70%) fixed}body.book #gl{z-
 .marks button{flex:0 1 70px;min-height:0;width:28px;border:0;border-radius:0 9px 9px 0;background:var(--c);color:#fff;writing-mode:vertical-rl;font:800 13px/28px Grandstander,sans-serif;padding:0;box-shadow:2px 3px 6px #0006;transition:width .15s}
 .marks button[aria-current=true]{width:36px;filter:brightness(1.18)}
 @media (orientation:landscape) and (max-height:500px){.bound{margin-right:28px}.marks{top:10px;bottom:10px;gap:3px;margin-left:7px}.marks button{width:22px;font:800 11px/22px Grandstander,sans-serif}.marks button[aria-current=true]{width:27px}}
+.backhome{position:fixed;left:50%;translate:-50% 0;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;box-shadow:0 4px 16px #0008}
