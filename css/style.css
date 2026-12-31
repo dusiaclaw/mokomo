@@ -425,7 +425,9 @@ dialog h2{font-size:26px}
   .maps{grid-template-columns:repeat(8,1fr);gap:5px}.maps span{display:none}
   .choice header{display:flex;margin-bottom:6px;align-items:center}.choice header div{display:block}.choice small{min-height:0}.choice h2{font-size:24px;display:inline}.choice p{font-size:15px}.choice small{font-size:15px;margin-left:8px}
   .game .banner.end{padding-bottom:58px}.who{padding-block:1px}
-  .tools{flex-direction:row}.plate{width:250px;padding:6px 11px 7px}
+  .tools{flex-direction:row}
+  .plate{width:200px;padding:4px 8px 5px;border-left-width:4px}.plate b{font-size:16px}.plate header span{font-size:12px}.hp{height:8px;margin:3px 0 2px}.plate footer{font-size:12px;min-height:14px}
+  .moves button{min-height:30px;padding:2px 8px 2px 5px}.moves b{font-size:14px}.menu .screen{min-height:56px;padding:2px 8px}.menu .screen p{font-size:13px}.use{min-height:30px;padding:2px 10px}
 }
 @media (prefers-reduced-motion:reduce){.pop{animation-name:fade}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 
