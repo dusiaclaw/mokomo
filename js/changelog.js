@@ -19,6 +19,7 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['0.75', '2026-12-31', ['New Feature · All seven painters in Safari now have their film. New are Lazur, who was afraid of heights, Grafit, the night watchman who feared the dark, and Karmin, who burned his pictures. Who are the four strangers with the hidden faces?'], ['Nowa funkcja · Cała siódemka malarzy w Safari ma już swoje filmy. Nowe są opowieści Lazura, który bał się wysokości, Grafita, nocnego stróża, który bał się ciemności, i Karmina, który palił swoje obrazy. Kim są czworo nieznajomych z ukrytymi twarzami?']],
   ['0.74', '2026-12-31', ['New Feature · Another film in Safari: Indygo, who counted all the stars, finds out what can be seen with closed eyes.'], ['Nowa funkcja · Kolejny film w Safari: Indygo, która policzyła wszystkie gwiazdy, odkrywa, co widać z zamkniętymi oczami.']],
   ['0.73', '2026-12-31', ['New Feature · Two more films in Safari: Bursztyn, the boxer who broke every brush, and Pastela, who was afraid of mistakes, tell their stories.'], ['Nowa funkcja · Dwa nowe filmy w Safari: swoje historie opowiadają Bursztyn, bokser, który łamał wszystkie pędzle, i Pastela, która bała się pomyłek.']],
   ['0.72', '2026-12-31', ['Improvement · In the films of the painters, the real drawings hang in the upper left corner on a PC, so that the whole scene can be seen.'], ['Ulepszenie · W filmach malarzy prawdziwe rysunki wiszą na komputerze w lewym górnym rogu, dzięki czemu widać całą scenę.']],
