@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.BROWSER, hea
 const bad = [], open = async (name, first) => {
   const p = await (await browser.newContext({ viewport: { width: 1000, height: 600 }, locale: 'en-GB' })).newPage(); p.setDefaultTimeout(30000);
   p.on('pageerror', e => bad.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(name + ': ' + m.text()); });
-  await p.goto('http://localhost:9196/' + (local ? '?peer=localhost:9195' : '')); await p.click('#play'); await p.click(`.first [data-first=${first}]`); await p.waitForSelector('.home'); await p.click('nav [data-go=games]'); return p;
+  await p.goto('http://localhost:9196/' + (local ? '?peer=localhost:9195' : '')); await p.click('#play'); await p.waitForSelector('.home'); await p.click('nav [data-go=games]'); return p;
 };
 try {
   const a = await open('host', 'petarda'), b = await open('guest', 'mip');

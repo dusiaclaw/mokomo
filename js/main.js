@@ -54,7 +54,7 @@ if (location.hash.startsWith('#save=')) {
   history.replaceState(null, '', location.pathname + location.search);
 }
 try {
-  const known = localStorage.getItem(KEY), s = JSON.parse(known) || {}; save.first = known === null || s.first === true; // a new player still has to choose a first Mok
+  const known = localStorage.getItem(KEY), s = JSON.parse(known) || {}; save.first = known === null || s.first === true; // a new player gets a random first Mok
   if (typeof s.name === 'string') save.name = s.name.slice(0, 14);
   if (Object.hasOwn(LANGS, s.lang)) save.lang = s.lang;
   if (Object.hasOwn(MOKI, s.active)) save.active = s.active;
@@ -128,9 +128,10 @@ function draw() { document.body.classList.toggle('book', screen === 'dex'); if (
 
 // ---------- the home page: one big picture button for every tab ----------
 function drawHome() {
+  if (save.first) takeRandomFirst(); // a new player gets a random Mok, no choice first
   stage.hide(); const all = visible(), mine = save.active, crowd = [...save.bench, ...all].filter((id, i, l) => id !== mine && l.indexOf(id) === i), foe = crowd[Math.floor(Math.random() * crowd.length)] ?? mine;
   const mok = (id, more = '') => `<img class="mok1 ${more}" src="${thumbs[id] || ''}" alt="" draggable="false">`, tile = (to, name, text, picture, scene = '') => `<button class="tile to-${to}" data-tile="${to}"><span class="scene" style="background-image:url(img/${picture}.webp)">${scene}</span><span class="label"><b>${name}</b><i>${text}</i></span></button>`;
-  if (save.first) return drawFirst(); const trip = latest();
+  const trip = latest();
   page.innerHTML = `<div class="home ${trip ? 'trips-on' : ''}"><h2 class="hidden">${t('Home')}</h2>
     <div class="lead">${trip ? `<button class="goon" id="goon"><span>${trip.save.team.map(id => mok(id)).join('')}</span><b>${t('Go on with Safari')}</b><i>${esc(trip.save.name)} · ${t('{0} of {1} Moki', trip.count, trip.total)}</i><em aria-hidden="true">▶</em></button>` : ''}
     ${tile('safari', t('Safari'), t('Explore the island and catch Moki'), 'safari', trip ? '' : crowd.slice(0, 3).map(id => mok(id)).join(''))}</div>
@@ -144,10 +145,10 @@ function drawHome() {
 /** The window of the Mok selector: the chosen Mok, or the one that is pointed at. */
 const shows = id => `<img src="${thumbs[id] || ''}" alt=""><div><b><small class="num">${numberText(id)}</small> ${MOKI[id].name}</b><span>${typeChips(MOKI[id])}</span></div>`;
 
-/** The very first start: one of three becomes the fighter. They are the same three as in Safari. */
-function drawFirst() {
-  page.innerHTML = `<section class="panel first"><h2>${t('Choose your first Mok')}</h2><p>${t('It fights for you. You can change it whenever you like.')}</p><div class="starters">${STARTERS.map(id => `<button data-first="${id}"><img src="${thumbs[id] || ''}" alt=""><b>${MOKI[id].name}</b><span>${typesOf(MOKI[id]).map(elChip).join(' ')}</span><small>${t(MOKI[id].title)}</small></button>`).join('')}</div></section>`;
-  page.querySelectorAll('[data-first]').forEach(b => { b.onclick = () => { const id = sel = save.active = b.dataset.first; save.bench = [id, ...save.bench.filter(x => x !== id)].slice(0, BENCH_MAX); save.first = undefined; store(); sfx.cry(id); toast(t('{0} is your fighter now.', MOKI[id].name)); drawHome(); scrollTo(0, 0); }; });
+/** The very first start: a random Mok becomes the fighter, without a choice. */
+function takeRandomFirst() {
+  const ids = visible(), id = ids[Math.floor(Math.random() * ids.length)];
+  sel = save.active = id; save.bench = [id, ...save.bench.filter(x => x !== id)].slice(0, BENCH_MAX); save.first = undefined; store();
 }
 
 const typeChips = c => typesOf(c).map(elChip).join(' ');
