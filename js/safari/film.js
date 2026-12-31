@@ -5,7 +5,7 @@ import { loadVoice, speak, quiet, sfx } from '../audio.js';
 import { scenesOf, pictureOf, voiceOf } from './films.js';
 
 /** The films whose pictures and voices are finished. The others are left out until then. */
-export const READY = ['bloom'];
+export const READY = ['bloom', 'brawl', 'fairy'];
 export const hasFilm = (el, pool) => READY.includes(el) && scenesOf(el, pool).length > 0;
 
 /** Plays the film in parent and comes back when it has ended or was skipped. q: the painter. */
