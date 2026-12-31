@@ -19,6 +19,7 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['0.85', '2026-12-31', ['New Look · The Mokopedia is a big book now. Tap a card on top and the pages flip to that Mok, or turn them one by one.'], ['Nowy wygląd · Mokopedia to teraz wielka księga. Dotknij karty u góry, a kartki przewrócą się do tego Moka, albo przewracaj je po jednej.']],
   ['0.84', '2026-12-31', ['New Feature · The games can be played on two devices: on the Games page one of you hosts, the other joins with the code.'], ['Nowa funkcja · W gry można grać na dwóch urządzeniach: na stronie Gry jedno z was zakłada grę, drugie dołącza kodem.']],
   ['0.83', '2026-12-31', ['Improvement · The Moki have new numbers: families stay together, and so do Moki of the same type.', 'Improvement · On a phone Mokomo is now played sideways. Held upright, it asks you to turn the phone.'], ['Ulepszenie · Moki mają nowe numery: rodziny trzymają się razem, tak jak Moki tego samego typu.', 'Ulepszenie · Na telefonie w Mokomo gra się teraz w poziomie. Gdy trzymasz go pionowo, gra prosi o obrócenie.']],
   ['0.82', '2026-12-31', ['New Feature · Every Mok has a number now, shown in the Mokopedia. Evolutions follow each other, and the cats stand together.', 'New Feature · In Battle you choose your Mok right there: point at one to see it, click to take it.'], ['Nowa funkcja · Każdy Mok ma teraz numer, widoczny w Mokopedii. Ewolucje idą po kolei, a koty stoją razem.', 'Nowa funkcja · W Walce wybierasz Moka od razu: wskaż, żeby go zobaczyć, kliknij, żeby wziąć.']],

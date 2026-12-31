@@ -7,6 +7,7 @@ import {
 import * as R from './rules.js';
 import { numberText, byNumber } from './numbers.js';
 import { initTurn } from './turn.js';
+import { drawBook } from './book.js';
 import { CHART, TYPES, cleanChart, factorOf, nextCell } from './types.js';
 import { CHANGES } from './changelog.js';
 import { changeList, longDate as dateIn } from './changelist.js';
@@ -123,7 +124,7 @@ function chooseLang(l) {
   soundName(); $('#ver').title = t('What is new'); $('nav').setAttribute('aria-label', t('Screens')); arenaEl.setAttribute('aria-label', t('Battle'));
 }
 document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => { sfx.tap(); chooseLang(b.dataset.lang); store(); const y = scrollY; draw(); scrollTo(0, y); }; });
-function draw() { if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ home: drawHome, dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, safari: drawSafari, settings: drawSettings })[screen](); }
+function draw() { document.body.classList.toggle('book', screen === 'dex'); if (screen === 'train' && !save.bench.includes(sel)) sel = save.active; ({ home: drawHome, dex: drawDex, lib: drawLibrary, train: drawTrain, lobby: drawLobby, games: drawGames, safari: drawSafari, settings: drawSettings })[screen](); }
 
 // ---------- the home page: one big picture button for every tab ----------
 function drawHome() {
@@ -158,7 +159,7 @@ function wireBench() { page.querySelectorAll('[data-tolib]').forEach(b => { b.on
 // The Mok in the page: drag (or arrow keys) turns it, a tap makes it move.
 function showMok(h = $('.hole')) {
   let last = null, moved = 0;
-  stage.showcase(sel, h, screen === 'dex' ? MOKI[sel].el : null);
+  stage.showcase(sel, h, screen === 'dex' && h.closest('dialog') ? MOKI[sel].el : null); // in the book the page is the background
   h.onpointerdown = e => { if (e.button) return; last = [e.clientX, e.clientY, e.timeStamp]; moved = 0; h.setPointerCapture(e.pointerId); };
   h.onpointermove = e => {
     if (!last) return;
@@ -188,19 +189,10 @@ const mokInfo = (c, more = '') => `
       <section class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></section>
       <dl class="sheet made"><div><dt>${t('Author')}</dt><dd>${esc(creators(c))}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${longDate(c.drawn)}</dd></div></dl>`;
 function drawDex() {
-  const c = MOKI[sel], was = $('.index'), at = [was?.scrollLeft || 0, was?.scrollTop || 0];
-  const all = visible().sort(byNumber);
-  page.innerHTML = `<div class="dex"><div class="bench index" role="group" aria-label="${t('All Moki')}">${all.map(id => `<button data-mok="${id}" data-el="${MOKI[id].el}" aria-pressed="${id === sel}"><img src="${thumbs[id] || ''}" alt=""><small class="num">${numberText(id)}</small>${MOKI[id].name}</button>`).join('')}</div>
-    <article class="split" data-el="${c.el}">
-    <div class="turn"><button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"></button><p class="dim">${t('Drag to turn')}</p></div>
-    <div class="info">${mokInfo(c, c.drawing ? `<button class="btn" id="drawing">${t('Show the drawing')}</button>` : '')}</div></article>${typeCount(all)}</div>`;
-  wireBench(); showMok(); scrollTo(0, 0);
-  const b = $('#drawing'); if (b) b.onclick = () => { sfx.tap(); showDrawing(c); };
-  const row = $('.index'), on = $('[aria-pressed=true]', row); // the list scrolls (sideways on a phone): keep the chosen Mok in view
-  [row.scrollLeft, row.scrollTop] = at;
-  const r = row.getBoundingClientRect(), o = on.getBoundingClientRect();
-  if (o.left < r.left || o.right > r.right) row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
-  if (o.top < r.top || o.bottom > r.bottom) row.scrollTop += o.top - r.top - (r.height - o.height) / 2;
+  const all = visible().sort(byNumber); if (!all.includes(sel)) sel = all[0];
+  drawBook({ page, ids: all, sel, thumbs: () => thumbs, stage, select: id => { sel = id; }, show: h => showMok(h), drawing: showDrawing, chips: typeChips, creators: c => esc(creators(c)), date: longDate, metric, after: typeCount(all) });
+  page.querySelectorAll('.count [data-mok]').forEach(b => { b.onclick = () => { sel = b.dataset.mok; sfx.cry(sel); drawDex(); scrollTo(0, 0); }; });
+  scrollTo(0, 0);
 }
 /** How many Moki there are of every type, so that everybody sees what is still to be drawn. */
 function typeCount(all) {

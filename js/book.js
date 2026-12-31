@@ -1,0 +1,85 @@
+// The Mokopedia as a big book. On top a strip with a card for every Mok; below, two pages: the Mok in 3D with its drawing on the left, all about it on the right.
+// Turning is a leaf that swings over the spine; choosing a card far away flips quickly through the pages in between.
+import { MOKI, ELEMENTS, SKILLS } from './data.js';
+import { finalSkills } from './rules.js';
+import { numberText } from './numbers.js';
+import { preload } from './models.js';
+import { sfx } from './audio.js';
+import { t } from './i18n.js';
+
+const $ = (q, el = document) => el.querySelector(q), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const skills = id => finalSkills(id, { skills: MOKI[id].build.skills });
+const stills = {}; // large pictures, shown on a page while it turns
+let o, shown, target, busy = null, stripAt = 0;
+
+function pages(id, i) {
+  const c = MOKI[id], prev = o.ids[i - 1], next = o.ids[i + 1], color = ELEMENTS[c.el].color, s = skills(id), most = Math.max(...o.ids.flatMap(x => Object.values(skills(x))));
+  const left = `<div class="leaf-page lp" style="--el:${color}"><span class="gilt"></span><span class="bignum num">${numberText(id)}</span>
+    <button class="hole" aria-label="${t('{0} in 3D: drag to turn, tap to see it move', c.name)}"><img class="still" src="${stills[id] || o.thumbs()[id] || ''}" alt=""></button>
+    ${c.drawing ? `<button class="sticker" data-drawing aria-label="${t('Show the drawing')}" title="${t('Show the drawing')}"><img src="${c.drawing}" alt="${t('The drawing of {0}', c.name)}"></button>` : ''}
+    ${prev ? `<button class="leafturn" data-step="-1">‹ ${MOKI[prev].name}</button>` : ''}</div>`;
+  const right = `<div class="leaf-page rp" style="--el:${color}"><span class="gilt"></span><div class="words"><h2>${c.name}</h2><p class="title">${t(c.title)}</p><p class="kinds">${o.chips(c)}</p>
+    <dl><div><dt>${t('Size')}</dt><dd>${o.metric(c.height)}</dd></div><div><dt>${t('Weight')}</dt><dd>${o.metric(c.weight)}</dd></div><div><dt>${t('Author')}</dt><dd>${o.creators(c)}</dd></div><div><dt>${t('Drawing date')}</dt><dd>${o.date(c.drawn)}</dd></div></dl>
+    <p>${t(c.look)} ${t(c.text)}</p>
+    <div class="bars">${SKILLS.map(k => `<span>${t(k.name)}</span><i style="--v:${Math.round(s[k.id] / most * 100)}%"></i><b class="num">${s[k.id]}</b>`).join('')}</div>
+    <div class="fact"><h3>${t('Fun fact')}</h3><p>${t(c.fact)}</p></div></div>
+    ${next ? `<button class="leafturn" data-step="1">${MOKI[next].name} ›</button>` : ''}</div>`;
+  return [left, right];
+}
+
+/** o: { page, ids, sel, thumbs(), stage, select(id), show(hole), drawing(c), chips(c), creators(c), date(d), metric(s), after (html below the book) } */
+export function drawBook(opts) {
+  o = opts; busy = null; const id = o.ids.includes(o.sel) ? o.sel : o.ids[0]; shown = target = id;
+  o.page.innerHTML = `<div class="mokobook"><nav class="cards" aria-label="${t('All Moki')}"><button class="along" data-along="-1" aria-label="‹">‹</button><div class="row">${o.ids.map(k => `<button data-card="${k}" aria-pressed="${k === id}"><img src="${o.thumbs()[k] || ''}" alt="${MOKI[k].name}" title="${MOKI[k].name}"><small class="num">${numberText(k)}</small></button>`).join('')}</div><button class="along" data-along="1" aria-label="›">›</button></nav>
+    <div class="tome"></div></div>${o.after || ''}`;
+  const book = $('.mokobook', o.page), row = $('.row', book), tome = $('.tome', book);
+  book.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.card) turnTo(b.dataset.card);
+    else if (b.dataset.step) turnTo(o.ids[o.ids.indexOf(target) + Number(b.dataset.step)]);
+    else if (b.dataset.along) row.scrollBy({ left: b.dataset.along * row.clientWidth * 0.8, behavior: calm() ? 'auto' : 'smooth' });
+    else if ('drawing' in b.dataset) { sfx.tap(); o.drawing(MOKI[shown]); }
+  };
+  let from = null; // a finger swept over the pages turns them (the Mok itself is turned by dragging it)
+  tome.onpointerdown = e => { from = e.target.closest('button') ? null : [e.clientX, e.clientY]; };
+  tome.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turnTo(o.ids[o.ids.indexOf(target) - Math.sign(dx)]); };
+  open(id); row.scrollLeft = stripAt; centre(id, false); row.onscroll = () => { stripAt = row.scrollLeft; };
+}
+addEventListener('keydown', e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[e.key];
+  if (!d || !o?.page.querySelector('.mokobook') || document.querySelector('dialog[open]') || e.target.closest?.('.hole, input, select, textarea')) return;
+  e.preventDefault(); turnTo(o.ids[o.ids.indexOf(target) + d]);
+});
+
+function open(id) {
+  const tome = $('.tome', o.page); tome.innerHTML = pages(id, o.ids.indexOf(id)).join(''); shown = id;
+  const hole = $('.hole', tome); hole.innerHTML = ''; o.show(hole);
+}
+function centre(id, smooth) {
+  const row = $('.row', o.page), card = $(`[data-card="${id}"]`, row);
+  row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === card));
+  row.scrollTo({ left: card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: smooth && !calm() ? 'smooth' : 'auto' });
+}
+
+async function turnTo(id) {
+  if (!id || id === target) return;
+  const run = busy = {}, a = o.ids.indexOf(shown), b = o.ids.indexOf(id); target = id; o.select(id); centre(id, true); sfx.cry(id);
+  const tome = $('.tome', o.page), live = () => busy === run && tome.isConnected;
+  if (calm() || a === b) { open(id); return; }
+  const need = [shown, id].filter(k => !stills[k]);
+  if (need.length) { await Promise.race([preload(need).then(() => Object.assign(stills, o.stage.portraits(need, 900, 760))), new Promise(ok => setTimeout(ok, 900))]); if (!live()) return; }
+  o.stage.hide(); tome.querySelectorAll('.turning').forEach(x => x.remove());
+  // a few of the pages in between, so that a far card is still quickly reached
+  const n = Math.min(6, Math.abs(b - a)), path = Array.from({ length: n + 1 }, (_, k) => Math.round(a + (b - a) * k / n)), fwd = b > a, ms = n === 1 ? 750 : Math.max(170, 900 / n);
+  for (let k = 0; k < n; k++) {
+    const [l0, r0] = pages(o.ids[path[k]], path[k]), [l1, r1] = pages(o.ids[path[k + 1]], path[k + 1]);
+    tome.innerHTML = (fwd ? l0 + r1 : l1 + r0) + `<div class="turning ${fwd ? 'fwd' : 'back'}" inert><div class="face front">${fwd ? r0 : l0}<i></i></div><div class="face rear">${fwd ? l1 : r1}<i></i></div></div>`;
+    const leaf = $('.turning', tome), end = fwd ? -180 : 180, timing = { duration: ms, easing: n === 1 ? 'cubic-bezier(.45,.05,.3,1)' : 'linear', fill: 'forwards' };
+    sfx.tap();
+    const swing = leaf.animate([{ transform: 'rotateY(0deg) scaleY(1)' }, { transform: `rotateY(${end / 2}deg) scaleY(1.045)`, offset: 0.5 }, { transform: `rotateY(${end}deg) scaleY(1)` }], timing);
+    leaf.querySelectorAll('.face > i').forEach(i => i.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], timing)); // the light running over the bent paper
+    await Promise.race([swing.finished.catch(() => {}), new Promise(ok => setTimeout(ok, ms + 300))]);
+    if (!live()) return;
+  }
+  open(id);
+}
