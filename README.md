@@ -93,4 +93,6 @@ Double-click `Moki-Builder.bat` (or run `node tools/builder/server.mjs` and open
 - `tests/duel.cjs`: two browsers play a full online battle (requirements at the top of the file)
 
 ## Licences
-Three.js (MIT), PeerJS (MIT), Grandstander and Alegreya Sans (OFL).
+- **The game**: Copyright © 2026 the makers of Mokomo. Free software under the GNU General Public License, version 3 ([LICENSE](LICENSE)), without any warranty.
+- **The original drawings** (`img/drawings/`, and wherever else they are shown): not under the GPL. They belong to the artists and have [their own licence](LICENSE-DRAWINGS.md): look and share unchanged with the game, nothing else.
+- **Parts made by others** (`vendor/`) keep their own licences: Three.js (MIT), PeerJS (MIT), Grandstander and Alegreya Sans (OFL).

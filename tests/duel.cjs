@@ -32,7 +32,7 @@ const TABLE = '2'.repeat(17) + 'h' + '1'.repeat(306); // the host's own table of
   assert.notEqual(vb.own, TABLE); console.log('both use the table of the host');
   const gap = Math.abs((va.place - vb.place) * 1000 - (va.wall - vb.wall)); // both run on this computer, so its clock is a fair judge
   console.log('music difference between devices:', gap.toFixed(1), 'ms'); assert.ok(va.place > 1 && gap < 45);
-  assert.match(va.nav, /Training/); assert.match(vb.nav, /Trening/);
+  assert.match(va.nav, /Battle/); assert.match(vb.nav, /Walka/);
   // The host must not learn or leak a choice early
   await A.click('.moves button:not(:disabled)'); await B.waitForTimeout(500);
   assert.deepEqual(await B.evaluate(() => [__mokomo.fight.picks, __mokomo.fight.busy]), [[null, null], false]);
