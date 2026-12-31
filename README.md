@@ -4,7 +4,13 @@ A turn-based 3D creature battle game for two devices, in the browser. The versio
 The creatures (Moki), moves, arena, music and artwork are original to this game.
 
 ## Play
-Needs a web server (opening `index.html` directly does not work):
+**Play it here: https://dusiaclaw.github.io/mokomo/**
+
+Every push to `main` publishes that page (`.github/workflows/pages.yml`): `tools/play/site.mjs` collects the files of the game, without tools and tests.
+
+On your own computer:
+
+It needs a web server (opening `index.html` directly does not work):
 
     python -m http.server 8771
 
