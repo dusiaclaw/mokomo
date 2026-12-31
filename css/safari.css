@@ -26,7 +26,8 @@
 .btn .ico{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
 dialog.setwin{width:min(720px,calc(100vw - 24px))}.setwin .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}.setwin section{display:grid;gap:8px;align-content:start}.setwin .files{grid-column:1/-1;border-top:2px solid var(--line);padding-top:10px}.setwin .warn{color:#ffb39c;font-weight:700}
 @media (max-width:1000px),(max-height:480px){.icons button{min-width:52px;min-height:50px;font-size:12px;padding-inline:3px}.trip .tools.icons{right:calc(max(12px,env(safe-area-inset-right)) + 104px);gap:4px}.ico{width:24px;height:24px}}
-@media (max-width:760px){.trip .tools.icons,.trip.inside .tools.icons{flex-direction:column;top:calc(max(10px,env(safe-area-inset-top)) + 104px);right:max(12px,env(safe-area-inset-right))}.trip.inside .tools.icons{top:max(10px,env(safe-area-inset-top))}.icons button{min-width:62px}.setwin .cols{grid-template-columns:1fr}}
+@media (max-width:760px) and (orientation:portrait){.trip .tools.icons,.trip.inside .tools.icons{flex-direction:column;top:calc(max(10px,env(safe-area-inset-top)) + 104px);right:max(12px,env(safe-area-inset-right))}.trip.inside .tools.icons{top:max(10px,env(safe-area-inset-top))}.icons button{min-width:62px}}
+@media (max-width:760px){.setwin .cols{grid-template-columns:1fr}}
 @media (max-width:760px){.trip.inside .banner{padding-inline:12px 88px}} /* beside the buttons, not under them */
 @media (max-height:480px) and (min-width:761px){dialog.setwin{width:calc(100vw - 24px)}.setwin .cols{grid-template-columns:1fr 1fr 1fr;gap:6px 18px}.setwin .files{grid-column:auto;border:0;padding:0}.setwin section{gap:5px}}
 /* Wild battles */
