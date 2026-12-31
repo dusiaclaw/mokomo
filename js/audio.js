@@ -2,22 +2,22 @@
 // Battle music follows a clock shared by both devices, so they play the same beat at the same moment.
 import { MOKI } from './data.js';
 
-let ctx, master, musicBus, sfxBus, noiseBuf, timer = null, song = null;
-export const volume = { music: 0.6, sfx: 0.8, on: true }; // on: false = no sound at all
+let ctx, master, musicBus, sfxBus, voiceBus, soft = 1, noiseBuf, timer = null, song = null;
+export const volume = { music: 0.6, sfx: 0.8, voice: 1, on: true }; // on: false = no sound at all
 
 /** Must be called from a tap or click, otherwise browsers keep the sound off. */
 export function unlockAudio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 5; master.connect(ctx.destination);
-    musicBus = ctx.createGain(); sfxBus = ctx.createGain(); musicBus.connect(master); sfxBus.connect(master);
+    musicBus = ctx.createGain(); sfxBus = ctx.createGain(); voiceBus = ctx.createGain(); musicBus.connect(master); sfxBus.connect(master); voiceBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     applyVolume(); playMenu();
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-export function applyVolume() { if (ctx) { musicBus.gain.cancelScheduledValues(0); musicBus.gain.value = volume.on * volume.music * 0.8; sfxBus.gain.value = volume.on * volume.sfx * 0.7; } }
+export function applyVolume() { if (ctx) { musicBus.gain.cancelScheduledValues(0); musicBus.gain.value = volume.on * volume.music * 0.8 * soft; voiceBus.gain.value = volume.on * volume.voice; sfxBus.gain.value = volume.on * volume.sfx * 0.7; } }
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -147,6 +147,18 @@ export async function playOnce(file, from, secs, wait = 0.4) {
   g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.03); g.gain.setValueAtTime(1, at + secs); g.gain.linearRampToValueAtTime(0, at + secs + 2.5);
   src.start(at, from); src.stop(at + secs + 2.6);
   return { now: () => ctx.currentTime - at - (ctx.outputLatency || ctx.baseLatency || 0), stop() { try { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ctx.currentTime, 0.15); src.stop(ctx.currentTime + 0.8); } catch { /* already ended */ } } };
+}
+// ---------- voices ----------
+/** The music steps back while somebody tells a story. */
+export function quiet(on) { soft = on ? 0.28 : 1; if (ctx) musicBus.gain.setTargetAtTime(volume.on * volume.music * 0.8 * soft, ctx.currentTime, 0.25); }
+/** A decoded voice, or null when there is none. */
+export const loadVoice = file => (ctx ? fetch(new URL('../' + file, import.meta.url)).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(e => { console.warn('Voice could not be loaded', file, e); return null; }) : Promise.resolve(null));
+/** Speaks, or waits `ms` when there is no voice. Returns { done, hold(on), stop() }. */
+export function speak(buffer, ms) {
+  let src = null, timer = 0, since = 0, at = 0, over = false, end; const done = new Promise(r => { end = () => { if (over) return; over = true; clearTimeout(timer); r(); }; }), voice = buffer && ctx?.state === 'running';
+  const go = () => { if (voice) { const s = src = ctx.createBufferSource(); s.buffer = buffer; s.connect(voiceBus); s.onended = () => { if (src === s) end(); }; since = ctx.currentTime; s.start(0, at); } else { since = performance.now(); timer = setTimeout(end, Math.max(0, ms - at)); } };
+  const rest = () => { if (voice) { const s = src; src = null; at = Math.min(buffer.duration, at + ctx.currentTime - since); s?.stop(); } else { clearTimeout(timer); at += performance.now() - since; } };
+  go(); return { done, hold(on) { if (!over) on ? rest() : go(); }, stop() { if (over) return; if (src) { const s = src; src = null; s.stop(); } end(); } };
 }
 /** For tests: the place in the file being heard now, in seconds, and which song it is. */
 export function musicPlace() {

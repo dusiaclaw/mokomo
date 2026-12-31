@@ -34,7 +34,7 @@ const creators = c => c.by.map(creator).join(' + ');
 // ---------- saved data ----------
 const KEY = 'mokomo-save-1';
 const knownArena = id => (Object.hasOwn(ARENAS, id) && ARENAS[id].ready ? id : 'ruins');
-const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: '', bench: null, hidden: [], chart: CHART, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8, sound: true, detail: 'normal' };
+const save = { lang: /^pl/i.test(navigator.language) ? 'pl' : 'en', name: '', active: '', bench: null, hidden: [], chart: CHART, arena: 'ruins', builds: {}, music: 0.6, sfx: 0.8, voice: 1, sound: true, detail: 'normal' };
 // A hidden box takes its Moki out of the whole game, except its own page in the Library. A shared Mok stays while one of its boxes is shown.
 const visible = (hidden = save.hidden) => Object.keys(MOKI).filter(id => MOKI[id].by.some(b => !hidden.includes(b)));
 const canHide = b => visible([...save.hidden, b]).length > 1; // one for the player and one for the computer
@@ -60,7 +60,7 @@ try {
   if (Array.isArray(s.bench)) { const was = new Set(s.bench); save.bench = [...was].filter(id => Object.hasOwn(MOKI, id)); save.gaps = Math.min(BENCH_MAX, was.size) - save.bench.length; } // Moki that have left the game make room for others
   if (Array.isArray(s.hidden)) { const h = BOXES.filter(b => s.hidden.includes(b)); if (visible(h).length > 1) save.hidden = h; }
   if (s.party && typeof s.party === 'object') save.party = s.party; // checked in js/games/party.js
-  useKeys(s.keys); save.sound = s.sound !== false; for (const k of ['music', 'sfx']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
+  useKeys(s.keys); save.sound = s.sound !== false; for (const k of ['music', 'sfx', 'voice']) if (s[k] >= 0 && s[k] <= 1) save[k] = s[k];
   for (const id in MOKI) { const b = R.cleanBuild(id, s.builds?.[id]); if (b) save.builds[id] = b; }
 } catch { /* first visit or storage blocked */ }
 for (const id in MOKI) save.builds[id] ??= structuredClone(MOKI[id].build);
@@ -70,7 +70,7 @@ tidyBench();
 // Only setups the player has changed are saved, so new suggested attacks reach every device.
 const saved = () => JSON.stringify({ ...save, keys: savedKeys(), chart: save.chart === CHART ? undefined : save.chart, builds: Object.fromEntries(Object.entries(save.builds).filter(([id, b]) => JSON.stringify(b) !== JSON.stringify(R.cleanBuild(id, MOKI[id].build)))) });
 const store = () => { try { localStorage.setItem(KEY, saved()); } catch { /* private mode */ } };
-Object.assign(volume, { music: save.music, sfx: save.sfx, on: save.sound !== false });
+Object.assign(volume, { music: save.music, sfx: save.sfx, voice: save.voice, on: save.sound !== false });
 
 const stage = new Stage($('#gl')); stage.detail = save.detail;
 let screen = 'home', sel = save.active, net = null, fight = null, thumbs = {}, box = 'all';
@@ -86,7 +86,7 @@ function dialog(parent, html, wire) {
 /** The buttons that open the sound settings say so when everything is off. */
 const soundWord = () => t(volume.on ? 'Sound' : 'Sound off'), soundName = () => { $('#sound').textContent = soundWord(); const b = $('#snd'); if (b) b.textContent = soundWord(); };
 /** The switch and the sliders for the sound, and what makes them work: also for other windows. */
-const soundRows = () => `<button type="button" class="switch" role="switch" aria-checked="${volume.on}" id="allsound">${t('All sounds')}</button>${[['music', t('Music')], ['sfx', t('Effects')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"${volume.on ? '' : ' disabled'}></label>`).join('')}`;
+const soundRows = () => `<button type="button" class="switch" role="switch" aria-checked="${volume.on}" id="allsound">${t('All sounds')}</button>${[['music', t('Music')], ['sfx', t('Effects')], ['voice', t('Voices')]].map(([k, n]) => `<label class="f">${n}<input type="range" min="0" max="1" step="0.05" value="${volume[k]}" data-v="${k}"${volume.on ? '' : ' disabled'}></label>`).join('')}`;
 function wireSound(d) {
   d.querySelectorAll('[data-v]').forEach(x => { x.oninput = () => { volume[x.dataset.v] = save[x.dataset.v] = Number(x.value); applyVolume(); store(); }; });
   const all = $('#allsound', d); all.onclick = () => { volume.on = save.sound = !volume.on; applyVolume(); store(); all.setAttribute('aria-checked', volume.on); d.querySelectorAll('[data-v]').forEach(x => { x.disabled = !volume.on; }); soundName(); sfx.tap(); };

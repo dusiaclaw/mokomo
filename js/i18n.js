@@ -10,12 +10,14 @@ export function t(text, ...fill) {
 }
 
 export const PL = {
+  // Safari: the films of the painters
+  'The story of {0}': 'Historia: {0}', 'Watch the story': 'Obejrzyj historię', 'Voices': 'Głosy', 'Pause': 'Pauza', 'Next': 'Dalej', 'Skip': 'Pomiń',
   // Safari: the seven painters and their medals
   'Medals': 'Medale',
   'Medals of {0}': 'Medale: {0}',
   '{0} of {1} medals': 'Medale: {0} z {1}',
   'Strongest painter of the Mokiworld': 'Mistrzostwo malowania w świecie Moki',
-  'Seven painters drew the first Moki. Beat them in their temples, and each one gives you a medal.': 'Siedmioro malarzy narysowało pierwsze Moki. Pokonaj ich w świątyniach, a od każdego dostaniesz medal.',
+  'Seven painters look after the first Moki. Beat them in their temples, and each one gives you a medal.': 'Siedmioro malarzy opiekuje się pierwszymi Moki. Pokonaj ich w świątyniach, a od każdego dostaniesz medal.',
   'Won against {0}': 'Wygrana z: {0}',
   '{0} is waiting for you.': '{0} już na ciebie czeka.',
   'Your medal shines beautifully! My Moki have trained. Shall we fight again?': 'Twój medal pięknie lśni! Moje Moki trenowały. Walczymy jeszcze raz?',
@@ -32,8 +34,8 @@ export const PL = {
   'You can still go on: catch the missing Moki, or fight the painters again.': 'Możesz grać dalej: złap brakujące Moki albo znów zmierz się z malarzami.',
   'Seven painters live in seven temples. Win all their medals to finish the game.': 'W siedmiu świątyniach mieszka siedmioro malarzy. Zdobądź wszystkie ich medale, aby ukończyć grę.',
   'The seven painters': 'Siedmioro malarzy',
-  'Long ago there were no Moki at all. Then seven painters came to this island. Each of them drew the first Moki of one type, and the drawings came to life.': 'Dawno temu nie było żadnych Moki. Potem na tę wyspę przybyło siedmioro malarzy. Każde z nich narysowało pierwsze Moki jednego typu, a rysunki ożyły.',
-  'They still live here, each in a temple of their own. Train your Moki, find the temples on the map and win the seven medals. Then you will be the strongest painter of the Mokiworld!': 'Mieszkają tu do dziś, każde we własnej świątyni. Trenuj swoje Moki, znajdź świątynie na mapie i zdobądź siedem medali. Wtedy nikt w świecie Moki nie dorówna ci w malowaniu!',
+  'Long ago, seven painters came to this island. Their pictures were beautiful, but they never moved. Then four strangers with hidden faces drew the first Moki, and those drawings came to life.': 'Dawno temu na tę wyspę przybyło siedmioro malarzy. Ich obrazy były piękne, ale nigdy się nie poruszały. Potem czworo nieznajomych z ukrytymi twarzami narysowało pierwsze Moki, a te rysunki ożyły.',
+  'The painters still live here, each in a temple of their own. Train your Moki, find the temples on the map and win the seven medals. Then you will be the strongest painter of the Mokiworld!': 'Malarze mieszkają tu do dziś, każde we własnej świątyni. Trenuj swoje Moki, znajdź świątynie na mapie i zdobądź siedem medali. Wtedy nikt w świecie Moki nie dorówna ci w malowaniu!',
   'A new medal!': 'Nowy medal!',
   'Not this time': 'Nie tym razem',
   '{0} wins. You have lost nothing: train a little and come back!': '{0} wygrywa. Nic nie tracisz: potrenuj trochę i wróć!',
@@ -46,13 +48,13 @@ export const PL = {
   'The Star Observatory': 'Gwiezdne Obserwatorium',
   'The Crooked House': 'Krzywy Dom',
   'The Temple of Fire': 'Świątynia Ognia',
-  'Long ago I dipped my brush in the morning dew and drew the very first Grass Moki.': 'Dawno temu mój pędzel zanurzył się w porannej rosie. Tak powstały pierwsze trawiaste Moki.',
-  'My brush is as strong as my fists. With it I drew the first Fighting Moki.': 'Mój pędzel jest tak silny jak moje pięści. Spod niego wyszły pierwsze walczące Moki.',
-  'One night stardust fell into my paint. That is how I drew the first Fairy Moki.': 'Pewnej nocy do mojej farby wpadł gwiezdny pył. Tak powstały pierwsze baśniowe Moki.',
-  'I tied my paper to a kite and drew the first Flying Moki high up in the clouds.': 'Mój papier wisiał na latawcu. Tak wysoko w chmurach powstały pierwsze latające Moki.',
-  'I closed my eyes, and my pencil drew the first Psychic Moki all by itself.': 'Kiedy zamykam oczy, ołówek rysuje sam. Tak powstały pierwsze Moki, które czytają w myślach.',
-  'My lamp went out, so I drew on in the dark. In the morning the first Ghost Moki looked at me from the paper.': 'Zgasła mi lampa, więc rysunek powstał po ciemku. Rano z kartki patrzyły na mnie pierwsze Moki-duchy.',
-  'I paint with glowing coals. The first Fire Moki jumped out of my picture and lit the volcano.': 'Maluję rozżarzonym węglem. Pierwsze ogniste Moki wyskoczyły z mojego obrazu i rozpaliły wulkan.',
+  'My Moki grow among the flowers. Mind your feet, some of them are napping!': 'Moje Moki rosną wśród kwiatów. Patrz pod nogi, niektóre właśnie drzemią!',
+  'My brush is as strong as my fists. And my Moki are even stronger!': 'Mój pędzel jest tak silny jak moje pięści. A moje Moki są jeszcze silniejsze!',
+  'There is stardust in my paint. And a few wonderful mistakes.': 'W mojej farbie jest gwiezdny pył. I kilka cudownych pomyłek.',
+  'Up here, the wind tells the best stories. Are you afraid of heights? Me too!': 'Tu na górze wiatr opowiada najlepsze historie. Masz lęk wysokości? Ja też!',
+  'I knew that you would come today. Close your eyes, and you will see more.': 'Od dawna wiem, że dziś przyjdziesz. Zamknij oczy, a zobaczysz więcej.',
+  'Did you hear that noise? Do not worry. It is only my Moki, and they want to play.': 'Słyszysz ten hałas? Nie bój się. To tylko moje Moki, chcą się bawić.',
+  'I paint with glowing coals, and my Moki keep them burning.': 'Maluję rozżarzonym węglem, a moje Moki pilnują, żeby nie zgasł.',
   // Safari: growing, faces and figures
   'Looks': 'Wygląd',
   'Change the explorer': 'Zmień postać',

@@ -14,6 +14,7 @@ import { draw as sketch } from './sketch.js';
 import { pagePicture } from './caught.js';
 import { Hall, medalOf } from './temples.js';
 import { Museum, MUSEUM } from './museum.js';
+import { hasFilm, playFilm } from './film.js';
 
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle'), pause = ms => new Promise(r => setTimeout(r, ms));
 let ui, trip = null, making = null, WildFight = null; // trip: the adventure that is being played; making: a new player, or new looks for an old one (edit: the adventure, back: what comes after)
@@ -68,8 +69,8 @@ const badgeRow = s => `<div class="badges" role="group" aria-label="${t('Badges'
 /** The page with the seven medals: those won shine, the others are shadows with a hint where to find them. */
 function medalPage(home, s, word, after) {
   const all = S.mastersIn(ui.visible()), won = S.medalsWon(s, ui.visible());
-  ui.dialog(home, `<header><h2>${t('Medals of {0}', ui.esc(s.name))}</h2><b class="num">${t('{0} of {1} medals', won, all.length)}</b></header>${s.crowned ? `<p class="crowned">★ ${t('Strongest painter of the Mokiworld')}</p>` : `<p>${t('Seven painters drew the first Moki. Beat them in their temples, and each one gives you a medal.')}</p>`}
-    <ul class="medals">${all.map(q => { const m = s.medals[q.el]; return `<li data-el="${q.el}">${medal(q, m)}<b>${t(q.temple)}</b>${ui.elChip(q.el)}<small>${m ? `${t('Won against {0}', q.name)}<br>${ui.day(m.day)}` : `${q.name} · ${t('Lv {0}', q.lv)}`}</small></li>`; }).join('')}</ul>${badgeRow(s)}<button class="btn main">${word}</button>`, d => { d.classList.add('wide', 'medalpage'); if (after) d.addEventListener('close', after); }); $('dialog.medalpage', home).scrollTop = 0; // the button at the bottom has the focus
+  ui.dialog(home, `<header><h2>${t('Medals of {0}', ui.esc(s.name))}</h2><b class="num">${t('{0} of {1} medals', won, all.length)}</b></header>${s.crowned ? `<p class="crowned">★ ${t('Strongest painter of the Mokiworld')}</p>` : `<p>${t('Seven painters look after the first Moki. Beat them in their temples, and each one gives you a medal.')}</p>`}
+    <ul class="medals">${all.map(q => { const m = s.medals[q.el]; return `<li data-el="${q.el}">${medal(q, m)}<b>${t(q.temple)}</b>${ui.elChip(q.el)}<small>${m ? `${t('Won against {0}', q.name)}<br>${ui.day(m.day)}` : `${q.name} · ${t('Lv {0}', q.lv)}`}</small>${s.films?.[q.el] && hasFilm(q.el, ui.visible()) ? `<button type="button" class="btn" data-film="${q.el}">${t('Watch the story')}</button>` : ''}</li>`; }).join('')}</ul>${badgeRow(s)}<button class="btn main">${word}</button>`, d => { d.classList.add('wide', 'medalpage'); d.querySelectorAll('[data-film]').forEach(b => { b.onclick = () => playFilm(home, all.find(q => q.el === b.dataset.film), ui.visible()); }); if (after) d.addEventListener('close', after); }); $('dialog.medalpage', home).scrollTop = 0; // the button at the bottom has the focus
 }
 /** New looks or another name for the explorer of an adventure. Nothing changes before the player presses Done. */
 function change(s, back) { making = { edit: s, back, name: s.name, look: { ...s.look }, step: 0, starter: null }; ui.go('safari'); }
@@ -185,10 +186,10 @@ class Trip {
   }
   /** The painter tells the story and offers a battle. */
   challenge(q) {
-    const s = this.save, pool = ui.visible(), won = s.medals[q.el]?.n || 0, wait = S.medalsMissing(q, s, pool), team = S.teamOf(q, pool, won), level = S.teamLevel(s), fair = S.fairLevel(q, won); this.hold(); sfx.tap(); let yes = false;
+    const s = this.save, pool = ui.visible(), won = s.medals[q.el]?.n || 0, wait = S.medalsMissing(q, s, pool), team = S.paintersTeam(q, pool, won), level = S.teamLevel(s), fair = S.fairLevel(q, won); this.hold(); sfx.tap(); let yes = false;
     ui.dialog(screen, `<h2>${q.name}</h2><p>${ui.elChip(q.el)} ${won ? t('Your medal shines beautifully! My Moki have trained. Shall we fight again?') : t(q.says)}</p>${won || wait ? '' : `<p>${t('Beat my team, and the medal is yours.')}</p>`}<div class="rivals">${team.map(m => `<figure><img src="${thumb(m.cid)}" alt="${MOKI[m.cid].name}"><b>${MOKI[m.cid].name}</b><small>${t('Lv {0}', m.lv)}</small></figure>`).join('')}</div>
       <p class="advice ${level < fair ? 'young' : ''}"><b>${wait ? t('I am the last of the seven. Win the other medals first. Still missing: {0}', wait) : level < fair ? s.team.length < S.TEAM ? t('You need three Moki of about level {0}. Your team is not ready yet.', fair) : t('Your Moki are still too young. Train all three to about level {0}.', fair) : t('Your team is ready for this battle!')}</b></p><div class="acts">${wait ? '' : `<button type="button" class="btn main" id="yes">${t('Fight!')}</button>`}<button class="btn">${wait ? t('Close') : t('Maybe later')}</button></div>`,
-      d => { d.classList.add('talk'); if (!wait) $('#yes', d).onclick = () => { yes = true; d.close(); }; d.addEventListener('close', () => { this.go(); if (yes) this.meet({ tr: q, master: true, team, at: 0, ...team[0], force: S.masterForce(q, level, won), arena: q.arena, region: this.world.region }); }); });
+      d => { d.classList.add('talk'); if (!wait) $('#yes', d).onclick = () => { yes = true; d.close(); }; d.addEventListener('close', async () => { if (yes && !s.films?.[q.el] && hasFilm(q.el, pool)) { await playFilm(screen, q, pool); (s.films ??= {})[q.el] = true; this.store(); if (!this.open) return; } this.go(); if (yes) this.meet({ tr: q, master: true, team, at: 0, ...team[0], force: S.masterForce(q, level, won), arena: q.arena, region: this.world.region }); }); });
   }
   /** Losing against a trainer or a painter, or giving up, changes nothing: everybody is as fit as before. */
   restore(w) { for (const [c, hp] of Object.entries(w.before || {})) if (this.save.caught[c]) this.save.caught[c].hp = hp; }
@@ -275,7 +276,7 @@ class Trip {
   }
   /** The story of the seven painters, told once. */
   legend() {
-    if (this.save.legend || !S.mastersIn(ui.visible()).length) return; this.hold(); ui.dialog(screen, `<h2>${t('The seven painters')}</h2><div class="medals small">${S.mastersIn(ui.visible()).map(q => medal(q, true)).join('')}</div><p>${t('Long ago there were no Moki at all. Then seven painters came to this island. Each of them drew the first Moki of one type, and the drawings came to life.')}</p><p>${t('They still live here, each in a temple of their own. Train your Moki, find the temples on the map and win the seven medals. Then you will be the strongest painter of the Mokiworld!')}</p><button class="btn main">${t('Let’s go!')}</button>`, d => { d.classList.add('legend'); d.addEventListener('close', () => { this.save.legend = true; this.store(); this.go(); }); });
+    if (this.save.legend || !S.mastersIn(ui.visible()).length) return; this.hold(); ui.dialog(screen, `<h2>${t('The seven painters')}</h2><div class="medals small">${S.mastersIn(ui.visible()).map(q => medal(q, true)).join('')}</div><p>${t('Long ago, seven painters came to this island. Their pictures were beautiful, but they never moved. Then four strangers with hidden faces drew the first Moki, and those drawings came to life.')}</p><p>${t('The painters still live here, each in a temple of their own. Train your Moki, find the temples on the map and win the seven medals. Then you will be the strongest painter of the Mokiworld!')}</p><button class="btn main">${t('Let’s go!')}</button>`, d => { d.classList.add('legend'); d.addEventListener('close', () => { this.save.legend = true; this.store(); this.go(); }); });
   }
   /** Builds the island anew, with other details or for another adventure. */
   again(s = this.save) { this.store(); this.close(); trip = null; start(s); }
