@@ -2437,6 +2437,69 @@ const builders = {
     r.float = true; r.weight = 0.8; r.core = 0.95; r.mouth.set(0, 1.5, 0.6); r.rear = V(0, 0.45, -0.75);
   },
 
+  // Korin: a little house of grey stone blocks with a pointed roof, two round blue eyes and two stubby stone hands. Grows a lot later.
+  korin(r) {
+    const id = 'korin', b = r.joint(r.body, 0, 0, 0), stone = (x, y, z, up) => up > 0 ? mix('#c3c6cb', '#eceef1', up * 0.6) : mix('#9a9ea5', '#60646c', -up * 0.7);
+    const block = (w, h, d, at, seed) => tint(brick(w, h, d, 0.05, seed).translate(...at), (x, y, z, up) => stone(x, y, z, up).lerp(new THREE.Color('#8e939b'), (Math.sin(x * 40 + seed) + 1) * 0.06));
+    // Six courses of blocks, every other course set off by half a block
+    const wall = once(id + '-wall', () => mergeGeometries(Array.from({ length: 6 }, (_, i) => (i % 2 ? [-0.45, -0.15, 0.15, 0.45] : [-0.3, 0, 0.3]).map((x, k) => block(0.3, 0.19, 0.8, [x, 0.1 + i * 0.2, 0], i * 4 + k)).flat()).flat()));
+    r.add(b, wall, '#ffffff', [], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.8, skin: { size: 1.3, scales: 0.15, relief: 0.01, crayon: 0.14, spots: 0 } });
+    // The pointed roof is made of the same blocks, stepping up in five courses that get narrower towards the top
+    const ROOF = 5, RH = 0.17, halfAt = y => 0.66 * Math.max(0, 1 - (y - 1.1) / 0.85);
+    for (let i = 0; i < ROOF; i++) {
+      const y = 1.1 + RH / 2 + i * RH, hw = halfAt(y - RH / 2) - 0.02, n = Math.max(1, Math.floor(hw * 2 / 0.24)), w = hw * 2 / n;
+      r.add(b, once(id + '-roof' + i, () => mergeGeometries(Array.from({ length: n }, (_, k) => block(w, RH, 0.8, [-hw + w * (k + 0.5) + (i % 2 ? w / 4 : 0), y, 0], 60 + i * 8 + k)))), '#ffffff', [], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.8, skin: { size: 1.3, scales: 0.15, relief: 0.01, crayon: 0.14, spots: 0 } });
+    }
+    // Two round blue eyes with brown pupils, and a small crooked mouth
+    for (const s of [-1, 1]) r.livelyEye(b, s * 0.22, 0.82, 0.41, 0.13, ['#4f8fef', '#1d4fb4'], '#3a3d44', 0, -s * 0.2, '#fdfaf2', 0, { pupil: '#4a2c14', big: 0.95 });
+    r.add(b, once(id + '-mouth', () => tube([[-0.1, 0.5, 0.42], [-0.03, 0.47, 0.44], [0.04, 0.5, 0.43], [0.1, 0.46, 0.41]], u => 0.016 * (1 - u * 0.3), 16, 6)), '#2a2220', [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.6 });
+    // Two stubby hands and two feet, all made of blocks
+    const hand = once(id + '-hand', () => block(0.2, 0.26, 0.26, [0, 0, 0], 40));
+    const hands = [-1, 1].map(s => { const h = r.joint(b, s * 0.66, 0.5, 0, r.hands); r.add(h, hand, '#ffffff', [s * 0.06, 0, 0], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.8 }); return h; });
+    const foot = once(id + '-foot', () => block(0.24, 0.14, 0.26, [0, 0.07, 0], 50));
+    for (const s of [-1, 1]) r.add(b, foot, '#ffffff', [s * 0.4, 0, 0.12], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.8 });
+    r.ticks.push((k, lift) => { b.rotation.z = Math.sin(k * 1.1) * 0.025 + lift * 0.04; hands.forEach((h, i) => { h.rotation.z = (i ? -1 : 1) * (0.1 + Math.sin(k * 1.7 + i) * 0.08) * (1 + lift); }); });
+    r.weight = 1.5; r.mouth.set(0, 0.5, 0.5);
+  },
+
+  // Miniskelekot: the small skeleton cat with a blue flame on a short tail. He holds a big lollipop, which the grown Moskelekot does not have.
+  miniskelekot(r) {
+    const id = 'miniskelekot', b = r.joint(r.body, 0, 0, 0); b.scale.setScalar(0.9);
+    const { pelvis, legs, hands, root, links, tongues } = boneCat(r, b, id, 0.72);
+    // Sitting on the floor like a toddler: both legs stretched straight out in front, the seat on the ground
+    legs.forEach(({ h, k }) => { h.rotation.x = -PI / 2; k.rotation.x = 0; });
+    pelvis.position.y = 0.13;
+    // The lollipop is held in his right hand: the stick runs through the fist, the candy sits above it
+    const pop = r.joint(hands[1], 0, 0.03, 0.02);
+    r.add(pop, once(id + '-stick', () => new THREE.CylinderGeometry(0.012, 0.012, 0.42, 8).translate(0, -0.02, 0)), '#8a5a2b', [], [], [1, 1, 1], 0, { flatShading: false, roughness: 0.6 });
+    r.add(pop, once(id + '-candy', () => tint(new THREE.CylinderGeometry(0.11, 0.11, 0.024, 32).rotateX(PI / 2), (x, y, z) => { const d = Math.hypot(x, y) / 0.11; return d > 0.9 ? '#ff7a8a' : Math.floor(d * 4) % 2 ? '#e8334a' : '#ffd0d6'; })), '#ffffff', [0, 0.22, 0.0], [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.4 });
+    r.ticks.push((k, lift) => { b.rotation.z = Math.sin(k * 1.3) * 0.03; pop.rotation.z = Math.sin(k * 2.1) * 0.12 + lift * 0.3; });
+    r.weight = 0.7; r.mouth.set(0, 1.1, 0.4);
+  },
+
+  // Urmen: a long snail with two golden spiral shells on one body and six eyes on six stalks. Ground and psychic.
+  urmen(r) {
+    const id = 'urmen', b = r.joint(r.body, 0, 0, 0), flesh = (x, y, z, up) => up > 0 ? mix('#b4593f', '#dc8a6e', up * 0.5) : mix('#7a3428', '#4e2019', -up * 0.6), gold = (x, y, z, up) => up > 0 ? mix('#d9aa40', '#f5dc8a', up * 0.5) : mix('#9a6a1e', '#5b3c0e', -up * 0.6);
+    const put = (parent, geo, at = [0, 0, 0], paint) => r.add(parent, geo, '#ffffff', at, [], [1, 1, 1], 0, { flatShading: false, vertexColors: true, roughness: 0.6, skin: { size: 1.1, scales: 0, relief: 0, crayon: 0.16, spots: 0 } });
+    // Long soft body, with the head in front
+    put(b, once(id + '-body', () => sculpt(melt(0.06, stick([0, 0.22, -0.95], 0.12, [0, 0.25, 0.3], 0.2), egg([0, 0.3, 0.6], [0.2, 0.22, 0.28]), stick([0, 0.25, 0.3], 0.18, [0, 0.22, 0.62], 0.16)), 0.03, flesh)));
+    // Two shells lying on their sides: a big one at the back and a smaller one in front
+    const shell = (name, cy, cz, R, turns) => {
+      put(b, once(id + '-' + name, () => sculpt(melt(0.04, egg([0, cy, cz], [0.14, R, R])), 0.025, gold)));
+      const pts = Array.from({ length: 90 }, (_, i) => { const t = i / 89, a = t * turns * PI * 2, rad = R * 0.82 * (1 - t * 0.78); return [0.15, cy + Math.cos(a) * rad, cz + Math.sin(a) * rad]; });
+      put(b, once(id + '-' + name + '-spiral', () => tint(tube(pts, u => 0.03 * (1 - u * 0.6) + 0.008, 90, 6), () => '#8a5a18')));
+    };
+    shell('shell-back', 0.62, -0.35, 0.42, 2.6); shell('shell-front', 0.5, 0.3, 0.28, 2.4);
+    // Six eyes on six stalks: two on the head, two on the front shell, two on the back shell
+    const stalks = [[[-0.08, 0.5, 0.66], [-0.13, 0.78, 0.7], [-0.16, 0.98, 0.72]], [[0.08, 0.5, 0.66], [0.13, 0.78, 0.7], [0.16, 0.98, 0.72]], [[-0.07, 0.76, 0.34], [-0.1, 0.98, 0.4], [-0.12, 1.14, 0.44]], [[0.07, 0.76, 0.34], [0.1, 0.98, 0.4], [0.12, 1.14, 0.44]], [[-0.06, 1.0, -0.4], [-0.1, 1.22, -0.45], [-0.12, 1.38, -0.5]], [[0.06, 1.0, -0.4], [0.1, 1.22, -0.45], [0.12, 1.38, -0.5]]];
+    stalks.forEach((p, i) => {
+      put(b, once(id + '-stalk' + i, () => sculpt(melt(0.02, stick(p[0], 0.05, p[1], 0.04), stick(p[1], 0.04, p[2], 0.032)), 0.018, flesh)));
+      r.livelyEye(b, ...p[2], 0.075, ['#2a2a30', '#15151a'], '#3a3d44', 0, 0, '#f4f1ea', 0, { pupil: '#0b0c10' });
+    });
+    r.ticks.push((k, lift) => { b.scale.y = 1 + Math.sin(k * 1.4) * 0.015 + lift * 0.02; });
+    r.weight = 1.2; r.mouth.set(0, 0.25, 0.95);
+  },
+
   // A skeleton cat after a family drawing and its design sheet. Every bone is a piece of its own, so everything can bend, rattle and turn.
   moskelekot(r) {
     const b = r.joint(r.body, 0, 0, 0), T = 0.3, S = 0.265; b.scale.setScalar(0.9); const { pelvis, low, cage, neck, hold, hands, legs, root, links, tongues } = boneCat(r, b, 'moskelekot', 0.72);

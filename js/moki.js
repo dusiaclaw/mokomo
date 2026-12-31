@@ -746,6 +746,88 @@ export const MOKI = {
       ]
     }
   },
+  "korin": {
+    "name": "Korin",
+    "by": ["c2"],
+    "el": "rock",
+    "title": "The Little Stone House",
+    "height": "1.0 m",
+    "weight": "1 kg",
+    "material": "brick",
+    "look": "A little house made of grey stone blocks, with a pointed roof, two round blue eyes and a small mouth. Two stubby stone hands stick out of its sides.",
+    "text": "It sits in the rain for hours and never gets wet. Visitors may look through its round eyes, if they promise not to knock.",
+    "fact": "It grows a lot once it evolves, but until then it keeps its small door shut for good.",
+    "drawn": "2026-12-31",
+    "drawing": "img/drawings/korin.webp",
+    "gift": {"def":8},
+    "extra": "mudflick",
+    "glb": null,
+    "size": 0.6,
+    "build": {
+      "skills": {"hp":30,"atk":22,"def":24,"spd":10,"luk":14},
+      "moves": [
+        {"id":"pebbletoss","p":0,"a":0,"u":0},
+        {"id":"boulderbash","p":0,"a":0,"u":0},
+        {"id":"gravelshower","p":0,"a":0,"u":0},
+        {"id":"stoneavalanche","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "miniskelekot": {
+    "name": "Miniskelekot",
+    "by": ["c1"],
+    "el": "ghost",
+    "title": "The Lollipop Bones",
+    "height": "1.0 m",
+    "weight": "1 kg",
+    "material": "bone",
+    "look": "A little skeleton cat with blue eyes, a grey skull, a small tail with a blue flame and a big red lollipop in one hand.",
+    "text": "He wants to be as scary as his big brother, but the lollipop always spoils the effect. He shares it with anybody who asks nicely.",
+    "fact": "The lollipop is the only sweet thing in the house he is allowed to eat, and only one a day.",
+    "drawn": "2026-12-31",
+    "drawing": "img/drawings/miniskelekot.webp",
+    "gift": {"spd":8},
+    "extra": "lightsout",
+    "glb": null,
+    "size": 0.6,
+    "build": {
+      "skills": {"hp":20,"atk":26,"def":14,"spd":26,"luk":14},
+      "moves": [
+        {"id":"boneboomerang","p":0,"a":0,"u":0},
+        {"id":"ghostclaws","p":0,"a":0,"u":0},
+        {"id":"blueflame","p":0,"a":0,"u":0},
+        {"id":"ownlizak","p":0,"a":0,"u":0}
+      ]
+    }
+  },
+  "urmen": {
+    "name": "Urmen",
+    "by": ["c2"],
+    "el": "ground",
+    "el2": "psychic",
+    "title": "The Double-Shelled Snail",
+    "height": "1.0 m",
+    "weight": "1 kg",
+    "material": "animal",
+    "look": "A long reddish-brown snail with two golden spiral shells on one body. Six eyes sit on six stalks, all of them looking up.",
+    "text": "It has two houses and nobody can ever agree which one is the main one. It moves slowly, but it sees everything in every direction.",
+    "fact": "Its six eyes look in six directions at once, so nobody can sneak up on it or sneak away.",
+    "drawn": "2026-12-31",
+    "drawing": "img/drawings/urmen.webp",
+    "gift": {"def":8},
+    "extra": "ownobrona",
+    "glb": null,
+    "size": 1.1,
+    "build": {
+      "skills": {"hp":26,"atk":22,"def":26,"spd":10,"luk":16},
+      "moves": [
+        {"id":"ownatakskrupa","p":0,"a":0,"u":0},
+        {"id":"ownpsychicznycios","p":0,"a":0,"u":0},
+        {"id":"ownzapadnietapodloga","p":0,"a":0,"u":0},
+        {"id":"ownobrona","p":0,"a":0,"u":0}
+      ]
+    }
+  },
   "moskelekot": {
     "name": "Moskelekot",
     "by": ["c1"],
