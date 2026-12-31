@@ -132,3 +132,14 @@ dialog.lesson{width:min(980px,calc(100vw - 20px))}.lesson header{display:flex;fl
 .floors i.people img{width:auto;height:54px;margin-left:2px}@media (max-width:760px){.floors i.people img{height:36px;margin-left:0}}
 .wildtag.home{border-color:#ffd23f}.map span i.home{width:14px;height:14px;margin:-7px;border-radius:3px;background:#ffd23f;border:3px solid #d2503c}
 @media (max-width:760px),(max-height:480px){.map span i.home{width:9px;height:9px;margin:-5px;border-width:2px}}
+
+/* Phone (landscape): the buttons are icons only, and the team box in the corner takes less room */
+@media (max-height:480px){
+  .trip .tools.icons{gap:4px}
+  .trip .tools.icons button{width:46px;min-width:0;min-height:46px;height:46px;padding:0;border-radius:12px;justify-items:center;align-content:center}
+  .trip .tools.icons button span{display:none}
+  .trip .tools.icons .ico{width:26px;height:26px}
+  .trip .mine{padding:4px 8px;gap:0 6px;font-size:12px;border-radius:10px}
+  .trip .mine>b{font-size:16px}
+  .trip .mine>span{font-size:12px}
+}
