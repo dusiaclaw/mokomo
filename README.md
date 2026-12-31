@@ -104,4 +104,5 @@ No accounts, no cookies, no advertising, no counting of visitors. Saves and sett
 ## Licences
 - **The game**: Copyright © 2026 the makers of Mokomo. Free software under the GNU General Public License, version 3 ([LICENSE](LICENSE)), without any warranty.
 - **The original drawings** (`img/drawings/`, and wherever else they are shown): not under the GPL. They belong to the artists and have [their own licence](LICENSE-DRAWINGS.md): look and share unchanged with the game, nothing else.
+- **AI-generated parts**: code made with Claude, pictures and music made with Gemini; see [LICENSE-AI.md](LICENSE-AI.md).
 - **Parts made by others** (`vendor/`) keep their own licences: Three.js (MIT), PeerJS (MIT), Grandstander and Alegreya Sans (OFL).
