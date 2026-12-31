@@ -31,11 +31,11 @@ function pages(id, i) {
 export function drawBook(opts) {
   o = opts; busy = null; const id = o.ids.includes(o.sel) ? o.sel : o.ids[0]; shown = target = id;
   o.page.innerHTML = `<div class="mokobook"><nav class="cards" aria-label="${t('All Moki')}"><button class="along" data-along="-1" aria-label="‹">‹</button><div class="row">${o.ids.map(k => `<button data-card="${k}" aria-pressed="${k === id}"><img src="${o.thumbs()[k] || ''}" alt="${MOKI[k].name}" title="${MOKI[k].name}"><small class="num">${numberText(k)}</small></button>`).join('')}</div><button class="along" data-along="1" aria-label="›">›</button></nav>
-    <div class="tome"></div></div>${o.after || ''}`;
+    <div class="bound"><div class="tome"></div><div class="marks">${marks().map((n, k) => `<button data-mark="${o.ids[n - 1]}" style="--c:${TABS[k % TABS.length]}" class="num">${numberText(o.ids[n - 1])}</button>`).join('')}</div></div></div>${o.after || ''}`;
   const book = $('.mokobook', o.page), row = $('.row', book), tome = $('.tome', book);
   book.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.card) turnTo(b.dataset.card);
+    if (b.dataset.card || b.dataset.mark) turnTo(b.dataset.card || b.dataset.mark);
     else if (b.dataset.step) turnTo(o.ids[o.ids.indexOf(target) + Number(b.dataset.step)]);
     else if (b.dataset.along) row.scrollBy({ left: b.dataset.along * row.clientWidth * 0.8, behavior: calm() ? 'auto' : 'smooth' });
     else if ('drawing' in b.dataset) { sfx.tap(); o.drawing(MOKI[shown]); }
@@ -53,7 +53,12 @@ addEventListener('keydown', e => {
 
 function open(id) {
   const tome = $('.tome', o.page); tome.innerHTML = pages(id, o.ids.indexOf(id)).join(''); shown = id;
-  const hole = $('.hole', tome); hole.innerHTML = ''; o.show(hole);
+  stack(o.ids.indexOf(id));
+  const hole = $('.hole', tome), still = hole.firstElementChild, ready = o.stage.warm.has(id);
+  if (ready) hole.innerHTML = ''; // else the picture stays until the shapes are there
+  o.show(hole);
+  if (ready) { if (o.stage.model) o.stage.model.act = null; } // it stood on the page as it landed: no second arrival
+  else if (still) { const wait = () => { if (!still.isConnected) return; if (o.stage.model?.cid === id) { o.stage.model.act = null; requestAnimationFrame(() => still.remove()); } else requestAnimationFrame(wait); }; wait(); } // the picture goes once the Mok has been drawn standing
 }
 function centre(id, smooth) {
   const row = $('.row', o.page), card = $(`[data-card="${id}"]`, row);
@@ -61,19 +66,31 @@ function centre(id, smooth) {
   row.scrollTo({ left: card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: smooth && !calm() ? 'smooth' : 'auto' });
 }
 
+/** Large pictures of some Moki. The one standing on the page is hidden meanwhile, or it would be printed into the others. */
+function take(ids) {
+  const here = o.stage.model?.root; if (here) here.visible = false;
+  Object.assign(stills, o.stage.portraits(ids, 900, 760)); if (here) here.visible = true;
+}
+// Bookmarks on the side of the book: the first Mok and every tenth after it
+const TABS = ['#c96f5a', '#d9a441', '#7ba05b', '#5b8fb0', '#8a6fa8'], marks = () => [1, ...Array.from({ length: Math.floor(o.ids.length / 10) }, (_, k) => (k + 1) * 10)];
+function marked(i) { const k = marks().filter(n => n <= i + 1).length - 1; o.page.querySelectorAll('.marks button').forEach((b, j) => b.setAttribute('aria-current', j === k)); }
+/** The thicker stack of pages lies on the side with more of them. */
+const stack = i => { marked(i); $('.tome', o.page).style.setProperty('--read', o.ids.length > 1 ? (i / (o.ids.length - 1)).toFixed(3) : 0); };
+
 async function turnTo(id) {
   if (!id || id === target) return;
   const run = busy = {}, a = o.ids.indexOf(shown), b = o.ids.indexOf(id); target = id; o.select(id); centre(id, true); sfx.cry(id);
   const tome = $('.tome', o.page), live = () => busy === run && tome.isConnected;
   if (calm() || a === b) { open(id); return; }
   const need = [shown, id].filter(k => !stills[k]);
-  if (need.length) { await Promise.race([preload(need).then(() => Object.assign(stills, o.stage.portraits(need, 900, 760))), new Promise(ok => setTimeout(ok, 900))]); if (!live()) return; }
+  if (need.length) { await Promise.race([preload(need).then(() => take(need)), new Promise(ok => setTimeout(ok, 900))]); if (!live()) return; }
   o.stage.hide(); tome.querySelectorAll('.turning').forEach(x => x.remove());
   // a few of the pages in between, so that a far card is still quickly reached
   const n = Math.min(6, Math.abs(b - a)), path = Array.from({ length: n + 1 }, (_, k) => Math.round(a + (b - a) * k / n)), fwd = b > a, ms = n === 1 ? 750 : Math.max(170, 900 / n);
   for (let k = 0; k < n; k++) {
     const [l0, r0] = pages(o.ids[path[k]], path[k]), [l1, r1] = pages(o.ids[path[k + 1]], path[k + 1]);
     tome.innerHTML = (fwd ? l0 + r1 : l1 + r0) + `<div class="turning ${fwd ? 'fwd' : 'back'}" inert><div class="face front">${fwd ? r0 : l0}<i></i></div><div class="face rear">${fwd ? l1 : r1}<i></i></div></div>`;
+    stack(path[k + 1]);
     const leaf = $('.turning', tome), end = fwd ? -180 : 180, timing = { duration: ms, easing: n === 1 ? 'cubic-bezier(.45,.05,.3,1)' : 'linear', fill: 'forwards' };
     sfx.tap();
     const swing = leaf.animate([{ transform: 'rotateY(0deg) scaleY(1)' }, { transform: `rotateY(${end / 2}deg) scaleY(1.045)`, offset: 0.5 }, { transform: `rotateY(${end}deg) scaleY(1)` }], timing);

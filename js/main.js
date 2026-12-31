@@ -136,7 +136,6 @@ function drawHome() {
     ${tile('safari', t('Safari'), t('Explore the island and catch Moki'), 'safari', trip ? '' : crowd.slice(0, 3).map(id => mok(id)).join(''))}</div>
     ${tile('games', t('Minigames'), t('Dancing, karts, math and many more'), 'park', crowd.slice(0, 3).map(id => mok(id)).join(''))}
     ${tile('lobby', t('Battle'), t('Against a friend or the computer'), 'stadium', `${mok(mine)}<em>VS</em>${mok(foe, 'turned')}`)}
-    ${tile('train', t('Training'), t('Make your Mok stronger'), 'menu', `${mok(mine)}<span class="bars">${SKILLS.map(k => `<u style="width:${20 + save.builds[mine].skills[k.id] / SKILL_MAX * 80}%"></u>`).join('')}</span>`)}
     ${tile('dex', t('Mokopedia'), t('Meet all the Moki'), 'splash')}
     ${tile('settings', t('Settings'), t('Keys, types and installing'), 'lake', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="#f5e6cc" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.8" fill="#f3b04b"/><circle cx="8" cy="17" r="2.8" fill="#f3b04b"/></svg>')}</div>`;
   page.querySelectorAll('[data-tile]').forEach(b => { b.onclick = () => { sfx.tap(); go(b.dataset.tile); }; }); const more = $('#goon'); if (more) more.onclick = () => { more.disabled = true; goOn(trip.save); };
