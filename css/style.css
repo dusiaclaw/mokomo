@@ -586,3 +586,30 @@ dialog.artbook>header{display:flex;justify-content:space-between;align-items:cen
 @media (orientation:landscape) and (max-height:500px){.artpage .mokobook{--h:calc(100dvh - 135px)}dialog.artbook>header{margin-bottom:4px}dialog.artbook>header h2{font-size:18px}.artshelf .shut{width:112px;height:148px}}
 .leaf-page.paper{background:repeating-linear-gradient(#0000 0 25px,#8a7a5a2e 25px 26px),#f6efdc}
 dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px)}dialog.poster .count{margin:0;border:0;padding:0}
+
+/* Phone (landscape): the Mokipedia list runs down the left in a column, and the open book sits smaller beside it */
+@media (max-height:500px){
+  #page .mokobook{--h:calc(100dvh - 176px);display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:start}
+  #page .cards{display:block;margin:0}
+  #page .cards .along{display:none}
+  #page .cards .row{display:flex;flex-direction:column;align-items:center;gap:5px;height:calc(100dvh - 130px);overflow-y:auto;overflow-x:hidden;padding:2px 4px 6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  #page .cards .row button{width:74px;height:auto;flex:none}
+  #page .cards img{width:58px;height:44px}
+  #page .bound{max-width:600px;justify-self:center;width:100%}
+  #page .tome{height:max(var(--h),250px)}
+}
+
+/* Phone (landscape): the song wheel and the Dance! button fit on one screen, without scrolling */
+@media (max-height:500px){
+  .songpage{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:6px 14px}
+  .songpage>header{grid-column:1/-1}
+  .songpage .reel{order:0;grid-column:1;grid-row:2;height:calc(100dvh - 118px);min-height:0}
+  .songpage .now{grid-column:2;grid-row:2;align-self:start;padding:8px 12px;gap:6px}
+  .songpage .now h3{font-size:22px}
+  .songpage .disc{width:84px;height:84px}
+  .songpage .disc img{width:52px;height:52px}
+  .songpage .now{grid-template-columns:auto minmax(0,1fr) auto;max-height:calc(100dvh - 118px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .songpage .now>.feet{grid-column:1/-1;grid-row:2}
+  .songpage .now>.btn{grid-column:3;grid-row:1;justify-self:end;align-self:center}
+  .songpage .now .btn.main{font-size:22px;padding:8px 16px 5px}
+}
