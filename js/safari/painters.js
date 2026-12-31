@@ -12,11 +12,13 @@ const PI = Math.PI, WIDE = 7; // WIDE: room for one painter along the wall
 export const portraitOf = el => `img/painters/${el}.webp`;
 /** The four artists: their names as in the films, and one sentence about each. */
 export const ARTISTS = {
-  c1: { name: 'The Hat', text: 'Tall, silent, and always in a long coat. Under the hat it is pitch dark.' },
-  c2: { name: 'The Hood', text: 'He draws faster than anybody can look, and then he is gone.' },
-  c3: { name: 'The Umbrella', text: 'You only ever see her yellow boots. And what she has drawn.' },
-  c4: { name: 'The Scarf', text: 'Her scarf is so long that its end arrives a little later.' },
+  c1: { name: 'The Hat', mark: 'G', text: 'Tall, silent, and always in a long coat. Under the hat it is pitch dark.' },
+  c2: { name: 'The Hood', mark: 'J', text: 'He draws faster than anybody can look, and then he is gone.' },
+  c3: { name: 'The Umbrella', mark: 'L', text: 'You only ever see her yellow boots. And what she has drawn.' },
+  c4: { name: 'The Scarf', mark: 'M', text: 'Her scarf is so long that its end arrives a little later.' },
 };
+/** The name of an artist's floor in the museum, such as "The Hat G". */
+export const floorName = box => `${t(ARTISTS[box].name)} ${ARTISTS[box].mark}`;
 /** How long the room is for so many painters: pairs along the walls, the last one at the end. */
 export const roomFor = many => 0.4 + Math.ceil(Math.max(0, many - 1) / 2) * WIDE;
 

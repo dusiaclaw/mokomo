@@ -14,7 +14,7 @@ import { draw as sketch } from './sketch.js';
 import { pagePicture } from './caught.js';
 import { Hall, medalOf } from './temples.js';
 import { Museum, MUSEUM } from './museum.js';
-import { ARTISTS, portraitOf } from './painters.js';
+import { ARTISTS, floorName, portraitOf } from './painters.js';
 import { hasFilm, playFilm } from './film.js';
 
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle'), pause = ms => new Promise(r => setTimeout(r, ms));
@@ -161,7 +161,7 @@ class Trip {
   // ---------- the museum ----------
   async enterMuseum() {
     if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.whoosh(); clearTimeout(this.quiet); ui.stage.world = null; ui.toast('');
-    this.hall = new Museum(ui.stage, { save: this.save, input: this.input, box: this.box, pool: ui.visible(), name: ui.creator, on: { show: c => this.exhibit(c), film: el => this.television(el), painter: el => { const q = S.MASTERS.find(x => x.el === el); this.say(q.name, `${ui.elChip(el)} ${t(q.says)}`, 4200); }, soon: () => this.say(t('Exhibit in preparation'), t('Who will hang here? Meet all the painters in their temples, and the curtains will fall.'), 4200), artist: id => this.say(t(ARTISTS[id].name), t(ARTISTS[id].text), 4200), desk: () => this.floors(true), lift: () => this.floors(false), floor: (n, how) => this.travel(n, how), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); await this.travel(0, 'door');
+    this.hall = new Museum(ui.stage, { save: this.save, input: this.input, box: this.box, pool: ui.visible(), name: floorName, on: { show: c => this.exhibit(c), film: el => this.television(el), painter: el => { const q = S.MASTERS.find(x => x.el === el); this.say(q.name, `${ui.elChip(el)} ${t(q.says)}`, 4200); }, soon: () => this.say(t('Exhibit in preparation'), t('Who will hang here? Meet all the painters in their temples, and the curtains will fall.'), 4200), artist: id => this.say(t(ARTISTS[id].name), t(ARTISTS[id].text), 4200), desk: () => this.floors(true), lift: () => this.floors(false), floor: (n, how) => this.travel(n, how), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); await this.travel(0, 'door');
   }
   /** To another floor. The screen is dark while the statues are put up. */
   async travel(n, how) {
@@ -172,7 +172,7 @@ class Trip {
   /** The buttons of the elevator, or the same list at the reception. */
   floors(desk) {
     const h = this.hall; this.hold(); sfx.tap(); let to = null; const row = (n, name, ids, small = ids ? t('{0} Moki', ids.length) : t('Entrance and exit'), pics = (ids || []).slice(0, 5).map(thumb)) => `<button type="button" data-floor="${n}" ${n === h.floor ? 'aria-current="true"' : ''}><b class="num">${n || 'P'}</b><span>${name}<small>${small}</small></span><i>${pics.map(src => `<img src="${src}" alt="">`).join('')}</i></button>`;
-    ui.dialog(screen, `<h2>${desk ? t('Welcome to the museum!') : t('Elevator')}</h2><p>${desk ? t('Every artist has a floor. Take the stairs or the elevator, or tap a floor and I will take you there.') : t('Which floor would you like to see?')}</p><div class="floors">${h.galleries.map((g, i) => row(i + 1 + h.first, ui.esc(ui.creator(g.box)), g.ids)).reverse().join('')}${h.first ? row(1, t('The seven painters'), null, t('Pictures and films'), h.masters.filter(q => S.metPainter(this.save, q)).slice(0, 5).map(q => portraitOf(q.el))) : ''}${row(0, t('Reception'))}</div><button class="btn">${t('Stay here')}</button>`, d => {
+    ui.dialog(screen, `<h2>${desk ? t('Welcome to the museum!') : t('Elevator')}</h2><p>${desk ? t('Every artist has a floor. Take the stairs or the elevator, or tap a floor and I will take you there.') : t('Which floor would you like to see?')}</p><div class="floors">${h.galleries.map((g, i) => row(i + 1 + h.first, ui.esc(floorName(g.box)), g.ids)).reverse().join('')}${h.first ? row(1, t('The seven painters'), null, t('Pictures and films'), h.masters.filter(q => S.metPainter(this.save, q)).slice(0, 5).map(q => portraitOf(q.el))) : ''}${row(0, t('Reception'))}</div><button class="btn">${t('Stay here')}</button>`, d => {
       d.classList.add('liftpanel'); d.querySelectorAll('[data-floor]').forEach(b => { b.onclick = () => { const n = Number(b.dataset.floor); if (n !== h.floor) to = n; d.close(); }; }); d.addEventListener('close', () => { if (to === null) this.go(); else if (this.open) this.travel(to, 'lift'); }); });
     $('dialog.liftpanel [data-floor]:not([aria-current])', screen)?.focus();
   }
