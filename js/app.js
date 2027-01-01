@@ -45,7 +45,7 @@ function offer() {
 }
 
 // ---------- Settings ----------
-const bar = () => (work ? `<div class="load"><div class="bar"><i style="width:${work.size ? 100 * work.done / work.size : 0}%"></i></div><span class="num">${work.size ? t('{0} of {1} MB', mb(work.done), mb(work.size)) : ''}</span></div>` : '');
+const bar = () => (work ? `<div class="load"><div class="bar"><i style="width:${work.size ? 100 * work.done / work.size : 0}%"></i></div><span class="num">${work.size ? Math.floor(100 * work.done / work.size) + '%' : ''}</span></div>` : '');
 export const appPanel = () => '<section class="panel app" id="app"></section>';
 /** Fills the part of Settings about this device, and every progress bar on the screen. */
 export function paint() {

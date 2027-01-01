@@ -29,7 +29,7 @@ export class Stage {
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
-    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0; this.side = 0; this.left = 0; this.right = 0;
+    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0; this.side = 0; this.left = 0; this.under = 0;
     this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0; this.room = 1;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)'); this.warm = new Set(); // the Moki that can be shown without a wait
     this.buildShowcase();
@@ -41,8 +41,8 @@ export class Stage {
 
   /** Safari with low details is drawn with fewer pixels on sharp screens, with high details always with all of them (js/safari/world.js). */
   resize() {
-    this.w = innerWidth - this.left - this.right; this.h = innerHeight;
-    const s = this.r.domElement.style, cut = this.left || this.right; s.left = cut ? this.left + 'px' : ''; s.width = cut ? this.w + 'px' : '';
+    this.w = innerWidth - this.left; this.h = innerHeight - this.under;
+    const s = this.r.domElement.style, cut = this.left || this.under; s.left = cut ? this.left + 'px' : ''; s.width = cut ? this.w + 'px' : ''; s.height = cut ? this.h + 'px' : '';
     const full = Math.min(devicePixelRatio || 1, 2), sharp = this.world?.sharp; this.r.setPixelRatio(sharp === 'low' ? Math.min(1, full) : sharp === 'high' ? full : this.scale || full);
     this.r.setSize(this.w, this.h, false);
   }
@@ -116,8 +116,8 @@ export class Stage {
     const seen = o => !o || (o.visible && seen(o.parent)), hit = ray.intersectObject(this.model.root, true).find(h => h.object.material.isMeshStandardMaterial && seen(h.object));
     return hit ? partAt(this.model, hit) : null;
   }
-  /** Columns of buttons at the sides (a battle on a phone): the picture is drawn only between them. */
-  between(left = 0, right = 0) { if (left === this.left && right === this.right) return; this.left = left; this.right = right; this.resize(); }
+  /** A column of buttons on the left and a bar below (a battle on a phone): the picture is drawn only in the rest. */
+  between(left = 0, under = 0) { if (left === this.left && under === this.under) return; this.left = left; this.under = under; this.resize(); }
   hide() { this.endBattle(); this.between(); this.mode = 'none'; }
 
   // ---------- battle ----------

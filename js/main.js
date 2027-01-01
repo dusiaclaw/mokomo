@@ -607,9 +607,9 @@ class Fight {
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
     this.fit = () => {
       const dock = $('.dock', arenaEl), h = dock.offsetHeight, moves = $('.moves', dock); arenaEl.style.setProperty('--dock', h + 'px');
-      if (phoneColumns.matches) { // a phone held sideways: the attacks and the card have their own columns, the fight is shown between them
+      if (phoneColumns.matches) { // a phone held sideways: the attacks have their own column and, while choosing, the card its bar below; the fight gets the rest
         stage.bottom = 0; stage.signs = [];
-        if (h) stage.between(Math.round(moves.getBoundingClientRect().right), Math.round(innerWidth - $('.screen', dock).getBoundingClientRect().left)); else stage.between();
+        if (h) stage.between(Math.round(moves.getBoundingClientRect().right), $('.screen', dock).offsetHeight); else stage.between(); // the bar is 0 high while it is hidden
       } else { stage.between(); stage.bottom = h; stage.signs = this.plates.map(p => p.getBoundingClientRect()); }
     };
     this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl));
@@ -636,11 +636,12 @@ class Fight {
   /** The attacks two by two on the left; the screen beside them tells about the one that is pointed at. */
   drawMoves(active, chosen = null) {
     const a = this.me, box = $('.moves', arenaEl), had = box.contains(document.activeElement), list = R.mustScuffle(a) ? [[-1, SCUFFLE, 1]] : a.moves.map((m, i) => [i, m, a.left[i]]);
-    this.list = list.map(x => x[0]); if (chosen !== null) this.cursor = chosen; if (!this.list.includes(this.cursor)) this.cursor = this.list[0]; this.ready = active;
+    $('.dock', arenaEl).classList.toggle('choosing', active); this.list = list.map(x => x[0]); if (chosen !== null) this.cursor = chosen; if (!this.list.includes(this.cursor)) this.cursor = this.list[0]; this.ready = active;
     box.innerHTML = list.map(([i, m, left]) => `<div data-row="${i}"><button data-i="${i}" data-el="${m.el}" class="${chosen === i ? 'chosen' : ''}" ${active && left > 0 ? '' : 'disabled'}><i aria-hidden="true">▶</i><b>${t(m.name)}</b></button></div>`).join('');
     box.querySelectorAll('[data-row]').forEach(r => { r.onpointerenter = e => { if (e.pointerType !== 'touch') this.point(Number(r.dataset.row)); }; r.onpointerdown = e => { this.touch = e.pointerType === 'touch'; this.known = this.cursor; if (this.touch) this.point(Number(r.dataset.row)); }; });
     box.querySelectorAll('button').forEach(b => { const i = Number(b.dataset.i); b.onfocus = () => { if (!this.touch) this.point(i); }; b.onclick = e => { const first = this.touch && e.detail && this.known !== i; this.touch = false; first ? sfx.tap() : this.pick(i); }; }); // a finger looks first, the second tap attacks
     this.point(this.cursor); if (had) $(`[data-i="${this.cursor}"]`, box)?.focus({ preventScroll: true });
+    if (phoneColumns.matches) this.fit();
   }
   point(i) {
     const a = this.me, foe = MOKI[this.foe.cid], m = i < 0 ? SCUFFLE : a.moves[i], left = i < 0 ? '∞' : a.left[i], f = m.kind === 'hit' ? R.elementFactor(m.el, foe, this.st.chart) : 1; this.cursor = i;

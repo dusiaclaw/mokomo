@@ -227,6 +227,7 @@ export const PL = {
   // Moki Park and the second ten games
   'Surprise me': 'Zaskocz mnie',
   'Moki Cup': 'Puchar Moki',
+  'The computer gets a Mok by lot.': 'Komputer dostaje wylosowanego Moka.',
   'Go on with the cup': 'Graj dalej o puchar',
  
   'Several games in a row, drawn by lot. Every game you win is a point. Whoever has the most points at the end gets the cup.': 'Kilka losowych gier z rzędu. Każda wygrana gra to jeden punkt. Kto na końcu ma najwięcej punktów, dostaje puchar.',
@@ -305,7 +306,7 @@ export const PL = {
   'You have the newest version.': 'Masz najnowszą wersję.', 'Version {0} is available.': 'Dostępna jest wersja {0}.', 'The server cannot be reached, so updates are not checked.': 'Nie ma połączenia z serwerem, więc nie sprawdzono aktualizacji.',
   'You have {0}. Your Moki and settings stay as they are.': 'Masz {0}. Twoje Moki i ustawienia zostaną bez zmian.', 'Update now': 'Aktualizuj', 'Later': 'Później',
   'The game on this device is up to date again.': 'Gra na tym urządzeniu jest znów aktualna.', 'The download stopped. Please try again.': 'Pobieranie zostało przerwane. Spróbuj ponownie.',
-  '{0} of {1} MB': '{0} z {1} MB', 'Downloading the whole game…': 'Pobieram całą grę…', 'Mokomo is ready on this device.': 'Mokomo jest gotowe na tym urządzeniu.',
+  'Downloading the whole game…': 'Pobieram całą grę…', 'Mokomo is ready on this device.': 'Mokomo jest gotowe na tym urządzeniu.',
   'Install on this device': 'Instalacja na tym urządzeniu', 'Install Mokomo': 'Zainstaluj Mokomo', 'Check for updates': 'Sprawdź aktualizacje', 'Open on this PC for installing': 'Otwórz na tym komputerze, aby zainstalować',
   'Mokomo is installed. All pictures and music are on this device ({0} MB), so it also starts without the server.': 'Mokomo jest zainstalowane. Wszystkie obrazki i muzyka są na tym urządzeniu ({0} MB), więc gra działa też bez serwera.',
   'All pictures and music are on this device ({0} MB).': 'Wszystkie obrazki i muzyka są na tym urządzeniu ({0} MB).',

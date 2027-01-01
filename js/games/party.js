@@ -68,7 +68,8 @@ function draw(n, not = []) { // by lot, first one from every group
   for (let k = 0; out.length < n && k < 40; k++) { const id = left[k % left.length].pop(); if (id) out.push(id); } return out;
 }
 function drawCup() {
-  const s = choices(), over = cup.at >= cup.games.length, champ = over ? (cup.wins[0] > cup.wins[1] ? 0 : 1) : -1, g = of(cup.games[cup.at]), name = i => (s.alone ? (i ? t('Computer') : t('You')) : t('Player {0}', i + 1));
+  const s = choices(); if (cup.foe && s.alone) s.cids[1] = cup.foe; // also after another game was played in between
+  const over = cup.at >= cup.games.length, champ = over ? (cup.wins[0] > cup.wins[1] ? 0 : 1) : -1, g = of(cup.games[cup.at]), name = i => (s.alone ? (i ? t('Computer') : t('You')) : t('Player {0}', i + 1));
   const who = i => `<div class="cupside ${champ === i ? 'champ' : ''}" style="--c:${COLORS[i]}"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><b>${MOKI[s.cids[i]].name}</b><span>${name(i)}</span><strong class="num">${cup.wins[i]}</strong></div>`;
   page.innerHTML = `<div class="setup cuppage"><header><button class="btn" id="park">← ${t('Games')}</button><h2>${t('Moki Cup')}</h2></header>
     <div class="cupscore">${who(0)}<ol>${cup.games.map((id, k) => `<li class="${k < cup.at ? 'was' : k === cup.at ? 'now' : ''}" ${k < cup.at && cup.log[k] >= 0 ? `style="--c:${COLORS[cup.log[k]]}"` : ''}>${k < cup.at ? `<img src="img/games/${id}.webp" alt="${t(of(id).name)}">` : k + 1}</li>`).join('')}</ol>${who(1)}</div>
@@ -112,7 +113,8 @@ function drawSetup() {
   const pal = g.one ? null : online.friend(); if (pal) { s.cids[1] = pal.cid; s.alone = s.solo = false; } // the friend on the other device is player 2
   const solo = !!g.solo && (s.solo || !!g.one), one = s.alone || solo;
   const keys = i => { const act = g.pad !== 'arrows'; return touch || g.pad === 'none' ? '' : one ? `${inWords(0, act)} ${t('or')} ${inWords(1, act)}` : inWords(i, act); };
-  const side = i => `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
+  const byLot = i => g.cup && i && s.alone; // in the cup the computer's Mok is drawn by lot
+  const side = i => byLot(i) ? `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${t('Computer')}</h3></header><div class="mine" data-mine="${i}"><i class="lot" aria-hidden="true">🎲</i><div><b>?</b><span>${t('The computer gets a Mok by lot.')}</span></div></div></section>` : `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
     <div class="mine" data-mine="${i}">${shows(s.cids[i])}</div>
     <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${(pal && i ? [] : all).map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
     ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
@@ -125,13 +127,13 @@ function drawSetup() {
   each('alone', v => { if (g.solo) s.solo = v === '2'; if (v !== '2') s.alone = v === '1'; }); each('song', v => { s.song = v; }); each('track', v => { s.track = v; }); each('long', v => { s.long = +v; });
   each('level', v => { const [i, k] = v.split(',').map(Number); levelOf(g, s)[i] = k; });
   each('face', v => { const [i, id] = v.split(','); s.cids[i] = id; sfx.cry(id); });
-  page.querySelectorAll('.side').forEach(side => { // pointing at a Mok, or walking there with the keys, shows it large; leaving brings back the chosen one
+  page.querySelectorAll('.side:has(.faces)').forEach(side => { // pointing at a Mok, or walking there with the keys, shows it large; leaving brings back the chosen one
     const box = $('.mine', side), i = +box.dataset.mine; let seen = s.cids[i]; const look = id => { if (id === seen) return; seen = id; box.innerHTML = shows(id); box.classList.toggle('peek', id !== s.cids[i]); };
     side.querySelectorAll('[data-face]').forEach(b => { const id = b.dataset.face.split(',')[1]; b.onpointerenter = e => { if (e.pointerType !== 'touch') look(id); }; b.onfocus = () => look(id); });
     $('.faces', side).onpointerleave = $('.faces', side).onfocusout = () => look(s.cids[i]);
   });
   $('#all').onclick = () => { sfx.tap(); game = null; drawGames(); };
-  $('#begin').onclick = () => { if (g.cup) { sfx.count(true); cup = { games: draw(s.long), at: 0, wins: [0, 0], log: [] }; cupOpen = true; game = null; drawCup(); scrollTo(0, 0); } else pickOrPlay(g, s); };
+  $('#begin').onclick = () => { if (g.cup) { sfx.count(true); const foes = all.filter(id => id !== s.cids[0]); cup = { games: draw(s.long), at: 0, wins: [0, 0], log: [], foe: s.alone ? foes[Math.floor(Math.random() * foes.length)] ?? s.cids[0] : null }; cupOpen = true; game = null; drawCup(); scrollTo(0, 0); } else pickOrPlay(g, s); };
 }
 
 // ---------- playing ----------

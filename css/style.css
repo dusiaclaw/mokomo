@@ -762,12 +762,11 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
 /* the life bar: on a phone the numbers stand beside it, elsewhere under it */
 .plate .line .num{display:block;text-align:right;font-size:15px;font-weight:700}
 @media (max-width:760px){.plate .line .num{font-size:12px}}
-/* A battle on a phone held sideways: a column with the life bars and the attacks on the left, the card of the attack on the right,
-   and the fight between them (js/main.js tells the picture how wide the columns are) */
+/* A battle on a phone held sideways: a column with the life bars and the attacks on the left and, only while choosing,
+   a long bar below about the attack. The fight gets the rest (js/main.js tells the picture how much that is) */
 @media (orientation:landscape) and (max-height:500px){
-  #battle{--l:calc(clamp(150px,20vw,172px) + env(safe-area-inset-left));--r:calc(clamp(200px,27vw,224px) + env(safe-area-inset-right))}
-  #battle:has(.dock:not([hidden])>.menu)::before,#battle:has(.dock:not([hidden])>.menu)::after{content:'';position:absolute;top:0;bottom:0;z-index:-1;background:#1b272d}
-  #battle:has(.dock:not([hidden])>.menu)::before{left:0;width:var(--l)}#battle:has(.dock:not([hidden])>.menu)::after{right:0;width:var(--r)}
+  #battle{--l:calc(clamp(150px,20vw,172px) + env(safe-area-inset-left))}
+  #battle:has(.dock:not([hidden])>.menu)::before{content:'';position:absolute;top:0;bottom:0;left:0;width:var(--l);z-index:-1;background:#1b272d}
   #battle .plate{width:calc(var(--l) - env(safe-area-inset-left) - 10px);padding-bottom:4px;left:calc(env(safe-area-inset-left) + 5px);right:auto;top:max(6px,env(safe-area-inset-top))}
   #battle .plate header{gap:5px}#battle .plate .line{display:flex;align-items:center;gap:6px}#battle .plate .line .hp{flex:1;height:10px;margin:3px 0}#battle .plate .line .num{font-size:11px;font-weight:800;white-space:nowrap}
   #battle .plate footer{min-height:0}#battle .plate .tags{gap:2px}#battle .plate .tags i{font-size:10px;padding:0 4px}
@@ -777,15 +776,17 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   #battle .dock:not([hidden]):has(>.menu){position:absolute;inset:0;height:auto;max-height:none;padding:0;background:none;pointer-events:none}
   #battle .dock:has(>.menu)>*{max-width:none;margin:0}
   #battle .dock .extra{position:static}
-  #battle .dock .say{position:absolute;top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);margin:0;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:15px;line-height:1.25}
+  #battle .dock .say{position:absolute;top:max(14px,env(safe-area-inset-top));bottom:auto;left:calc(var(--l) + 8px);right:calc(env(safe-area-inset-right) + 220px);margin:0;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:15px;line-height:1.25}
   #battle .dock .menu{display:contents}
   #battle .dock .moves{position:absolute;left:0;bottom:0;width:var(--l);box-sizing:border-box;padding:0 5px max(6px,env(safe-area-inset-bottom)) calc(env(safe-area-inset-left) + 5px);display:grid;grid-template-columns:1fr;gap:4px;pointer-events:auto}
   #battle .dock .moves button{min-height:36px;padding-block:1px}#battle .dock .moves b{font-size:14px;line-height:1.1}
-  #battle .dock .menu .screen{position:absolute;right:0;top:56px;bottom:0;width:var(--r);max-height:none;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 10px;box-sizing:border-box;border-radius:0;pointer-events:auto}
-  #battle .dock .menu .screen p{font-size:14px;line-height:1.28;margin:0}#battle .dock .menu .screen dl{margin:0}#battle .dock .menu .screen .use{flex:none;width:100%;min-height:40px}
+  #battle .dock .menu .screen{position:absolute;left:var(--l);right:0;bottom:0;width:auto;height:calc(94px + env(safe-area-inset-bottom));max-height:none;min-height:0;overflow-y:auto;display:grid;grid-template-columns:clamp(170px,24vw,210px) 1fr clamp(104px,18vw,150px);grid-template-rows:auto 1fr;gap:2px 12px;padding:7px max(10px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) 10px;box-sizing:border-box;border-radius:0;pointer-events:auto}
+  #battle .dock:not(.choosing) .menu .screen{display:none}
+  #battle .dock .menu .screen header{grid-area:1/1;flex-wrap:wrap;row-gap:0}#battle .dock .menu .screen dl{grid-area:2/1;align-self:start}#battle .dock .menu .screen p{grid-area:1/2/3/3;align-self:center}#battle .dock .menu .screen .use{grid-area:1/3/3/4;align-self:center}
+  #battle .dock .menu .screen p{font-size:14px;line-height:1.25;margin:0}#battle .dock .menu .screen dl{margin:0}#battle .dock .menu .screen .use{width:100%;min-height:42px}
   #battle .dock .extra .btn{position:absolute;top:max(8px,env(safe-area-inset-top));bottom:auto;left:auto;width:44px;height:40px;padding:0;display:grid;place-items:center;align-content:center;font-size:20px;background:#34474f;pointer-events:auto}
   #battle .dock .extra .btn span{display:none}#battle .dock .extra .btn i{width:32px}
-  #battle .dock .extra #draw{right:calc(var(--r) - 50px)}#battle .dock .extra #swap{right:calc(var(--r) - 98px)}
+  #battle .dock .extra #draw{right:calc(env(safe-area-inset-right) + 165px)}#battle .dock .extra #swap{right:calc(env(safe-area-inset-right) + 115px)}
 }
 @media (orientation:landscape) and (max-height:500px){#battle .dock .menu .screen dl{display:flex;flex-wrap:wrap;column-gap:9px;row-gap:0}}
 @media (orientation:landscape) and (max-height:360px){#battle .plate .tags i{font-size:9px;padding:0 3px}#battle .dock .moves{gap:3px}#battle .dock .moves button{min-height:32px}#battle .dock .moves b{font-size:13px}}
@@ -794,3 +795,11 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
 .usebtn{position:absolute;right:16px;bottom:16px;z-index:2;border:3px solid #f5e6cc;border-radius:999px;background:#1d2a30cc;color:#f5e6cc;font:400 20px var(--head);padding:12px 20px 9px;pointer-events:auto}
 .usebtn kbd{font:800 12px Alegreya,sans-serif;border:1px solid #f5e6cc88;border-radius:5px;padding:0 5px;margin-left:6px}
 .trip .pads [data-k=act]{font-size:14px;line-height:1.15}
+
+/* Moki Cup against the computer: its Mok is not chosen */
+.side .mine .lot{font-style:normal;font-size:44px;width:80px;text-align:center}
+/* a narrow phone: the card is a little smaller inside and the bar a little higher, so the longest Polish texts fit */
+@media (orientation:landscape) and (max-height:500px) and (max-width:780px){
+  #battle .dock .menu .screen{height:calc(110px + env(safe-area-inset-bottom));grid-template-columns:165px 1fr 96px;column-gap:8px;padding-block:3px}
+  #battle .dock .menu .screen header b{font-size:15px;line-height:1.1}#battle .dock .menu .screen p{font-size:13px;line-height:1.2}
+}

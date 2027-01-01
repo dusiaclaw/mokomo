@@ -19,6 +19,17 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.06', '2027-01-01', [
+    'Improvement · In a Moki Cup against the computer, the computer gets its Mok by lot.',
+    'Improvement · The progress of a download or update is shown in percent.',
+    'New Look · Battles on a phone: the fight is wider, and the attack is described in a long bar below that leaves while the attack plays.',
+    'Improvement · In Safari battles your life bar now also shows how many of your Moki are left.',
+  ], [
+    'Ulepszenie · W Pucharze Moki przeciwko komputerowi komputer dostaje wylosowanego Moka.',
+    'Ulepszenie · Postęp pobierania i aktualizacji jest pokazany w procentach.',
+    'Nowy wygląd · Walki na telefonie: walka jest szersza, a atak opisuje długi pasek na dole, który znika na czas ataku.',
+    'Ulepszenie · W walkach w Safari twój pasek życia pokazuje też, ile twoich Moków zostało.',
+  ]],
   ['1.05', '2027-01-01', [
     'Improvement · In Safari the Jump button is now Use / Talk: press it to use a fountain, talk to somebody, go through a door or start a battle with a wild Mok. Walking into them still works.',
     'New Look · Battles on a phone: the attacks and the description have their own columns at the sides, so nothing covers the fight in the middle.',

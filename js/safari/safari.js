@@ -384,6 +384,9 @@ const wild = Fight => class extends Fight {
   }
 
   rename(who) { const p = this.plates[who], f = this.st.f[who]; p.dataset.el = MOKI[f.cid].el; $('header b', p).textContent = MOKI[f.cid].name; $('header span', p).textContent = f.name; this.drawPlate(who); }
+  drawPlate(who) { super.drawPlate(who); if (this.st.f[who] === this.me) this.myPips(); }
+  /** How many Moki of my team are still on their feet. */
+  myPips() { const p = this.plates[0], out = this.save.team.filter(c => (c === this.me.cid ? this.shown[0].hp <= 0 : this.save.caught[c].hp < 0.03)).length; $('header .left', p)?.remove(); if (this.save.team.length < 2) return; const e = document.createElement('i'); e.className = 'left'; e.innerHTML = this.save.team.map((_, k) => `<u class="${k < out ? 'gone' : ''}"></u>`).join(''); $('header', p).append(e); }
   /** How many Moki the trainer still has. */
   pips() { const p = $('.plate.foe header', screen), old = $('.left', p); old?.remove(); const e = document.createElement('i'); e.className = 'left'; e.innerHTML = this.w.team.map((_, k) => `<u class="${k < this.w.at ? 'gone' : ''}"></u>`).join(''); p.append(e); }
   /** The trainer sends the next Mok. */
@@ -393,7 +396,7 @@ const wild = Fight => class extends Fight {
 
   async sketch() {
     if (this.busy || !this.ready) return; sfx.tap(); this.busy = true; this.drawMoves(false); const { foe } = this, name = MOKI[foe.cid].name, stage = ui.stage; stage.setShot('foe');
-    const dock = $('.dock', screen), mine = this.plates[0], room = d => { const r = d.getBoundingClientRect(), under = r.width > innerWidth * 0.7; stage.bottom = under ? innerHeight - r.top : 0; stage.side = under ? 0 : innerWidth - r.left; }; dock.hidden = mine.hidden = true; // only the small page and the arena
+    stage.between(); const dock = $('.dock', screen), mine = this.plates[0], room = d => { const r = d.getBoundingClientRect(), under = r.width > innerWidth * 0.7; stage.bottom = under ? innerHeight - r.top : 0; stage.side = under ? 0 : innerWidth - r.left; }; dock.hidden = mine.hidden = true; // only the small page and the arena
     const src = stage.portraits([foe.cid], 660, 540)[foe.cid]; let strokes = []; const drawn = await sketch(screen, { name, src, room, keep: s => { strokes = s; } }); stage.side = 0; if (this.open) { dock.hidden = mine.hidden = false; this.fit(); } if (!this.open) return; if (drawn === null) { this.busy = false; return this.choose(); }
     this.say(t('{0} looks at your drawing…', name)); const yes = Math.random() < S.catchChance(foe, this.me.lv, drawn);
     for (let k = 0; k < 3; k++) { await pause(650); if (!this.open) return; sfx.count(false); stage.wonder(1); if (!yes && k === 1 && Math.random() < 0.5) break; } await pause(700); if (!this.open) return;
