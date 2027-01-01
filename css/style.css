@@ -783,12 +783,11 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   #battle .dock .menu .screen{position:absolute;left:var(--l);right:0;bottom:0;width:auto;height:calc(94px + env(safe-area-inset-bottom));max-height:none;min-height:0;overflow-y:auto;display:grid;grid-template-columns:clamp(170px,24vw,210px) 1fr clamp(104px,18vw,150px);grid-template-rows:auto 1fr;gap:2px 12px;padding:7px max(10px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) 10px;box-sizing:border-box;border-radius:0;pointer-events:auto}
   #battle .dock:not(.choosing) .menu .screen{display:none}
   #battle .dock .menu .screen header{grid-area:1/1;flex-wrap:wrap;row-gap:0}#battle .dock .menu .screen dl{grid-area:2/1;align-self:start}#battle .dock .menu .screen p{grid-area:1/2/3/3;align-self:center}#battle .dock .menu .screen .use{grid-area:1/3/3/4;align-self:center}
-  #battle .dock .menu .screen p{font-size:14px;line-height:1.25;margin:0}#battle .dock .menu .screen dl{margin:0}#battle .dock .menu .screen .use{width:100%;min-height:42px}
+  #battle .dock .menu .screen p{font-size:14px;line-height:1.25;margin:0}#battle .dock .menu .screen dl{margin:0;display:flex;flex-wrap:wrap;column-gap:9px;row-gap:0}#battle .dock .menu .screen .use{width:100%;min-height:42px}
   #battle .dock .extra .btn{position:absolute;top:max(8px,env(safe-area-inset-top));bottom:auto;left:auto;width:44px;height:40px;padding:0;display:grid;place-items:center;align-content:center;font-size:20px;background:#34474f;pointer-events:auto}
   #battle .dock .extra .btn span{display:none}#battle .dock .extra .btn i{width:32px}
   #battle .dock .extra #draw{right:calc(env(safe-area-inset-right) + 165px)}#battle .dock .extra #swap{right:calc(env(safe-area-inset-right) + 115px)}
 }
-@media (orientation:landscape) and (max-height:500px){#battle .dock .menu .screen dl{display:flex;flex-wrap:wrap;column-gap:9px;row-gap:0}}
 @media (orientation:landscape) and (max-height:360px){#battle .plate .tags i{font-size:9px;padding:0 3px}#battle .dock .moves{gap:3px}#battle .dock .moves button{min-height:32px}#battle .dock .moves b{font-size:13px}}
 
 /* Safari: the Use / Talk button, on a PC at the bottom right, on a phone the round pad */
@@ -804,115 +803,317 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   #battle .dock .menu .screen header b{font-size:15px;line-height:1.1}#battle .dock .menu .screen p{font-size:13px;line-height:1.2}
 }
 
-/* ---------- a phone held sideways: every window on one screen ---------- */
+/* ---------- a phone held sideways: every window on one screen ----------
+   One part for each window. Change a window's rule where it stands; do not add a second one further down. */
 @media (orientation:landscape) and (max-height:500px){
+  /* the top of every page */
   body[data-screen=safari] #page,body[data-screen=games] #page,body[data-screen=lobby] #page{padding:4px max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left))}
-
+  /* every game on one screen: nine small covers in a row, without the headings */
+  body[data-screen=games] #page:has(>#safari){display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px;height:calc(100dvh - var(--bar,58px) - 4px);padding-bottom:0;align-content:stretch;overflow:hidden}
+  #page:has(>#safari)>#friend{grid-row:1;height:34px;min-height:0}
+  #page:has(>#safari){grid-template-rows:34px}
+  #page:has(>#safari)>.libtop{display:none}
+  #page:has(>#safari)>#safari,#page:has(>#safari)>.bigs>.tosafari,#page:has(>#safari)>.games>button{display:flex;flex-direction:column;min-height:0;height:100%;margin:0;padding:0;overflow:hidden}
+  #page:has(>#safari)>#safari img,#page:has(>#safari)>.bigs>.tosafari img,#page:has(>#safari)>.games>button img{flex:1 1 0;height:0;min-height:0;width:100%;aspect-ratio:auto}
+  #page:has(>#safari) .tosafari span,#page:has(>#safari) .games b{position:static;flex:none;background:none;padding:0 2px;font-size:9.5px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+  #page:has(>#safari) .tosafari b{font-size:9.5px;line-height:13px}
+  #page:has(>#safari)>.rides{grid-column:span 2;display:grid;gap:3px;margin:0;min-height:0}
+  #page:has(>#safari)>.rides .btn{min-height:0;padding:0 4px;font-size:12px;line-height:1.1}
+  /* songs: the two dancers beside each other */
+  .songpage .now .feet{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+  .songpage .now .feet>div{padding:4px 6px;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .songpage .now .feet .seg{display:grid;gap:2px;padding:2px;grid-template-columns:1fr 1fr}
+  .songpage .now .feet .seg button{min-height:24px;font-size:12px;padding:1px 2px;min-width:0}
+  .songpage .now .feet .shoes{line-height:1}
+  .songpage .now .feet small{font-size:11px}
+  .songpage .disc{width:60px;height:60px}
+  .songpage .disc img{width:38px;height:38px}
+  /* circuits: a row for every difficulty, the chosen one on the right */
+  .trackpage{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:auto minmax(0,1fr);gap:4px 10px;height:calc(100dvh - var(--bar,58px) - 8px);margin:0}
+  .trackpage>header{grid-column:1/-1;margin:0}
+  .trackpage>header h2{font-size:22px;margin:0}
+  .trackpage>header .btn{padding:3px 10px;min-height:0}
+  .trackpage .levels{grid-area:2/1;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;min-height:0;align-self:stretch;height:100%;overflow:hidden}
+  .trackpage .levels section{display:flex;flex-direction:column;min-height:0}
+  .trackpage .levels h3{font-size:12px;margin:0;gap:6px;line-height:14px}
+  .trackpage .tracks{flex:1;min-height:0;gap:5px;grid-template-rows:minmax(0,1fr)}
+  .trackpage .tracks button{min-height:0;border-width:3px;grid-template-rows:minmax(0,1fr) auto;border-radius:9px}
+  .trackpage .tracks button span{min-height:0;height:100%;aspect-ratio:auto;overflow:hidden}
+  .trackpage .tracks button span svg{width:100%;height:100%;min-height:0;padding:2px}
+  .trackpage .tracks b{font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .trackpage .now{grid-area:2/2;position:static;display:flex;flex-direction:column;gap:4px;padding:6px;min-height:0;margin:0;align-self:stretch;height:100%;box-sizing:border-box;overflow:hidden}
+  .trackpage .now .big{flex:1;min-height:0;width:100%}
+  .trackpage .now .big svg{width:100%;height:100%;padding:4px}
+  .trackpage .now h3{font-size:17px;margin:0}
+  .trackpage .now p{font-size:11.5px;line-height:1.2;min-height:0;margin:0}
+  .trackpage .now .btn{min-height:0;padding:6px 10px 4px;width:100%}
+  .choose.trackpage{align-content:stretch;align-items:stretch}
+  /* the welcome to Safari */
+  dialog.rules.hello{width:calc(100vw - 12px);max-width:none;height:auto;max-height:calc(100dvh - 8px)}
+  dialog.rules.hello form{gap:6px;padding:4px 0 8px}
+  dialog.rules.hello h2{font-size:19px;margin:0}
+  dialog.rules.hello ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 10px}
+  dialog.rules.hello li{padding:4px 8px;gap:6px}
+  dialog.rules.hello li i{font-size:20px;width:24px}
+  dialog.rules.hello li p{font-size:12px;line-height:1.2;margin:0}
+  dialog.rules.hello .ctls{grid-template-columns:1fr;padding:0 10px}
+  dialog.rules.hello .ctls section{grid-auto-flow:column;grid-auto-columns:1fr;padding:4px 10px;border-top-width:4px;gap:10px}
+  dialog.rules.hello .ctl{grid-template-columns:auto 1fr;gap:8px}
+  dialog.rules.hello .ctl>b{font-size:13px}
+  dialog.rules.hello .caps{zoom:.6}
+  dialog.rules.hello .btn.main{min-height:0;padding:6px 20px 4px;font-size:17px;margin:0 10px}
+  /* making the explorer: the explorer on the left, the choices in two columns */
+  .safari:has(>.making){display:flex;flex-direction:column;gap:4px;height:calc(100dvh - var(--bar,58px) - 8px);max-width:none;margin:0}
+  .safari:has(>.making)>header{margin:0}
+  .safari:has(>.making)>header h2{font-size:21px;margin:0}
+  .safari:has(>.making)>header .btn{padding:3px 10px;min-height:0}
+  .safari>.making{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:8px}
+  .safari>.making>.hole{height:100%;min-height:0}
+  .safari>.making>.panel{min-height:0;overflow-y:auto;display:grid;gap:3px 10px;margin:0;font-size:12px;row-gap:1px;padding:4px 8px;align-content:space-evenly;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+  .making .panel>.named,.making .panel>.slides{grid-column:1/-1}
+  .making .panel>.two{grid-column:1/-1;display:contents}
+  .making .panel>.starters{grid-column:1/-1;display:grid;gap:4px;margin:0;grid-template-columns:none;grid-auto-flow:column;overflow-x:auto;overflow-y:hidden;min-height:0;height:100%;max-height:none;scrollbar-width:none;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:70px}
+  .making .panel>p{grid-column:1/-1;margin:0;font-size:12px}
+  .making .slides{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;height:24px;padding:0}
+  .making .slide{gap:4px;margin:0;min-height:0;height:24px;padding:0}
+  .making .two{display:contents}
+  .making .pickrow{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin:0;min-width:0;min-height:0!important;padding:0!important;height:28px}
+  .making .pickrow>b{line-height:1.1;min-width:44px;font-size:10.5px}
+  .making .slide>b,.making label b{font-size:11.5px;min-width:52px;line-height:1.1}
+  .making .dots{display:flex;gap:3px;min-width:0;flex:1;flex-wrap:nowrap!important;align-items:center}
+  .making .dots>*{width:auto;flex:1;min-width:0;height:22px!important;max-width:22px!important;min-height:0!important;padding:0;overflow:hidden}
+  .making .pickrow .faces{display:flex;flex-wrap:nowrap;gap:3px;flex:1;min-width:0}
+  .making .pickrow .faces button{flex:1;min-width:0;height:30px;min-height:0;padding:1px}
+  .making .pickrow .faces svg{width:100%;height:100%}
+  .making .seg{flex-wrap:nowrap;padding:2px}
+  .making .seg button{padding:2px 7px;min-height:24px;font-size:11.5px;white-space:nowrap}
+  .making input#who{padding:3px 8px;min-height:0;width:160px}
+  .making .panel>#next{grid-column:1/-1;min-height:0;padding:5px 20px 3px;font-size:17px;margin:0}
+  .making .starters button{padding:2px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+  .making .starters img{width:100%;object-fit:contain;flex:1 1 0;height:0;min-height:0}
+  .making .starters b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10.5px}
+  .safari>.making>.panel .seg{padding:2px;margin:0;gap:0}
+  .safari>.making>.panel .seg button{min-height:24px!important;padding:2px 1px!important;font-size:9.5px;letter-spacing:-.1px}
+  .safari>.making>.panel input{min-height:26px!important;height:26px}
+  .making .panel>.pickrow.named{gap:8px}
+  .safari>.making>.panel:has(>.starters){display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
+  .making .slide>span{font-size:11px}
   /* Safari with saved adventures: one card beside the other */
   .safari:has(>.cover):has(>.trips){display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr);gap:6px 10px}
   .safari:has(>.cover):has(>.trips)>.cover,.safari:has(>.cover):has(>.trips)>h3,.safari:has(>.cover):has(>.trips)>p.dim{display:none}
   .safari:has(>.cover):has(>.trips)>header{grid-area:1/1}
-  .safari:has(>.cover):has(>.trips)>.acts{grid-area:1/3;display:flex;gap:6px;flex-wrap:nowrap}.safari:has(>.trips)>.acts .btn{padding:5px 12px;font-size:14px;min-height:0}
+  .safari:has(>.cover):has(>.trips)>.acts{grid-area:1/3;display:flex;gap:6px;flex-wrap:nowrap}
+  .safari:has(>.trips)>.acts .btn{padding:5px 12px;font-size:14px;min-height:0}
   .safari:has(>.cover):has(>.trips)>.trips{grid-area:2/1/3/4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:hidden;align-content:stretch}
-  .safari .trips article{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:3px;padding:6px 8px 8px;margin:0;min-width:0;min-height:0;text-align:center}
-  .safari .trips article>img{width:80px;height:0;flex:1 1 0;min-height:24px;object-fit:contain}
-  .safari .trips article>div:not(.acts){width:100%;line-height:1.15}.safari .trips article>div:not(.acts) b{font-size:19px}.safari .trips article>div:not(.acts) span{display:block;font-size:12px}.safari .trips article .bar{margin:3px 0 0}
+  .safari .trips article{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:3px;padding:6px 8px 8px;margin:0;min-width:0;min-height:0;text-align:center;position:relative}
+  .safari .trips article>img{min-height:24px;object-fit:contain;position:absolute;left:6px;top:4px;width:58px;height:52px;flex:none;transform:scale(1.6)}
+  .safari .trips article>div:not(.acts){width:100%;line-height:1.15}
+  .safari .trips article>div:not(.acts) b{font-size:19px}
+  .safari .trips article>div:not(.acts) span{display:block;font-size:12px}
+  .safari .trips article .bar{margin:3px 0 0}
   .safari .trips article>.acts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px}
   .safari .trips article>.acts .btn{min-width:0;min-height:30px;padding:2px 3px;font-size:12px;line-height:1.1;margin:0}
   .safari .trips article>.acts .btn.main{grid-column:1/-1;min-height:36px;font-size:16px}
-
-  /* a game before it starts: the switches in one row, the two players beside each other, their Moki in a strip to swipe */
+  /* the Moki Cup between two games */
   .setup:not(.cuppage){display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);align-content:stretch;justify-items:start;gap:5px 8px;height:calc(100dvh - var(--bar,58px) - 8px);margin:0;max-width:none}
-  .setup:not(.cuppage)>header{grid-area:1/1/2/4;gap:10px;min-width:0}.setup:not(.cuppage)>header h2{font-size:22px;margin:0}.setup:not(.cuppage)>header .btn{padding:3px 10px;min-height:0}
+  .setup:not(.cuppage)>header{grid-area:1/1/2/4;gap:10px;min-width:0}
+  .setup:not(.cuppage)>header h2{font-size:22px;margin:0}
+  .setup:not(.cuppage)>header .btn{padding:3px 10px;min-height:0}
   .setup:not(.cuppage)>#begin{grid-area:1/4;justify-self:end;position:static;margin:0;font-size:18px;padding:6px 26px 3px;min-height:0;width:auto;transform:none}
   .setup:not(.cuppage)>p{grid-column:1/-1;grid-row:2;max-width:none;margin:0;font-size:12px;line-height:1.25}
-  .setup:not(.cuppage)>.seg{grid-row:3}.setup .seg button{padding:4px 10px;min-height:28px;font-size:13px}
+  .setup:not(.cuppage)>.seg{grid-row:3}
+  .setup.cuppage:has(.cupscore){gap:6px;height:calc(100dvh - var(--bar,58px) - 8px);margin:0;grid-template-rows:auto auto minmax(0,1fr) auto;align-content:start}
+  .cuppage>header h2{font-size:22px;margin:0}
+  .cuppage>header .btn{padding:3px 10px;min-height:0}
+  .cupscore{grid-template-columns:1fr auto 1fr;gap:8px}
+  .cupside{grid-template-columns:auto 1fr auto;align-items:center;justify-items:start;column-gap:8px;padding:2px 10px;border-bottom-width:4px}
+  .cupside img{grid-row:1/3;width:48px;height:40px}
+  .cupside b{grid-area:1/2;font-size:17px}
+  .cupside span{grid-area:2/2;font-size:12px}
+  .cupside strong{grid-area:1/3/3/4;font-size:30px}
+  .cupscore ol{grid-area:auto;gap:4px;max-width:270px}
+  .cupscore li{width:40px;height:30px;border-width:3px;font-size:16px}
+  .cuppage .next{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:10px;min-height:0;height:100%}
+  .cuppage .next>img{height:100%;width:100%;object-fit:cover;min-height:0}
+  .cuppage .next>div{padding:6px 10px 6px 0;min-height:0;overflow:hidden}
+  .cuppage .next h3{font-size:20px;margin:0}
+  .cuppage .next small{font-size:12px}
+  .cuppage .next p{font-size:12.5px;line-height:1.25;margin:3px 0}
+  .cuppage>.acts{justify-content:center}
+  .cuppage>.acts .btn{min-height:0;padding:6px 20px 4px}
+  /* a game before it starts: the switches in one row, the two players beside each other, their Moki in a strip to swipe */
+  .setup .seg button{padding:4px 10px;min-height:28px;font-size:13px}
   .setup>.sides{grid-area:4/1/5/-1;width:100%;align-self:stretch;min-height:0;display:flex;gap:8px;margin:0}
   .setup>.sides>.side{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:4px 8px;padding:4px 8px 6px;margin:0}
-  .setup .side>header{grid-area:1/1;align-self:center;margin:0}.setup .side>header h3{font-size:16px;margin:0}.setup .side>header .keys{display:none}
-  .setup .side>.mine{grid-area:1/2;display:flex;flex-direction:row;align-items:center;gap:8px;min-height:0;height:40px;padding:0 8px;margin:0}.setup .side>.mine img{width:44px;height:38px;object-fit:contain}.setup .side>.mine>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-width:0;line-height:1.15;text-align:left}.setup .side>.mine b{font-size:15px}.setup .side>.mine span{font-size:11px}
+  .setup .side>header{grid-area:1/1;align-self:center;margin:0}
+  .setup .side>header h3{font-size:16px;margin:0}
+  .setup .side>header .keys{display:none}
+  .setup .side>.mine{grid-area:1/2;display:flex;flex-direction:row;align-items:center;gap:8px;min-height:0;height:40px;padding:0 8px;margin:0}
+  .setup .side>.mine img{width:44px;height:38px;object-fit:contain}
+  .setup .side>.mine>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-width:0;line-height:1.15;text-align:left}
+  .setup .side>.mine b{font-size:15px}
+  .setup .side>.mine span{font-size:11px}
   .setup .side>.faces{grid-area:2/1/3/3;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,minmax(40px,1fr));grid-auto-columns:46px;grid-template-columns:none;gap:4px;overflow-x:auto;overflow-y:hidden;min-height:0;max-height:none;margin:0;scrollbar-width:none}
-  .setup .side>.faces button{min-width:0;min-height:0;aspect-ratio:auto;padding:2px}.setup .side>.faces img{width:100%;height:100%;object-fit:contain;min-height:0}
-  .setup .side>.seg{grid-area:3/1/4/3;justify-self:stretch;display:flex;flex-wrap:nowrap}.setup .side>.seg button{flex:1;padding:3px 2px;font-size:12px;min-height:26px}
+  .setup .side>.faces button{min-width:0;min-height:0;aspect-ratio:auto;padding:2px}
+  .setup .side>.faces img{width:100%;height:100%;object-fit:contain;min-height:0}
+  .setup .side>.seg{grid-area:3/1/4/3;justify-self:stretch;display:flex;flex-wrap:nowrap}
+  .setup .side>.seg button{flex:1;padding:3px 2px;font-size:12px;min-height:26px}
   .setup .side>.mine .lot{font-size:28px;width:44px}
-
-  /* the Moki Cup between two games */
-  .setup.cuppage:has(.cupscore){gap:6px;height:calc(100dvh - var(--bar,58px) - 8px);margin:0;grid-template-rows:auto auto minmax(0,1fr) auto;align-content:start}
-  .cuppage>header h2{font-size:22px;margin:0}.cuppage>header .btn{padding:3px 10px;min-height:0}
-  .cupscore{grid-template-columns:1fr auto 1fr;gap:8px}.cupside{grid-template-columns:auto 1fr auto;align-items:center;justify-items:start;column-gap:8px;padding:2px 10px;border-bottom-width:4px}.cupside img{grid-row:1/3;width:48px;height:40px}.cupside b{grid-area:1/2;font-size:17px}.cupside span{grid-area:2/2;font-size:12px}.cupside strong{grid-area:1/3/3/4;font-size:30px}
-  .cupscore ol{grid-area:auto;gap:4px;max-width:270px}.cupscore li{width:40px;height:30px;border-width:3px;font-size:16px}
-  .cuppage .next{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:10px;min-height:0;height:100%}.cuppage .next>img{height:100%;width:100%;object-fit:cover;min-height:0}.cuppage .next>div{padding:6px 10px 6px 0;min-height:0;overflow:hidden}.cuppage .next h3{font-size:20px;margin:0}.cuppage .next small{font-size:12px}.cuppage .next p{font-size:12.5px;line-height:1.25;margin:3px 0}
-  .cuppage>.acts{justify-content:center}.cuppage>.acts .btn{min-height:0;padding:6px 20px 4px}
-
   /* the battle tab */
   .lobby{grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr) minmax(0,1fr)!important;gap:8px;height:calc(100dvh - var(--bar,58px) - 8px);align-items:stretch;margin:0}
-  .lobby>*{min-height:0;min-width:0}.lobby>.col:last-child{grid-column:auto!important;overflow-y:auto;scrollbar-width:none}
-  .lobby>.chooser{display:flex;flex-direction:column;gap:4px;padding:4px 8px 6px;margin:0}.lobby>.chooser>header h3{font-size:16px;margin:0}
-  .lobby .chooser .mine{flex-direction:row;gap:8px;height:44px;flex:none;padding:0 6px}.lobby .chooser .mine img{width:52px;height:42px}
+  .lobby>*{min-height:0;min-width:0}
+  .lobby>.col:last-child{grid-column:auto!important;overflow-y:auto;scrollbar-width:none}
+  .lobby>.chooser{display:flex;flex-direction:column;gap:4px;padding:4px 8px 6px;margin:0}
+  .lobby>.chooser>header h3{font-size:16px;margin:0}
+  .lobby .chooser .mine{flex-direction:row;gap:8px;height:44px;flex:none;padding:0 6px}
+  .lobby .chooser .mine img{width:52px;height:42px}
   .lobby .chooser .faces{flex:1;min-height:0;max-height:none;display:grid;grid-auto-flow:column;grid-template-columns:none;grid-template-rows:repeat(auto-fill,minmax(40px,1fr));grid-auto-columns:44px;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-  .lobby .chooser .faces button{min-width:0;min-height:0;aspect-ratio:auto;padding:2px}.lobby .chooser .faces img{width:100%;height:100%;object-fit:contain;min-height:0}
-  .lobby>.col{display:flex;flex-direction:column;gap:5px}.lobby .hole{flex:1;min-height:0;height:auto}.lobby .facts h2{font-size:22px!important;margin:0}.lobby .facts{margin:0}.lobby label.f{margin:0;font-size:12px}.lobby label.f input{padding:4px 8px;min-height:0}
-  .lobby .panel{padding:6px 10px;gap:5px;margin:0}.lobby .panel h2{font-size:19px;margin:0}.lobby .panel h3{font-size:16px;margin:0}.lobby .panel p{font-size:12.5px;line-height:1.25;margin:0}.lobby .panel .btn{min-height:0;padding:6px 10px 4px;font-size:15px}.lobby .panel input{padding:4px 8px;min-height:0}.lobby .panel .big{font-size:34px}
-}
-@media (orientation:landscape) and (max-height:500px){.safari .trips article{position:relative}.safari .trips article>img{position:absolute;left:6px;top:4px;width:58px;height:52px;flex:none}}
-@media (orientation:landscape) and (max-height:500px){
-  /* songs: the two dancers beside each other, their levels in a row */
-  .songpage .now .feet{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.songpage .now .feet>div{padding:4px 6px;min-width:0;display:flex;flex-direction:column;gap:3px}
-  .songpage .now .feet .seg{display:grid;grid-template-columns:1fr;gap:2px;padding:2px}.songpage .now .feet .seg button{padding:1px 6px;min-height:24px;font-size:12px}.songpage .now .feet .shoes{line-height:1}.songpage .now .feet small{font-size:11px}
-  .songpage .disc{width:60px;height:60px}.songpage .disc img{width:38px;height:38px}
-  /* circuits: a row for every difficulty, the chosen one on the right */
-  .trackpage{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:auto minmax(0,1fr);gap:4px 10px;height:calc(100dvh - var(--bar,58px) - 8px);margin:0}
-  .trackpage>header{grid-column:1/-1;margin:0}.trackpage>header h2{font-size:22px;margin:0}.trackpage>header .btn{padding:3px 10px;min-height:0}
-  .trackpage .levels{grid-area:2/1;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;min-height:0}.trackpage .levels section{display:flex;flex-direction:column;min-height:0}.trackpage .levels h3{font-size:12px;margin:0;gap:6px;line-height:14px}
-  .trackpage .tracks{flex:1;min-height:0;gap:5px;grid-template-rows:minmax(0,1fr)}.trackpage .tracks button{min-height:0;border-width:3px;grid-template-rows:minmax(0,1fr) auto;border-radius:9px}.trackpage .tracks button span{min-height:0;height:100%;aspect-ratio:auto;overflow:hidden}.trackpage .tracks button span svg{width:100%;height:100%;min-height:0;padding:2px}.trackpage .tracks b{font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .trackpage .now{grid-area:2/2;position:static;display:flex;flex-direction:column;gap:4px;padding:6px;min-height:0;margin:0}.trackpage .now .big{flex:1;min-height:0;width:100%}.trackpage .now .big svg{width:100%;height:100%;padding:4px}.trackpage .now h3{font-size:17px;margin:0}.trackpage .now p{font-size:11.5px;line-height:1.2;min-height:0;margin:0}.trackpage .now .btn{min-height:0;padding:6px 10px 4px;width:100%}
-  /* the welcome to Safari */
-  dialog.rules.hello{width:calc(100vw - 12px);max-width:none;height:auto;max-height:calc(100dvh - 8px)}dialog.rules.hello form{gap:6px;padding:4px 0 8px}
-  dialog.rules.hello h2{font-size:19px;margin:0}dialog.rules.hello ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 10px}dialog.rules.hello li{padding:4px 8px;gap:6px}dialog.rules.hello li i{font-size:20px;width:24px}dialog.rules.hello li p{font-size:12px;line-height:1.2;margin:0}
-  dialog.rules.hello .ctls{grid-template-columns:1fr;padding:0 10px}dialog.rules.hello .ctls section{grid-auto-flow:column;grid-auto-columns:1fr;padding:4px 10px;border-top-width:4px;gap:10px}dialog.rules.hello .ctl{grid-template-columns:auto 1fr;gap:8px}dialog.rules.hello .ctl>b{font-size:13px}dialog.rules.hello .caps{zoom:.6}
-  dialog.rules.hello .btn.main{min-height:0;padding:6px 20px 4px;font-size:17px;margin:0 10px}
-  /* making the explorer: the explorer on the left, the choices in two columns */
-  .safari:has(>.making){display:flex;flex-direction:column;gap:4px;height:calc(100dvh - var(--bar,58px) - 8px);max-width:none;margin:0}.safari:has(>.making)>header{margin:0}.safari:has(>.making)>header h2{font-size:21px;margin:0}.safari:has(>.making)>header .btn{padding:3px 10px;min-height:0}
-  .safari>.making{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:8px}.safari>.making>.hole{height:100%;min-height:0}
-  .safari>.making>.panel{min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;align-content:space-between;gap:3px 10px;padding:6px 10px;margin:0;font-size:12px}
-  .making .panel>.named,.making .panel>.slides,.making .panel>.two,.making .panel>.starters,.making .panel>p{grid-column:1/-1}
-  .making .slides{display:grid;grid-template-columns:1fr 1fr;gap:10px}.making .slide{gap:4px;margin:0}.making .two{display:contents}
-  .making .pickrow{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin:0;min-width:0}.making .pickrow>b,.making .slide>b,.making label b{font-size:11.5px;min-width:52px;line-height:1.1}
-  .making .dots{display:flex;flex-wrap:nowrap;gap:3px;min-width:0;flex:1}.making .dots>*{width:auto;flex:1;min-width:0;max-width:24px;height:24px;min-height:0}
-  .making .pickrow .faces{display:flex;flex-wrap:nowrap;gap:3px;flex:1;min-width:0}.making .pickrow .faces button{flex:1;min-width:0;height:30px;min-height:0;padding:1px}.making .pickrow .faces svg{width:100%;height:100%}
-  .making .seg{flex-wrap:nowrap;padding:2px}.making .seg button{padding:2px 7px;min-height:24px;font-size:11.5px;white-space:nowrap}
-  .making input#who{padding:3px 8px;min-height:0;width:160px}.making .panel>#next{grid-column:1/-1;min-height:0;padding:5px 20px 3px;font-size:17px;margin:0}
-  .making .panel>.starters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0}.making .starters button{padding:2px;min-width:0}.making .starters img{height:48px;width:100%;object-fit:contain}.making .starters b{font-size:11px}
-}
-@media (orientation:landscape) and (max-height:500px){
-  .songpage .now .feet .seg{grid-template-columns:1fr 1fr}.songpage .now .feet .seg button{padding:1px 2px;min-width:0}
-  .choose.trackpage{align-content:stretch;align-items:stretch}.trackpage .levels{align-self:stretch;height:100%;overflow:hidden}.trackpage .now{align-self:stretch;height:100%;box-sizing:border-box;overflow:hidden}
-  .safari>.making>.panel .seg{padding:2px;margin:0}.safari>.making>.panel .seg button{min-height:24px!important;padding:2px 6px;font-size:11px}
-  .safari>.making>.panel input{min-height:26px!important;height:26px}
-  .making .panel>.pickrow.named{gap:8px}.making .panel>.two{display:contents}
-  .making .panel>.starters{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-columns:64px;overflow-x:auto;overflow-y:hidden;min-height:0;height:100%;max-height:none;scrollbar-width:none}
-  .safari>.making>.panel:has(>.starters){display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}.making .starters button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}.making .starters img{flex:1 1 0;height:0;min-height:0}.making .panel>p{margin:0;font-size:12px}
-}
-@media (orientation:landscape) and (max-height:500px){
-  .safari>.making>.panel{row-gap:1px;padding:4px 8px;align-content:space-evenly}
-  .making .pickrow{min-height:0!important;padding:0!important;height:28px}
-  .making .dots>*{height:22px!important;max-width:22px!important;min-height:0!important;padding:0;overflow:hidden}
-  .making .dots{flex-wrap:nowrap!important;align-items:center}
-  .making .slides,.making .slide{min-height:0;height:24px;padding:0}.making .slide>span{font-size:11px}
-  .safari>.making>.panel .seg button{padding:2px 4px!important;font-size:10.5px}
-  .making .pickrow>b{min-width:44px;font-size:10.5px}
-  .making .panel>.starters{grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:70px}.making .starters b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10.5px}
-}
-@media (orientation:landscape) and (max-height:500px){
-  .safari>.making>.panel{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}.safari>.making>.panel .seg button{padding:2px 1px!important;font-size:9.5px;letter-spacing:-.1px}.safari>.making>.panel .seg{gap:0}
-  /* every game on one screen: nine small covers in a row, without the headings */
-  body[data-screen=games] #page:has(>#safari){display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px;height:calc(100dvh - var(--bar,58px) - 4px);padding-bottom:0;align-content:stretch;overflow:hidden}
-  #page:has(>#safari)>#friend{grid-row:1;height:34px;min-height:0}#page:has(>#safari){grid-template-rows:34px}
-  #page:has(>#safari)>.libtop{display:none}
-  #page:has(>#safari)>#safari,#page:has(>#safari)>.bigs>.tosafari,#page:has(>#safari)>.games>button{display:flex;flex-direction:column;min-height:0;height:100%;margin:0;padding:0;overflow:hidden}
-  #page:has(>#safari)>#safari img,#page:has(>#safari)>.bigs>.tosafari img,#page:has(>#safari)>.games>button img{flex:1 1 0;height:0;min-height:0;width:100%;aspect-ratio:auto}
-  #page:has(>#safari) .tosafari span,#page:has(>#safari) .games b{position:static;flex:none;background:none;padding:0 2px;font-size:9.5px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}#page:has(>#safari) .tosafari b{font-size:9.5px;line-height:13px}
-  #page:has(>#safari)>.rides{grid-column:span 2;display:grid;gap:3px;margin:0;min-height:0}#page:has(>#safari)>.rides .btn{min-height:0;padding:0 4px;font-size:12px;line-height:1.1}
+  .lobby .chooser .faces button{min-width:0;min-height:0;aspect-ratio:auto;padding:2px}
+  .lobby .chooser .faces img{width:100%;height:100%;object-fit:contain;min-height:0}
+  .lobby>.col{display:flex;flex-direction:column;gap:5px}
+  .lobby .hole{flex:1;min-height:0;height:auto}
+  .lobby .facts h2{font-size:22px!important;margin:0}
+  .lobby .facts{margin:0}
+  .lobby label.f{margin:0;font-size:12px}
+  .lobby label.f input{padding:4px 8px;min-height:0}
+  .lobby .panel{padding:6px 10px;gap:5px;margin:0}
+  .lobby .panel h2{font-size:19px;margin:0}
+  .lobby .panel h3{font-size:16px;margin:0}
+  .lobby .panel p{font-size:12.5px;line-height:1.25;margin:0}
+  .lobby .panel .btn{min-height:0;padding:6px 10px 4px;font-size:15px}
+  .lobby .panel input{padding:4px 8px;min-height:0}
+  .lobby .panel .big{font-size:34px}
+  /* the sketchbook: the Moki to swipe through on the left, the open page on the right */
+  dialog.wide.pages{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box}
+  dialog.pages form{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100dvh - 32px);gap:5px 10px}
+  dialog.pages header{grid-column:1/-1}
+  dialog.pages .spread{grid-column:1/-1;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:minmax(0,1fr);gap:12px}
+  dialog.pages header h2{font-size:20px;margin:0}
+  dialog.pages .spread .grid{max-height:100%;min-height:0;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
+  dialog.pages .spread .grid button{font-size:11px;padding:2px 1px}
+  dialog.pages .spread .grid img{width:48px;height:38px;transform:scale(1.55)}
+  dialog.pages .spread section{min-height:0;overflow:hidden;gap:4px;align-content:space-between}
+  dialog.pages .entry{grid-template-columns:72px minmax(0,1fr);gap:10px}
+  dialog.pages .entry img{width:72px;height:60px;transform:scale(1.55)}
+  dialog.pages .entry h3{font-size:19px;margin:0}
+  dialog.pages .entry>div{gap:2px}
+  dialog.pages .entry p{margin:0;font-size:12px}
+  dialog.pages .spread ul{grid-template-columns:1fr 1fr;gap:3px}
+  dialog.pages .spread li{padding:2px 7px;font-size:12px;line-height:1.15;align-content:start}
+  dialog.pages .spread li span{font-size:10.5px;line-height:1.15}
+  dialog.pages section>p{margin:0;font-size:11.5px}
+  dialog.pages .acts{display:flex;gap:8px;margin:0}
+  dialog.pages .btn{min-height:0;padding:4px 14px;font-size:14px}
+  dialog.pages form>.badges{grid-row:3;grid-column:1;align-self:center;font-size:12px;flex-wrap:nowrap;overflow:hidden}
+  dialog.pages form>.badges img{height:26px;width:auto}
+  dialog.pages form>.btn.main{grid-row:3;grid-column:2;margin:0}
+  dialog.pages form>.badges>*{white-space:nowrap}
+  /* medals: all seven in one row */
+  dialog.wide.medalpage{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box}
+  dialog.medalpage form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  dialog.medalpage header{grid-column:1/-1}
+  dialog.medalpage form>p{grid-column:1/-1;margin:0;font-size:12.5px;line-height:1.25}
+  dialog.medalpage .medals{grid-column:1/-1;flex-wrap:nowrap;padding:8px 6px;gap:5px}
+  dialog.medalpage header h2{font-size:20px;margin:0}
+  dialog.medalpage header .num{font-size:15px}
+  dialog.medalpage .medals li{flex:1 1 0;min-width:0;gap:2px}
+  dialog.medalpage .medals li b{font-size:12.5px;margin:0}
+  dialog.medalpage .medals img{width:min(100%,64px)}
+  dialog.medalpage .medals small{font-size:10.5px;line-height:1.2}
+  dialog.medalpage .medals li>*{font-size-adjust:none;max-width:100%}
+  dialog.medalpage .medals .chip{font-size:10px;padding:0 5px}
+  dialog.medalpage .medals .btn{min-height:0;padding:2px 5px;font-size:10.5px;line-height:1.15}
+  dialog.medalpage form>.badges{grid-column:1;align-self:center;gap:4px;font-size:11px}
+  dialog.medalpage form>.badges img{height:28px;width:auto}
+  dialog.medalpage form>.btn.main{grid-column:2;margin:0;min-height:0;padding:6px 18px}
+  dialog.medalpage form>.badges>*{white-space:nowrap;padding:1px 6px}
+  /* Safari settings: sound, details and language side by side */
+  dialog.setwin{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box}
+  dialog.setwin form{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+  dialog.setwin h2{grid-column:1/-1;margin:0;font-size:19px}
+  dialog.setwin .cols{grid-column:1/-1;margin:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;font-size:13px}
+  dialog.setwin .cols section{gap:3px}
+  dialog.setwin h3{font-size:15px;margin:0}
+  dialog.setwin .tongue{grid-column:auto}
+  dialog.setwin .files{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:4px 0 0;border-top:2px solid var(--line)}
+  dialog.setwin .files p{display:none}
+  dialog.setwin .btn{min-height:0;padding:4px 12px;font-size:13px}
+  dialog.setwin form>.btn{margin:0}
+  dialog.setwin .cols section:first-child .switch{min-height:30px}
+  dialog.setwin .cols section:first-child label.f{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:6px;min-height:28px;margin:0}
+  dialog.setwin label.f input{width:100%;margin:0}
+  dialog.setwin .seg{flex-wrap:nowrap}
+  dialog.setwin .cols .seg button{padding:4px 7px!important;font-size:12.5px;min-height:34px}
+  dialog.setwin .cols section p{margin:0;font-size:12px;line-height:1.2}
+  /* a painter or a trainer: their team on the left, what they say on the right */
+  dialog.talk{max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box;width:calc(100vw - 16px);max-width:680px}
+  dialog.talk form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:6px 14px;align-content:start;align-items:center}
+  dialog.talk h2{grid-column:1/-1;font-size:22px;margin:0}
+  dialog.talk .rivals{grid-column:1;grid-row:2/span 4;align-self:start}
+  dialog.talk .rivals img{max-width:76px}
+  dialog.talk .rivals figure{padding:4px 2px;font-size:12px}
+  dialog.talk form>p,dialog.talk .acts{grid-column:2;margin:0;font-size:13.5px;line-height:1.3}
+  dialog.talk form>.btn{grid-column:2;margin:0;line-height:1.3;min-height:0;padding:6px 14px;font-size:14px}
+  dialog.talk .advice{padding:5px 10px}
+  dialog.talk .acts .btn{min-height:0;padding:6px 14px;font-size:14px}
+  /* growing: the picture on the left */
+  dialog.grower{max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box;width:calc(100vw - 16px);max-width:620px}
+  dialog.grower form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;gap:10px 14px;align-content:center;text-align:center}
+  dialog.grower h2{grid-column:1/-1;font-size:24px;margin:0}
+  dialog.grower .growing{grid-column:1;grid-row:2/span 3;width:100%;height:min(210px,calc(100dvh - 90px))}
+  dialog.grower form>p,dialog.grower .acts{grid-column:2;margin:0}
+  /* the museum elevator: the floors side by side */
+  dialog.liftpanel{max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box;width:calc(100vw - 16px);max-width:none}
+  dialog.liftpanel h2{font-size:20px;margin:0}
+  dialog.liftpanel p{margin:0;font-size:12.5px}
+  dialog.liftpanel .floors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  dialog.liftpanel .floors button{min-height:0;padding:3px 6px;gap:6px}
+  dialog.liftpanel .floors span{font-size:13px;line-height:1.15;min-width:0}
+  dialog.liftpanel .floors small{font-size:10.5px}
+  dialog.liftpanel .floors b{font-size:14px}
+  dialog.liftpanel .btn{min-height:0;padding:4px 14px;font-size:14px}
+  /* the desk at school: four attacks in a row */
+  dialog.wide.lesson{max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box;width:calc(100vw - 16px);max-width:none}
+  dialog.lesson form{gap:3px}
+  dialog.lesson h2{font-size:19px;margin:0}
+  dialog.lesson .points{font-size:17px}
+  dialog.lesson form>p.dim{display:none}
+  dialog.lesson .stats{margin:0;font-size:12px}
+  dialog.lesson .pupils{gap:5px;padding:3px}
+  dialog.lesson .pupils button{font-size:11px;padding:1px 2px;display:flex;align-items:center;gap:4px;flex-basis:78px;height:30px}
+  dialog.lesson .pupils img{transform:scale(1.35);width:28px;height:24px}
+  dialog.lesson .lessons{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  dialog.lesson .course{font-size:11.5px;padding:3px 6px;gap:2px}
+  dialog.lesson .course header{gap:4px}
+  dialog.lesson .course small{font-size:10px;line-height:1.15}
+  dialog.lesson .course .up{grid-template-columns:auto 1fr auto;gap:1px 3px}
+  dialog.lesson .course .up>span:first-child{grid-column:1/-1}
+  dialog.lesson .course .sq{width:28px;height:24px;min-height:0;padding:0}
+  dialog.lesson .up>.steps{letter-spacing:0}
+  dialog.lesson form>.btn,dialog.lesson form>.acts .btn{min-height:0;padding:4px 18px;font-size:14px;margin:0}
+  dialog.lesson .lessons .sq{height:22px}
+  /* an exhibit: drawing, Mok and what is known about it */
+  dialog.wide.exhibition{max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box;width:calc(100vw - 16px);max-width:none}
+  .exhibition .exhibit{grid-template-columns:150px minmax(0,1fr);gap:12px}
+  .exhibition .exhibit .pair{grid-template-columns:1fr;gap:4px}
+  .exhibition .exhibit .pair img{height:calc((100dvh - 110px)/2);width:100%;object-fit:contain;border-width:3px}
+  .exhibition .exhibit figcaption{font-size:11px;line-height:1.1}
+  .exhibition .exhibit .info{font-size:12px;gap:2px}
+  .exhibition .exhibit .info h2{font-size:21px}
+  .exhibition .exhibit .info p{margin:0;line-height:1.25}
+  .exhibition form>.btn{min-height:0;padding:4px 18px;font-size:14px;margin:0}
+  .exhibition .exhibit .info h3{font-size:14px;margin:0}
+  .exhibition .exhibit .info>*{margin-block:0;padding-block:0}
+  .exhibition .exhibit .info dd,.exhibition .exhibit .info b{font-size:12.5px}
+  /* the World Map */
+  dialog.worldmap .sheetmap{max-height:calc(100dvh - 88px)}
+  /* a window with a crowd of Moki: smaller pictures */
+  dialog:has(>form>.crowd){max-height:calc(100dvh - 10px);padding:8px 12px;width:min(640px,calc(100vw - 16px))}
+  dialog:has(>form>.crowd) form{gap:6px}
+  dialog:has(>form>.crowd) h2{font-size:22px;margin:0}
+  dialog:has(>form>.crowd) p{margin:0;font-size:13px}
+  dialog:has(>form>.crowd) .crowd img{width:52px;height:42px}
+  dialog:has(>form>.crowd) .btn{min-height:0;padding:6px 20px}
 }
 
 /* Safari, the end of a battle: the new page or medal beside a table of what every Mok has got */
@@ -922,7 +1123,7 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
 .result .tale{display:grid;justify-items:center;gap:8px;min-width:0}.result .tale p{margin:0;font-size:18px;line-height:1.35}
 .result table{border-collapse:collapse;background:#1d2a30ee;border-radius:14px;overflow:hidden;color:var(--ink,#f5e6cc)}
 .result th,.result td{padding:5px 14px;text-align:center;line-height:1.2;border-top:1px solid #f5e6cc22}.result thead th{font-size:13px;font-weight:700;opacity:.75;border:0}
-.result tbody th{text-align:left;white-space:nowrap}.result tbody th img{width:46px;height:38px;object-fit:contain;vertical-align:middle;margin-right:8px}.result td{font-weight:800}.result td.up{color:#f6b24a}
+.result tbody th{text-align:left;white-space:nowrap}.result tbody th img{width:46px;height:38px;object-fit:contain;vertical-align:middle;margin-right:8px;transform:scale(1.45)}.result td{font-weight:800}.result td.up{color:#f6b24a}
 .game .banner.end .result .tale p{line-height:1.35}
 @media (orientation:landscape) and (max-height:500px){
   .game .banner.end:has(.result){padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:6px}
@@ -930,84 +1131,6 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   .result{gap:10px}.result .prize{max-width:170px}.result .prize img{max-height:110px;width:auto}.result .tale{gap:5px}.result .tale p{font-size:13.5px}
   .result th,.result td{padding:2px 9px;font-size:13px}.result thead th{font-size:11px}.result tbody th img{width:36px;height:30px;margin-right:5px}
   .result .acts .btn{min-height:0;padding:6px 30px 4px}
-  .banner.end:has(.result)~.tools,#battle:has(.banner.end .result) .tools #quit{display:none}
+  .banner.end:has(.result)~.tools{display:none}
 }
-.result tbody th img{transform:scale(1.45)}
 #battle:has(.banner.end .result) .tools{display:none}
-
-/* a phone held sideways: Safari's own windows, each on one screen */
-@media (orientation:landscape) and (max-height:500px){
-  dialog.wide.pages,dialog.wide.medalpage,dialog.setwin{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box}
-  /* sketchbook: the Moki to swipe through on the left, the open page on the right */
-  dialog.pages form{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100dvh - 32px);gap:5px 10px}
-  dialog.pages header,dialog.pages .spread{grid-column:1/-1}dialog.pages header h2{font-size:20px;margin:0}
-  dialog.pages .spread{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:minmax(0,1fr);gap:12px}
-  dialog.pages .spread .grid{max-height:100%;min-height:0;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
-  dialog.pages .spread .grid button{font-size:11px;padding:2px 1px}dialog.pages .spread .grid img{width:48px;height:38px;transform:scale(1.3)}
-  dialog.pages .spread section{min-height:0;overflow:hidden;gap:4px;align-content:space-between}
-  dialog.pages .entry{grid-template-columns:72px minmax(0,1fr);gap:10px}dialog.pages .entry img{width:72px;height:60px;transform:scale(1.25)}
-  dialog.pages .entry h3{font-size:19px;margin:0}dialog.pages .entry>div{gap:2px}dialog.pages .entry p{margin:0;font-size:12px}
-  dialog.pages .spread ul{grid-template-columns:1fr 1fr;gap:3px}dialog.pages .spread li{padding:2px 7px;font-size:12px;line-height:1.15;align-content:start}dialog.pages .spread li span{font-size:10.5px;line-height:1.15}
-  dialog.pages section>p{margin:0;font-size:11.5px}dialog.pages .acts{display:flex;gap:8px;margin:0}
-  dialog.pages .btn{min-height:0;padding:4px 14px;font-size:14px}
-  dialog.pages form>.badges{grid-row:3;grid-column:1;align-self:center;font-size:12px;flex-wrap:nowrap;overflow:hidden}dialog.pages form>.badges img{height:26px;width:auto}
-  dialog.pages form>.btn.main{grid-row:3;grid-column:2;margin:0}
-  /* medals: all seven in one row */
-  dialog.medalpage form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
-  dialog.medalpage header,dialog.medalpage form>p,dialog.medalpage .medals{grid-column:1/-1}
-  dialog.medalpage header h2{font-size:20px;margin:0}dialog.medalpage header .num{font-size:15px}dialog.medalpage form>p{margin:0;font-size:12.5px;line-height:1.25}
-  dialog.medalpage .medals{flex-wrap:nowrap;padding:8px 6px;gap:5px}
-  dialog.medalpage .medals li{flex:1 1 0;min-width:0;gap:2px}dialog.medalpage .medals li b{font-size:12.5px;margin:0}
-  dialog.medalpage .medals img{width:min(100%,64px)}dialog.medalpage .medals small{font-size:10.5px;line-height:1.2}
-  dialog.medalpage .medals li>*{font-size-adjust:none;max-width:100%}dialog.medalpage .medals .chip{font-size:10px;padding:0 5px}
-  dialog.medalpage .medals .btn{min-height:0;padding:2px 5px;font-size:10.5px;line-height:1.15}
-  dialog.medalpage form>.badges{grid-column:1;align-self:center;font-size:12px}dialog.medalpage form>.badges img{height:28px;width:auto}
-  dialog.medalpage form>.btn.main{grid-column:2;margin:0;min-height:0;padding:6px 18px}
-  /* settings: sound, details and language side by side, the file buttons in one line */
-  dialog.setwin form{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
-  dialog.setwin h2,dialog.setwin .cols{grid-column:1/-1;margin:0}dialog.setwin h2{font-size:19px}
-  dialog.setwin .cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px}
-  dialog.setwin .cols section{gap:3px}dialog.setwin h3{font-size:15px;margin:0}
-  dialog.setwin .tongue{grid-column:auto}dialog.setwin .files{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:4px 0 0;border-top:2px solid var(--line)}dialog.setwin .files p{display:none}
-  dialog.setwin .btn{min-height:0;padding:4px 12px;font-size:13px}dialog.setwin form>.btn{margin:0}
-}
-@media (orientation:landscape) and (max-height:500px){
-  dialog.setwin .cols section:first-child .switch{min-height:30px}dialog.setwin .cols section:first-child label.f{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:6px;min-height:28px;margin:0}dialog.setwin label.f input{width:100%;margin:0}
-  dialog.setwin .cols{font-size:13px}dialog.setwin .seg{flex-wrap:nowrap}dialog.setwin .cols .seg button{padding:4px 7px!important;font-size:12.5px;min-height:34px}dialog.setwin .cols section p{margin:0;font-size:12px;line-height:1.2}
-  dialog.pages form>.badges>*,dialog.medalpage form>.badges>*{white-space:nowrap}
-  dialog.medalpage form>.badges{gap:4px;font-size:11px}dialog.medalpage form>.badges>*{padding:1px 6px}
-  dialog.pages .entry img{transform:scale(1.55)}dialog.pages .spread .grid img{transform:scale(1.55)}
-}
-@media (orientation:landscape) and (max-height:500px){
-  /* a painter or a trainer: their team on the left, what they say on the right */
-  dialog.talk,dialog.grower,dialog.liftpanel,dialog.wide.lesson,dialog.wide.exhibition{max-height:calc(100dvh - 10px);padding:8px 12px;box-sizing:border-box}
-  dialog.talk{width:calc(100vw - 16px);max-width:680px}dialog.talk form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:6px 14px;align-content:start;align-items:center}
-  dialog.talk h2{grid-column:1/-1;font-size:22px;margin:0}dialog.talk .rivals{grid-column:1;grid-row:2/span 4;align-self:start}dialog.talk .rivals img{max-width:76px}dialog.talk .rivals figure{padding:4px 2px;font-size:12px}
-  dialog.talk form>p,dialog.talk .acts,dialog.talk form>.btn{grid-column:2;margin:0;font-size:13.5px;line-height:1.3}dialog.talk .advice{padding:5px 10px}dialog.talk .acts .btn,dialog.talk form>.btn{min-height:0;padding:6px 14px;font-size:14px}
-  /* growing: the picture on the left */
-  dialog.grower{width:calc(100vw - 16px);max-width:620px}dialog.grower form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;gap:10px 14px;align-content:center;text-align:center}
-  dialog.grower h2{grid-column:1/-1;font-size:24px;margin:0}dialog.grower .growing{grid-column:1;grid-row:2/span 3;width:100%;height:min(210px,calc(100dvh - 90px))}dialog.grower form>p,dialog.grower .acts{grid-column:2;margin:0}
-  /* the elevator: the floors side by side */
-  dialog.liftpanel{width:calc(100vw - 16px);max-width:none}dialog.liftpanel h2{font-size:20px;margin:0}dialog.liftpanel p{margin:0;font-size:12.5px}
-  dialog.liftpanel .floors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}dialog.liftpanel .floors button{min-height:0;padding:3px 6px;gap:6px}dialog.liftpanel .floors span{font-size:13px;line-height:1.15;min-width:0}dialog.liftpanel .floors small{font-size:10.5px}dialog.liftpanel .floors b{font-size:14px}dialog.liftpanel .btn{min-height:0;padding:4px 14px;font-size:14px}
-  /* the desk at school: four attacks in a row */
-  dialog.wide.lesson{width:calc(100vw - 16px);max-width:none}dialog.lesson form{gap:4px}dialog.lesson h2{font-size:19px;margin:0}dialog.lesson .points{font-size:17px}dialog.lesson form>p.dim{display:none}dialog.lesson .stats{margin:0;font-size:12px}
-  dialog.lesson .pupils{gap:5px;padding:3px}dialog.lesson .pupils button{flex-basis:64px;padding:2px;font-size:11px}dialog.lesson .pupils img{width:40px;height:30px;transform:scale(1.35)}
-  dialog.lesson .lessons{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}dialog.lesson .course{padding:5px 6px;gap:3px;font-size:11.5px}dialog.lesson .course header{gap:4px}dialog.lesson .course small{font-size:10px;line-height:1.15}
-  dialog.lesson .course .up{grid-template-columns:auto 1fr auto;gap:1px 3px}dialog.lesson .course .up>span:first-child{grid-column:1/-1}dialog.lesson .course .sq{width:28px;height:24px;min-height:0;padding:0}dialog.lesson .up>.steps{letter-spacing:0}
-  dialog.lesson form>.btn,dialog.lesson form>.acts .btn{min-height:0;padding:4px 18px;font-size:14px;margin:0}
-  /* an exhibit: drawing, Mok and what is known about it */
-  dialog.wide.exhibition{width:calc(100vw - 16px);max-width:none}.exhibition .exhibit{grid-template-columns:150px minmax(0,1fr);gap:12px}.exhibition .exhibit .pair{grid-template-columns:1fr;gap:4px}.exhibition .exhibit .pair img{height:calc((100dvh - 110px)/2);width:100%;object-fit:contain;border-width:3px}.exhibition .exhibit figcaption{font-size:11px;line-height:1.1}
-  .exhibition .exhibit .info{gap:4px;font-size:12px}.exhibition .exhibit .info h2{font-size:21px}.exhibition .exhibit .info p{margin:0;line-height:1.25}.exhibition form>.btn{min-height:0;padding:4px 18px;font-size:14px;margin:0}
-  dialog.worldmap .sheetmap{max-height:calc(100dvh - 88px)}
-}
-@media (orientation:landscape) and (max-height:500px){
-  dialog.lesson .pupils button{padding:1px 2px}dialog.lesson .course{padding:3px 6px;gap:2px}dialog.lesson form{gap:3px}
-  .exhibition .exhibit .info h3{font-size:14px;margin:0}.exhibition .exhibit .info>*{margin-block:0;padding-block:0}.exhibition .exhibit .info{gap:2px}.exhibition .exhibit .info dd,.exhibition .exhibit .info b{font-size:12.5px}
-  /* a dialog with a crowd of Moki: smaller pictures */
-  dialog:has(>form>.crowd){max-height:calc(100dvh - 10px);padding:8px 12px;width:min(640px,calc(100vw - 16px))}dialog:has(>form>.crowd) form{gap:6px}dialog:has(>form>.crowd) h2{font-size:22px;margin:0}dialog:has(>form>.crowd) p{margin:0;font-size:13px}dialog:has(>form>.crowd) .crowd img{width:52px;height:42px}dialog:has(>form>.crowd) .btn{min-height:0;padding:6px 20px}
-}
-@media (orientation:landscape) and (max-height:500px){
-  dialog.lesson .pupils button{display:flex;align-items:center;gap:4px;flex-basis:78px;height:30px}dialog.lesson .pupils img{width:28px;height:24px}dialog.lesson .lessons .sq{height:22px}
-  .safari .trips article>img{transform:scale(1.6)}
-}
