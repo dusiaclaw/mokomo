@@ -4,10 +4,12 @@ import { Pile } from '../arenas.js';
 import { tree, rock, cone, cyl, box } from '../stadiums.js';
 import { palm } from '../places.js';
 import { MASTERS } from './rules.js';
+import { t } from '../i18n.js';
 import { buildTemple, doorOf, WIDE } from './temples.js';
-import { MUSEUM, WALLS, buildMuseum } from './museum.js';
+import { MUSEUM, WALLS, buildMuseum, sign } from './museum.js';
 import { SCHOOL, SCHOOL_WIDE, buildSchool } from './school.js';
 import { HOME } from './house.js';
+import { FOUNTAIN_SIZE, buildFountain } from './fountains.js';
 import { ARCADE, ARCADE_WIDE, nearArcade, buildArcade } from './arcade.js';
 import { PIER, PORT, onPier, nearPort, buildPort } from './port.js';
 
@@ -23,6 +25,42 @@ const PATHS = [[[0, 7], [0, 36], [2, 56], [0, 72], [-8, 84]], [[0, 72], [12, 78]
   [[-10, 4], [-36, 12], [-66, 12], [-72, -10]], [[-66, 12], [-81, 34]], [[10, 4], [36, 6], [64, 6], [89, -1]], [[64, 6], [74, 39]],
   [[12, -8], [30, -22], [44, -36], [30, -60]], [[-12, -8], [-26, -24], [-32, -36], [-24, -46]], [[-32, -36], [-73, -36]],
   [[0, 0], [0, -14]], [[0, 0], [-17, 2]], [[0, 0], [17, 2]], [[0, 7], [10, 18]]]; // the last four: to the doors in the city
+// [x, z, where the reader comes from (x, z), [[name, x, z of the place], …]]
+const CITY_WAY = ['Moki City', 0, 0];
+const STREET_SIGNS = [
+  [3.9, -1.5, 0, 16, [['Moki Museum', 0, -20], ['School', -21, 2], ['Arcade', 21, 2], ['Home', 12, 21]]],
+  [3.6, 34.5, 0, 20, [['The Meadow', 0, 56], ['The Beach', 0, 80], ['Port', 19, 94]]],
+  [-33, 7.6, -18, 6, [['The Forest', -66, 12], ['The Glass Garden', -84, 36]]],
+  [34, 2.3, 18, 4, [['The Haunted Hollow', 64, 6], ['The Crooked House', 94, -2], ['The Star Observatory', 76, 44]]],
+  [29.3, -17.3, 14, -10, [['The Snowy Mountain', 44, -36], ['The Windmill', 46, -40]]],
+  [-27.5, -20.2, -14, -10, [['The Volcano', -32, -50], ['The Temple of Fire', -78, -36]]],
+  [5, 52.4, 0, 36, [['The House of Strong Strokes', -40, 50], ['The Fairy Tower', 44, 52], ['The Beach', 0, 80], CITY_WAY]],
+  [-3.6, 69, 1, 56, [['Port', 19, 94], ['Beach spring', -8, 84], CITY_WAY]],
+  [-62.5, 16, -45, 12, [['The Glass Garden', -84, 36], ['Forest spring', -72, -10], CITY_WAY]],
+  [61, 10, 45, 6, [['The Crooked House', 94, -2], ['The Star Observatory', 76, 44], CITY_WAY]],
+  [-35.5, -32.6, -26, -24, [['The Temple of Fire', -78, -36], ['Volcano spring', -24, -46], CITY_WAY]],
+];
+const BOARD = 3.1, HIGH = 0.62, TIP = 0.34;
+/** A wooden board with a pointed end towards +x and the name written on both sides. */
+function board(text, wood) {
+  const g = new THREE.Group(), l = BOARD / 2, h = HIGH / 2, shape = new THREE.Shape([[-l, -h], [l - TIP, -h], [l, 0], [l - TIP, h], [-l, h]].map(q => new THREE.Vector2(...q)));
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }).translate(0, 0, -0.05), wood); body.castShadow = true; g.add(body);
+  for (const side of [1, -1]) { // on the back the point is on the left
+    const dots = 128, c = document.createElement('canvas'); c.width = Math.round(BOARD * dots); c.height = Math.round(HIGH * dots);
+    const d = c.getContext('2d'), W = c.width, H = c.height, T = TIP * dots;
+    d.save(); if (side < 0) { d.translate(W, 0); d.scale(-1, 1); }
+    d.beginPath(); d.moveTo(0, 0); d.lineTo(W - T, 0); d.lineTo(W, H / 2); d.lineTo(W - T, H); d.lineTo(0, H); d.closePath(); d.clip();
+    d.fillStyle = '#a9743f'; d.fillRect(0, 0, W, H);
+    for (let n = 0; n < 16; n++) { const v = (n + 0.5) / 16 * H; d.strokeStyle = n % 3 ? 'rgba(90,52,22,.28)' : 'rgba(230,185,130,.25)'; d.lineWidth = 2 + n % 4; d.beginPath(); d.moveTo(0, v); d.bezierCurveTo(W * 0.3, v + 7 * Math.sin(n * 2.3), W * 0.6, v - 7 * Math.sin(n * 1.7), W, v + 3 * Math.sin(n)); d.stroke(); }
+    d.strokeStyle = '#5a3a20'; d.lineWidth = 12; d.stroke(); d.fillStyle = '#4a2f19'; for (const v of [0.28, 0.72]) { d.beginPath(); d.arc(22, v * H, 5, 0, 2 * PI); d.fill(); }
+    d.restore();
+    let px = H * 0.72; const room = W - T - 60; do d.font = `bold ${px}px Arial, Helvetica, sans-serif`; while (d.measureText(text).width > room && (px *= 0.95) > 8);
+    d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillStyle = '#fff8e8'; d.shadowColor = 'rgba(40,20,5,.85)'; d.shadowOffsetX = 2; d.shadowOffsetY = 3; d.fillText(text, W / 2 - side * T * 0.4, H * 0.53);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(BOARD, HIGH), new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.5, roughness: 0.8 })); face.position.z = side * 0.056; face.rotation.y = side > 0 ? 0 : PI; g.add(face);
+  }
+  return g;
+}
 const toPath = (x, z) => { let d = 99; for (const p of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, k = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1); d = Math.min(d, Math.hypot(x - ax - bx * k, z - az - bz * k)); } return d + noise(x * 0.5, z * 0.5) * 0.4; };
 const toPeak = (x, z) => Math.hypot(x - PEAK[0], z - PEAK[1]);
 const TEMPLES = MASTERS.map(q => ({ q, x: q.at[0], z: q.at[1] }));
@@ -91,8 +129,17 @@ export function buildLand(scene) {
     block(x, z, 2.9, 3.1);
   }
   for (const [x, z] of [[-6, -6], [6, -6], [-9, 14], [6.5, 16], [-4, 28], [4.5, 28], [-27, 9], [27, 9], [16, -12], [-16, -12]]) { const y = ground(x, z), p = at(x, z); p.add(cyl(0.08, 0.13, 3, 7), '#3f4750', [x, y + 1.5, z]); p.add(rock(0.3, 1, 0, 1), '#ffe9a8', [x, y + 3.15, z]); p.add(cone(0.42, 0.28, 8), '#3f4750', [x, y + 3.5, z]); block(x, z, 0.3); }
-  for (const [x, z] of [[-7.5, 5], [7.5, 5], [-5, 13.5], [5, 13.5]]) { const y = ground(x, z), p = at(x, z), a = Math.atan2(-x, 7 - z); p.add(box(1.9, 0.14, 0.6), '#a8743c', [x, y + 0.55, z], [0, a, 0]); p.add(box(1.9, 0.6, 0.12), '#a8743c', [x - Math.sin(a) * 0.32, y + 0.95, z - Math.cos(a) * 0.32], [0, a, 0]); block(x, z, 0.8); }
-  for (const [x, z, way] of [[3.4, 33, 0.2], [-33, 9, -1.7], [33, 4, 1.7], [15, -27, 2.5], [-16, -27, -2.4]]) { const y = ground(x, z), p = at(x, z); p.add(cyl(0.09, 0.11, 1.9, 7), '#7c4d22', [x, y + 0.95, z]); p.add(box(1.5, 0.42, 0.1), '#e2b877', [x + Math.sin(way) * 0.5, y + 1.6, z + Math.cos(way) * 0.5], [0, way - PI / 2, 0]); block(x, z, 0.35); }
+  for (const [x, z] of [[-7.5, 5], [7.5, 5], [-5, 13.5], [5, 13.5]]) { const y = ground(x, z), p = at(x, z), a = Math.atan2(-x, 7 - z); p.add(box(1.9, 0.14, 0.6), '#a8743c', [x, y + 0.55, z], [0, a, 0]); for (const k of [-0.75, 0.75]) { const X = x + Math.cos(a) * k, Z = z - Math.sin(a) * k; p.add(box(0.14, 0.62, 0.56), '#3f4750', [X, y + 0.24, Z], [0, a, 0]); p.add(box(0.14, 0.75, 0.1), '#3f4750', [X - Math.sin(a) * 0.31, y + 0.85, Z - Math.cos(a) * 0.31], [0, a, 0]); } p.add(box(1.9, 0.6, 0.12), '#a8743c', [x - Math.sin(a) * 0.32, y + 0.95, z - Math.cos(a) * 0.32], [0, a, 0]); block(x, z, 0.8); }
+  // Wooden fingerposts at every gate of the city and at the main crossings: each board points towards its place
+  const wood = new THREE.MeshStandardMaterial({ color: '#6d4526', roughness: 0.85 });
+  const posts = STREET_SIGNS.map(([x, z, fx, fz, ways]) => {
+    const y = ground(x, z), g = new THREE.Group(), top = 1.35 + ways.length * 0.7; g.position.set(x, y, z);
+    const see = Math.atan2(-(z - fz), x - fx); // the way the reader looks
+    ways.forEach(([name, tx, tz], k) => {
+      // A board seen end on cannot be read, so it is turned at least 50 degrees away from the reader's eye
+      let a = Math.atan2(-(tz - z), tx - x) - see; a = Math.atan2(Math.sin(a), Math.cos(a)); a = (a < 0 ? -1 : 1) * clamp(Math.abs(a), 0.87, PI - 0.87);
+      const yaw = see + a, m = board(t(name), wood); m.position.set(Math.cos(yaw) * (BOARD / 2 - 0.2), top - 0.4 - k * 0.7, -Math.sin(yaw) * (BOARD / 2 - 0.2)); m.rotation.y = yaw; g.add(m); });
+    const p = at(x, z); p.add(cyl(0.11, 0.14, top, 8), '#5a3a20', [x, y + top / 2, z]); p.add(cone(0.19, 0.24, 8), '#4a2f19', [x, y + top + 0.11, z]); block(x, z, 0.35); scene.add(g); return g; });
   // The city wall, open wherever a road goes through, with a tower on each side of the gate
   { const R = CITY - 0.6, n = 76, long = 2 * PI * R / n, spot = i => [Math.sin(i / n * 2 * PI) * R, Math.cos(i / n * 2 * PI) * R], gate = i => toPath(...spot((i + n) % n)) < 2.9;
     for (let i = 0; i < n; i++) { if (gate(i)) continue; const a = i / n * 2 * PI, [x, z] = spot(i), y = ground(x, z), p = at(x, z);
@@ -142,8 +189,8 @@ export function buildLand(scene) {
   const school = buildSchool(ground(SX, SZ)); scene.add(school.g); block(SX, SZ, SCHOOL_WIDE, SCHOOL_WIDE);
   const arcade = buildArcade(ground(...ARCADE.at)); scene.add(arcade.g);
   const things = [...piles.values()].map(p => p.mesh(null)); scene.add(...things);
-  // Springs: a stone ring with shining water
-  const springs = SPRINGS.map(([x, z]) => { const y = ground(x, z), p = new Pile(); for (let q = 0; q < 11; q++) p.add(rock(0.42, 0, 0.25, q), q % 2 ? '#b9b2a4' : '#cfc8b8', [x + Math.cos(q / 11 * PI * 2) * 1.45, y + 0.14, z + Math.sin(q / 11 * PI * 2) * 1.45]); p.add(rock(0.5, 0, 0.2, 3), '#cfc8b8', [x, y + 0.35, z]); p.add(cyl(0.3, 0.4, 0.5, 9), '#b9b2a4', [x, y + 0.75, z]); scene.add(p.mesh(null)); const w = new THREE.Mesh(new THREE.CircleGeometry(1.35, 26).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#58e0ff', emissive: '#21a8e0', emissiveIntensity: 0.6, roughness: 0.15 })); w.position.set(x, y + 0.22, z); scene.add(w); block(x, z, 1.75); return { x, y, z, w }; });
+  // The fountains, each one made for its area
+  const springs = SPRINGS.map(([x, z], i) => { const y = ground(x, z), f = buildFountain(i, x, y, z); scene.add(f.g); block(x, z, FOUNTAIN_SIZE[i]); return { x, y, z, ...f, reach: FOUNTAIN_SIZE[i] + 1.15 }; });
   // The volcano's own fire and smoke
   const [px, pz] = PEAK, lava = new THREE.Mesh(new THREE.CircleGeometry(CRATER, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a26' })); lava.position.set(px, 13.9, pz); scene.add(lava); glowing.push(lava); block(px, pz, CRATER - 0.4); const lamp = new THREE.PointLight('#ff7a2a', 260, 46); lamp.position.set(px, 19, pz); scene.add(lamp);
   const smoke = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: '#6f6468', transparent: true, opacity: 0.6, flatShading: true, depthWrite: false })); m.k = i / 9; scene.add(m); return m; });
@@ -155,7 +202,7 @@ export function buildLand(scene) {
     /** How far the camera can go back before a tree or a house is in the way. */
     sight(x, z, dx, dz, far) { for (let d = 1.2; d <= far; d += 0.4) for (const b of near.get(Math.floor((x + dx * d) / 5) + ',' + Math.floor((z + dz * d) / 5)) || []) if (b[3] && Math.hypot(b[0] - x - dx * d, b[1] - z - dz * d) < b[3]) return Math.max(2.4, d - 0.3); return far; },
     open: (x, z, r = 0.8) => !(near.get(Math.floor(x / 5) + ',' + Math.floor(z / 5)) || []).some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + r),
-    update(t, x = 0, z = 0, far = 999) { for (const s of temples) if (s.g.visible = Math.hypot(s.x - x, s.z - z) < far + 6) s.update(t, Math.hypot(s.door[0] - x, s.door[1] - z)); if (museum.g.visible = toMuseum(x, z) < far + 12) museum.update(t, Math.hypot(MX + Math.sin(MUSEUM.turn) * MUSEUM.door - x, MZ + Math.cos(MUSEUM.turn) * MUSEUM.door - z)); school.g.visible = toSchool(x, z) < far + 8; arcade.g.visible = Math.hypot(ARCADE.at[0] - x, ARCADE.at[1] - z) < far + 8; port.g.visible = Math.hypot(PORT.at[0] - x, PORT.at[1] - z) < far + 24; sea.position.y = Math.sin(t * 0.7) * 0.07; glowing.forEach((m, i) => m.material.color.setHSL(0.055 + Math.sin(t * 1.3 + i) * 0.012, 1, 0.55 + Math.sin(t * 2 + i * 2) * 0.05)); springs.forEach((s, i) => { s.w.material.emissiveIntensity = 0.6 + Math.sin(t * 2.4 + i) * 0.25; }); for (const m of smoke) { const k = (m.k + t * 0.035) % 1; m.position.set(px + Math.sin(m.k * 20) * 2 + k * k * 14, 16 + k * 26, pz + Math.cos(m.k * 14) * 2 - k * 4); m.scale.setScalar(0.9 + k * 3); m.material.opacity = 0.62 * (1 - k) * Math.min(1, k * 6); } } };
+    update(t, x = 0, z = 0, far = 999) { for (const s of temples) if (s.g.visible = Math.hypot(s.x - x, s.z - z) < far + 6) s.update(t, Math.hypot(s.door[0] - x, s.door[1] - z)); if (museum.g.visible = toMuseum(x, z) < far + 12) museum.update(t, Math.hypot(MX + Math.sin(MUSEUM.turn) * MUSEUM.door - x, MZ + Math.cos(MUSEUM.turn) * MUSEUM.door - z)); school.g.visible = toSchool(x, z) < far + 8; for (const g of posts) g.visible = Math.hypot(g.position.x - x, g.position.z - z) < far + 4; arcade.g.visible = Math.hypot(ARCADE.at[0] - x, ARCADE.at[1] - z) < far + 8; port.g.visible = Math.hypot(PORT.at[0] - x, PORT.at[1] - z) < far + 24; sea.position.y = Math.sin(t * 0.7) * 0.07; glowing.forEach((m, i) => m.material.color.setHSL(0.055 + Math.sin(t * 1.3 + i) * 0.012, 1, 0.55 + Math.sin(t * 2 + i * 2) * 0.05)); for (const s of springs) if (s.g.visible = Math.hypot(s.x - x, s.z - z) < far + 5) s.update(t); for (const m of smoke) { const k = (m.k + t * 0.035) % 1; m.position.set(px + Math.sin(m.k * 20) * 2 + k * k * 14, 16 + k * 26, pz + Math.cos(m.k * 14) * 2 - k * 4); m.scale.setScalar(0.9 + k * 3); m.material.opacity = 0.62 * (1 - k) * Math.min(1, k * 6); } } };
 }
 /** The World Map (img/worldmap.webp): the island seen from the south, high up. wide and high: how much of the world fits into the picture, tilt: how steeply it looks down. */
 export const MAP = { wide: 284, high: 213, tilt: 55 * PI / 180 };

@@ -606,13 +606,13 @@ class Fight {
     this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)]; this.cursor = 0; this.keys = e => this.key(e); addEventListener('keydown', this.keys);
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
     this.fit = () => {
-      const dock = $('.dock', arenaEl), h = dock.offsetHeight, moves = $('.moves', dock); arenaEl.style.setProperty('--dock', h + 'px');
+      const dock = $('.dock', arenaEl), h = dock.offsetHeight, moves = $('.moves', dock); arenaEl.style.setProperty('--dock', h + 'px'); arenaEl.style.setProperty('--foe', this.plates[1].offsetHeight + 'px');
       if (phoneColumns.matches) { // a phone held sideways: the attacks have their own column and, while choosing, the card its bar below; the fight gets the rest
         stage.bottom = 0; stage.signs = [];
         if (h) stage.between(Math.round(moves.getBoundingClientRect().right), $('.screen', dock).offsetHeight); else stage.between(); // the bar is 0 high while it is hidden
       } else { stage.between(); stage.bottom = h; stage.signs = this.plates.map(p => p.getBoundingClientRect()); }
     };
-    this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl));
+    this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl)); this.ro.observe(this.plates[1]); // a long name makes the bar taller
     [0, 1].forEach(w => this.drawPlate(w)); this.drawMoves(false); this.say('');
     navigator.wakeLock?.request('screen').then(w => { this.open ? wake = w : w.release(); }).catch(() => {});
     stage.startBattle(this.me.cid, this.foe.cid, this.arena);

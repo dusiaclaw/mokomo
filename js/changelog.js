@@ -19,6 +19,21 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.10', '2027-01-01', [
+    'Improvement · The World Map can be zoomed with two fingers or with − and ＋, out to the whole island.',
+    'New Look · Every area has its own fountain, and the city benches stand on the ground.',
+    'Improvement · Wild Moki now come only from the area you are in, as its sign says.',
+    'Improvement · In the Sketchbook you choose which Mok goes first, second or third.',
+    'Improvement · Wooden signs at every city gate and at the main crossings in Safari show the way.',
+    'Improvement · In Safari battles the balls of your team stand beside the life bar, so the level stays in view.',
+  ], [
+    'Ulepszenie · Mapę świata można przybliżać i oddalać dwoma palcami lub przyciskami − i ＋, aż widać całą wyspę.',
+    'Nowy wygląd · Każda kraina ma własną fontannę, a ławki w mieście stoją na ziemi.',
+    'Ulepszenie · Dzikie Moki pochodzą teraz tylko z krainy, w której jesteś, tak jak mówi napis.',
+    'Ulepszenie · W szkicowniku wybierasz, który Mok idzie pierwszy, drugi i trzeci.',
+    'Ulepszenie · Drewniane drogowskazy przy bramach miasta i na głównych skrzyżowaniach w Safari pokazują drogę.',
+    'Ulepszenie · W walkach Safari kulki twojej drużyny stoją z boku paska życia, więc poziom zawsze widać.',
+  ]],
   ['1.09', '2027-01-01', [
     'New Look · A bigger island in Safari. The village has grown into Moki City, with a wall and gates, with six areas around it: Meadow, Forest, Beach, Haunted Hollow, Snowy Mountain and Volcano.',
     'Improvement · Every wild Mok now has one home, and the painters and trainers have moved to their areas. Your Moki, medals and badges are kept.',

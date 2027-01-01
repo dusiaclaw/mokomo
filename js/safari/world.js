@@ -70,7 +70,7 @@ export class Safari {
     else this.toSpring(spring);
     this.climb = undefined; this.vy = 0; this.grace = 2; this.back = this.look = undefined; this.beside(); for (const p of [this.pos, this.pal.pos]) this.fx.ring(p.clone().setY(p.y + 0.15), '#ffd75e', { r: 2.4, life: 0.9 });
   }
-  toSpring(i) { const [x, z] = SPRINGS[i] || SPRINGS[0]; this.pos.set(x + 0.4, 0, z + 2.9); this.pos.y = ground(this.pos.x, this.pos.z); this.yaw = this.face = Math.PI; if (this.pal) this.beside(); }
+  toSpring(i) { const [x, z] = SPRINGS[i] || SPRINGS[0]; this.pos.set(x + 0.4, 0, z + this.land.springs[SPRINGS[i] ? i : 0].reach); this.pos.y = ground(this.pos.x, this.pos.z); this.yaw = this.face = Math.PI; if (this.pal) this.beside(); }
   // ---------- the Mok that comes along ----------
   follow(cid) {
     if (this.pal?.cid === cid) return; if (this.pal) { this.pal.rig.dispose(); this.a = this.a.filter(a => a !== this.pal); }
@@ -91,7 +91,7 @@ export class Safari {
     for (let k = 0; k < 14; k++) {
       const a = rnd(0, 6.283), d = rnd(this.wild.length < 2 ? 15 : 22, 44), x = this.pos.x + Math.sin(a) * d, z = this.pos.z + Math.cos(a) * d, y = ground(x, z);
       if (y < 0.45 || onPier(x, z) || Math.hypot(PORT.at[0] - x, PORT.at[1] - z) < 10 || Math.hypot(ARCADE.at[0] - x, ARCADE.at[1] - z) < 10 || steep(x, z) > 0.7 || !this.land.open(x, z, 1.2) || SPRINGS.some(s => Math.hypot(s[0] - x, s[1] - z) < 9) || this.people.some(q => Math.hypot(q.x - x, q.z - z) < 7) || this.temples.some(q => Math.hypot(q.x - x, q.z - z) < 10)) continue;
-      const region = regionAt(x, z), { save, pool } = this.o, cid = pickWild(region, pool, save.caught, this.wild.map(w => w.cid)); if (!cid) return;
+      const region = regionAt(x, z); if (region !== this.region) continue; const { save, pool } = this.o, cid = pickWild(region, pool, save.caught, this.wild.map(w => w.cid)); if (!cid) return;
       const lv = wildLevel(region, Math.max(...save.team.map(c => save.caught[c].lv)), cid), w = new Actor(this, cid, 2, 1.3 * Math.sqrt(MOKI[cid].size || 1)); w.place(x, y, z, rnd(0, 6.28));
       Object.assign(w, { lv, region, home: [x, z], mood: ['calm', 'calm', 'curious', 'shy'][Math.floor(rnd(0, 4))], goal: null, rest: rnd(0, 3), r: 0.6 });
       w.tag = document.createElement('div'); w.tag.className = 'wildtag'; w.tag.innerHTML = `<b>${MOKI[cid].name}</b><span></span>`; this.o.tags.append(w.tag); this.label(w); this.a.push(w); this.wild.push(w); return;
@@ -124,14 +124,14 @@ export class Safari {
     this.crowd(dt); if (this.paused) return;
     for (const w of [...this.wild]) { this.roam(w, dt); if (!this.live) return; }
     if (this.wild.length < this.o.many && (this.wait = (this.wait || 0) - dt) < 0) { this.wait = 0.9; this.spawn(); }
-    const r = regionAt(p.x, p.z); if (r !== this.region) { if ((this.other = (this.other || 0) + dt) > 0.6) { this.region = r; this.other = 0; this.o.on.region(r); } } else this.other = 0;
+    const r = regionAt(p.x, p.z); if (r !== this.region) { if ((this.other = (this.other || 0) + dt) > 0.6) { this.region = r; this.other = 0; for (const w of [...this.wild]) if (w.region !== r && Math.hypot(w.pos.x - p.x, w.pos.z - p.z) > 8) this.remove(w); this.o.on.region(r); } } else this.other = 0;
     if (this.grace <= 0) for (const q of this.temples) if (Math.hypot(q.door[0] - p.x, q.door[1] - p.z) < 1.25) return this.o.on.temple(q.temple);
     if (this.grace <= 0 && Math.hypot(this.museum.door[0] - p.x, this.museum.door[1] - p.z) < 1.2) return this.o.on.museum();
     if (this.grace <= 0 && Math.hypot(this.school.door[0] - p.x, this.school.door[1] - p.z) < 1.2) return this.o.on.school();
     if (this.grace <= 0 && Math.hypot(this.home.door[0] - p.x, this.home.door[1] - p.z) < 1.2) return this.o.on.home();
     if (this.grace <= 0 && Math.hypot(this.arcade.door[0] - p.x, this.arcade.door[1] - p.z) < 1.2) return this.o.on.arcade();
     { const d = Math.hypot(this.port.door[0] - p.x, this.port.door[1] - p.z); if (d > 4) this.port.told = false; else if (this.grace <= 0 && d < 1.4 && !this.port.told) { this.port.told = true; return this.o.on.port(); } }
-    const s = this.land.springs.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.9); if (s !== this.at) { this.at = s; if (s >= 0) this.o.on.spring(s); } this.o.on.step?.(dt, go);
+    const s = this.land.springs.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < q.reach); if (s !== this.at) { this.at = s; if (s >= 0) this.o.on.spring(s); } this.o.on.step?.(dt, go);
   }
   /** The Use / Talk button: whatever is nearest and within reach. Walking into it still works too. */
   use() {
@@ -140,7 +140,7 @@ export class Safari {
     for (const q of this.people) near(q.x, q.z, 3.8, () => { q.met = true; on.trainer(q); });
     for (const q of this.temples) near(...q.door, 3.2, () => on.temple(q.temple));
     near(...this.museum.door, 3.2, () => on.museum()); near(...this.school.door, 3.2, () => on.school()); near(...this.home.door, 3.2, () => on.home()); near(...this.arcade.door, 3.2, () => on.arcade()); near(...this.port.door, 3.2, () => { this.port.told = true; on.port(); });
-    this.land.springs.forEach((q, i) => near(q.x, q.z, 4.5, () => { this.at = i; on.spring(i, true); }));
+    this.land.springs.forEach((q, i) => near(q.x, q.z, q.reach + 1.6, () => { this.at = i; on.spring(i, true); }));
     if (!found.length) { on.nothing?.(); return false; }
     found.sort((a, b) => a[0] - b[0])[0][1](); return true;
   }

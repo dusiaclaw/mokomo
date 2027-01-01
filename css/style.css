@@ -389,7 +389,7 @@ body.fight{overflow:hidden}
 .plate{position:absolute;width:min(330px,60vw);background:#1d2a30e0;border-radius:12px;padding:9px 13px 11px;border-left:6px solid var(--el)}
 .plate.foe{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
 .plate.me{right:max(12px,env(safe-area-inset-right));bottom:calc(var(--dock) + 12px)}
-.plate header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.plate header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px}
 .plate b{font-family:var(--head);font-weight:400;font-size:20px}
 .plate header span{font-size:15px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hp{height:13px;border-radius:7px;background:#0f171b;overflow:hidden;margin:5px 0 4px;position:relative}
@@ -768,7 +768,7 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   #battle{--l:calc(clamp(150px,20vw,172px) + env(safe-area-inset-left))}
   #battle:has(.dock:not([hidden])>.menu)::before{content:'';position:absolute;top:0;bottom:0;left:0;width:var(--l);z-index:-1;background:#1b272d}
   #battle .plate{width:calc(var(--l) - env(safe-area-inset-left) - 10px);padding-bottom:4px;left:calc(env(safe-area-inset-left) + 5px);right:auto;top:max(6px,env(safe-area-inset-top))}
-  #battle .plate header{gap:5px}#battle .plate .line{display:flex;align-items:center;gap:6px}#battle .plate .line .hp{flex:1;height:10px;margin:3px 0}#battle .plate .line .num{font-size:11px;font-weight:800;white-space:nowrap}
+  #battle .plate header{gap:0 5px}#battle .plate .line{display:flex;align-items:center;gap:6px}#battle .plate .line .hp{flex:1;height:10px;margin:3px 0}#battle .plate .line .num{font-size:11px;font-weight:800;white-space:nowrap}
   #battle .plate footer{min-height:0}#battle .plate .tags{gap:2px}#battle .plate .tags i{font-size:10px;padding:0 4px}
   #battle .plate.me{top:calc(max(6px,env(safe-area-inset-top)) + var(--foe,56px) + 5px);bottom:auto;left:calc(env(safe-area-inset-left) + 5px);right:auto}
   #battle:has(.dock>.menu) .tools{top:max(8px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right))}
