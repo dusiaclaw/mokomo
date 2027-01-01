@@ -434,8 +434,8 @@ dialog h2{font-size:26px}
 
 @media (max-width:760px){
   #top{padding:10px 16px 6px}#top h1{font-size:26px}
-  nav{position:fixed;left:0;right:0;bottom:0;border-radius:0;padding:7px 10px max(7px,env(safe-area-inset-bottom));z-index:4;box-shadow:0 -1px 0 var(--line)}
-  nav{gap:1px;padding-inline:5px}nav button{flex:1 1 auto;padding:12px 1px;font-size:clamp(12.5px,3.75vw,16px)}
+  nav:not(.cards){position:fixed;left:0;right:0;bottom:0;border-radius:0;padding:7px 10px max(7px,env(safe-area-inset-bottom));z-index:4;box-shadow:0 -1px 0 var(--line)}
+  nav:not(.cards){gap:1px;padding-inline:5px}nav:not(.cards) button{flex:1 1 auto;padding:12px 1px;font-size:clamp(12.5px,3.75vw,16px)}
   .chart{min-width:980px}.chart td button{height:42px}.chart thead th:first-child{width:112px}.chart tbody th span{padding:11px 7px;font-size:14px}.chartbox{max-height:calc(100dvh - 150px)}.settop h2{font-size:28px}
   .moks{grid-template-columns:1fr 1fr;gap:10px}.mok .btn{font-size:16px}
   #page{padding:4px 16px 104px}
@@ -624,16 +624,31 @@ dialog.artbook>header{display:flex;justify-content:space-between;align-items:cen
 .leaf-page.paper{background:repeating-linear-gradient(#0000 0 25px,#8a7a5a2e 25px 26px),#f6efdc}
 dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px)}dialog.poster .count{margin:0;border:0;padding:0}
 
-/* Phone (landscape): the Mokipedia list runs down the left in a column, and the open book sits smaller beside it */
-@media (max-height:500px){
-  #page .mokobook{--h:calc(100dvh - 176px);display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:start}
-  #page .cards{display:block;margin:0}
-  #page .cards .along{display:none}
-  #page .cards .row{display:flex;flex-direction:column;align-items:center;gap:5px;height:calc(100dvh - 130px);overflow-y:auto;overflow-x:hidden;padding:2px 4px 6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-  #page .cards .row button{width:74px;height:auto;flex:none}
-  #page .cards img{width:58px;height:44px}
-  #page .bound{max-width:600px;justify-self:center;width:100%}
-  #page .tome{height:max(var(--h),250px)}
+/* Phone (landscape): the open book, with the Moki in a column to scroll on its right; one screen, nothing else moves */
+@media (orientation:landscape) and (max-height:500px){
+  body[data-screen=dex] #page{padding:4px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+  #page .mokobook{--h:calc(100dvh - var(--bar,58px) - 66px - env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;align-items:start}
+  .mokobook .cards{order:2;display:block;margin:0;padding:0;height:calc(var(--h) + 12px)}
+  .mokobook .cards .along{display:none}
+  .mokobook .cards .row{flex-direction:column;align-items:center;gap:5px;height:100%;overflow-y:auto;overflow-x:hidden;padding:4px 2px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .mokobook .cards .row button{width:58px;height:auto;flex:none;translate:none}
+  .mokobook .cards img{width:46px;height:34px}.mokobook .cards small{font-size:11px}
+  .mokobook .bound{margin:2px 22px 0 3px;min-width:0}
+  .mokobook .tome{height:var(--h);border-width:6px;margin:0 0 10px}
+  .mokobook .marks{margin-left:6px;top:8px;bottom:8px}.mokobook .marks button{width:16px;font-size:10px;line-height:16px}.mokobook .marks button[aria-current=true]{width:19px}
+  .mokobook .gilt{inset:4px}
+  .mokobook .bignum{font-size:44px;left:10px}
+  .mokobook .sticker{width:clamp(54px,11vw,90px);right:10px;top:10px;border-width:4px;border-radius:12px}
+  .mokobook .tome .hole{top:14%;bottom:28px}
+  .mokobook .words{inset:5px 5px 28px;padding:2px 8px;font-size:12.5px}.mokobook .words h2{font-size:20px}.mokobook .words p{margin:3px 0;line-height:1.25}
+  .mokobook .words dl{gap:2px 14px;margin:4px 0}.mokobook .words dt{font-size:11px}.mokobook .bars{font-size:11px;margin:4px 0;gap:2px 8px}.mokobook .bars i{height:7px}
+  .mokobook .leafturn{bottom:3px;font-size:12px}.mokobook .lp .leafturn{left:8px}.mokobook .rp .leafturn{right:8px}
+  #page .artshelf{margin:0}#page .artshelf h3{display:none}
+  #page .artshelf>div{flex-wrap:nowrap;gap:6px;padding:0}
+  #page .artshelf .shut{flex:1 1 0;min-width:0;width:auto;height:34px;display:flex;justify-content:center;gap:6px;padding:0 6px;border-radius:9px;background:var(--cover);translate:none}
+  #page .artshelf .shut::before,#page .artshelf .shut::after,#page .artshelf .shut i{display:none}
+  #page .artshelf .shut b{font-size:13px;white-space:nowrap}#page .artshelf .shut span{font-size:11px;white-space:nowrap}
+  .artpage .mokobook{--h:calc(100dvh - 72px)}
 }
 
 /* Phone (landscape): the song wheel and the Dance! button fit on one screen, without scrolling */
@@ -653,3 +668,37 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
 /* the bars of the Penalty Shoot-out and the buttons in the middle stay clear of the thumbs */
 .game.seat-we .pen>div{top:auto;bottom:66px;width:170px}.game.seat-we .pen>.p0{left:140px}.game.seat-we .pen>.p1{right:140px}
 .game.seat-ns.g-kart .tools,.game.seat-ns.g-tower .tools{top:auto;right:auto;left:8px;bottom:calc(50% + 8px);translate:none}
+
+/* The home page on a phone held sideways: every button on one screen, nothing to scroll */
+@media (orientation:landscape) and (max-height:500px){
+  body[data-screen=home] #page{padding:4px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  body[data-screen=home] .home{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1.35fr) minmax(0,1fr);grid-auto-rows:auto;gap:10px;height:calc(100dvh - var(--bar,58px) - 14px - env(safe-area-inset-bottom));padding:0}
+  body[data-screen=home] .home .tile{grid-column:span 4;border-radius:14px}
+  body[data-screen=home] .home .lead{grid-column:span 7;gap:8px}body[data-screen=home] .home .to-games{grid-column:span 5}
+  body[data-screen=home] .lead .to-safari{flex:1;height:auto}
+  .home .scene{padding:3% 3% 40px}.home .label{padding:0 12px 6px}
+  .home .label b,.home .to-safari b,.home .to-games b{font-size:clamp(20px,8dvh,34px);line-height:1.05}
+  .home .label i,.home .to-safari i,.home .to-games i{font-size:clamp(12px,3.6dvh,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home .to-lobby em{font-size:30px}.home .to-settings svg{height:90%}
+  body[data-screen=home] .home .goon{flex:0 0 52px;display:flex;padding:2px 12px;gap:10px;border-radius:14px}
+  .home .goon .mok1{width:42px;height:38px}.home .goon b{font-size:19px}.home .goon i{font-size:13px}.home .goon b,.home .goon i{white-space:nowrap}.home .goon i{display:none}.home .goon>span{grid-row:auto}
+}
+/* a narrow phone held sideways keeps the buttons in the top row too: a second bar at the bottom would take the height */
+@media (orientation:landscape) and (max-height:500px) and (max-width:760px){
+  #top nav{position:static;border-radius:12px;padding:3px;box-shadow:none;gap:0}
+  #top{padding-inline:8px}#top button{padding-inline:6px;font-size:14px}#top nav button{min-width:0;flex:1 1 auto}
+}
+
+/* The Safari start page on a phone held sideways: the picture on the left, the adventures and buttons on the right */
+@media (orientation:landscape) and (max-height:500px){
+  body[data-screen=safari] #page:has(.safari>.cover){padding:4px 12px 0}
+  .safari:has(>.cover){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-auto-flow:row;gap:6px 12px;height:calc(100dvh - var(--bar,58px) - 12px - env(safe-area-inset-bottom));max-width:none;margin:0}
+  .safari:has(>.cover)>*{grid-column:2;margin:0;min-height:0}
+  .safari:has(>.cover)>header,.safari:has(>.cover)>.cover{grid-column:1}
+  .safari:has(>.cover)>header{grid-row:1;display:flex;align-items:center;gap:10px}.safari:has(>.cover)>header h2{font-size:24px;margin:0}.safari:has(>.cover)>header .btn{padding:4px 10px}
+  .safari:has(>.cover)>.cover{grid-row:2/-1;display:flex;flex-direction:column}.safari>.cover img{flex:1;min-height:0;width:100%;height:100%;object-fit:cover}.safari>.cover p{font-size:13px;margin:0;padding:6px 10px}
+  .safari:has(>.cover)>h3{grid-row:1;font-size:18px;align-self:center}
+  .safari:has(>.cover)>.trips{grid-row:2;overflow-y:auto;align-content:start}
+  .safari:has(>.cover)>.acts{grid-row:3}
+  .safari:has(>.cover)>p.dim{grid-row:4;font-size:12px}
+}

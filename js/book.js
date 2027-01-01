@@ -10,7 +10,7 @@ import { t } from './i18n.js';
 const $ = (q, el = document) => el.querySelector(q), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const skills = id => finalSkills(id, { skills: MOKI[id].build.skills });
 const stills = {}; // large pictures, shown on a page while it turns
-let o, shown, target, busy = null, stripAt = 0;
+let o, shown, target, busy = null, stripAt = [0, 0];
 
 function pages(id, i) {
   const c = MOKI[id], prev = o.ids[i - 1], next = o.ids[i + 1], color = ELEMENTS[c.el].color, s = skills(id), most = Math.max(...o.ids.flatMap(x => Object.values(skills(x))));
@@ -43,7 +43,7 @@ export function drawBook(opts) {
   let from = null; // a finger swept over the pages turns them (the Mok itself is turned by dragging it)
   tome.onpointerdown = e => { from = e.target.closest('button') ? null : [e.clientX, e.clientY]; };
   tome.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turnTo(o.ids[o.ids.indexOf(target) - Math.sign(dx)]); };
-  open(id); row.scrollLeft = stripAt; centre(id, false); row.onscroll = () => { stripAt = row.scrollLeft; };
+  open(id); [row.scrollLeft, row.scrollTop] = stripAt; centre(id, false); row.onscroll = () => { stripAt = [row.scrollLeft, row.scrollTop]; };
 }
 addEventListener('keydown', e => {
   const d = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[e.key];
@@ -63,7 +63,7 @@ function open(id) {
 function centre(id, smooth) {
   const row = $('.row', o.page), card = $(`[data-card="${id}"]`, row);
   row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === card));
-  row.scrollTo({ left: card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: smooth && !calm() ? 'smooth' : 'auto' });
+  row.scrollTo({ left: card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, top: card.offsetTop - (row.clientHeight - card.offsetHeight) / 2, behavior: smooth && !calm() ? 'smooth' : 'auto' });
 }
 
 /** Large pictures of some Moki. The one standing on the page is hidden meanwhile, or it would be printed into the others. */

@@ -19,6 +19,13 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.03', '2027-01-01',
+    ['Fix · On narrow phones the Mokopedia shows the book again; the list of Moki no longer lies over it.',
+      'Improvement · On a phone the Mokopedia fits one screen, with the Moki in a column to scroll on the right of the book.',
+      'Improvement · On a phone the home page and the Safari start page fit one screen, with nothing to scroll.'],
+    ['Poprawka · Na wąskich telefonach Mokopedia znów pokazuje księgę; lista Moków już jej nie zasłania.',
+      'Ulepszenie · Na telefonie Mokopedia mieści się na jednym ekranie, a Moki przewija się w kolumnie po prawej stronie księgi.',
+      'Ulepszenie · Na telefonie strona główna i początek Safari mieszczą się na jednym ekranie, bez przewijania.']],
   ['1.02', '2027-01-01', [
     'Improvement · Two players on one phone: in arena games they sit at the two short ends, each with the joystick under the left hand.',
     'Improvement · Two players on one phone: Dance-Off, Tower Climb and Moki Kart are played upright, one player at each end.',
