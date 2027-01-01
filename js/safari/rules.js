@@ -20,13 +20,26 @@ const freeForms = (s, cid, pool) => formsOf(cid).filter(to => pool.includes(to) 
 export const canGrow = (s, cid, pool) => { const m = s.caught[cid]; return !!(m && !m.grown && GROWS[cid] && m.lv >= GROWS[cid][1] && freeForms(s, cid, pool).length); };
 /** It grows: the new form takes its place with the same level. The old page stays in the book (grown: true), but nobody is there any more until the player catches another one. Returns the new form. */
 export function grow(s, cid, pool = Object.keys(MOKI), rnd = Math.random) { const m = s.caught[cid], all = freeForms(s, cid, pool), to = all[Math.floor(rnd() * all.length)]; s.caught[to] = { lv: m.lv, xp: m.xp, hp: m.hp, day: today() }; s.points = (s.points || 0) + spent(m.up); delete m.up; /* the new form has other attacks: the points come back */ m.grown = true; s.team = s.team.map(c => (c === cid ? to : c)); return to; }
-// Every type lives somewhere, so a new Mok finds its home by itself. lv: how strong the wild Moki are; arena: where the battles are fought; songs: what is played there in turn, the first one first (js/audio.js).
+// The areas of the island. Every wild Mok has one home (HOMES); a new one finds its area by its type until it gets a line there. lv: how strong the wild Moki are; arena: where the battles are fought; songs: what is played there in turn, the first one first (js/audio.js).
 export const REGIONS = {
-  meadow:  { name: 'The Meadow', els: ['plain', 'brawl', 'bloom', 'fairy', 'bug'], lv: [1, 6], arena: 'jaslo', songs: ['glassbay', 'palms', 'saltwater', 'afternoon', 'jaslo', 'krakow', 'alps', 'lake', 'paris', 'savanna'] },
-  beach:   { name: 'The Beach', els: ['tide', 'sky', 'psychic', 'ice', 'electric', 'poison'], lv: [3, 10], arena: 'sardinia', songs: ['palms', 'glassbay', 'afternoon', 'saltwater', 'sardinia', 'liguria', 'island', 'kyoto', 'newyork'] },
-  volcano: { name: 'The Volcano', els: ['ember', 'rock', 'ground', 'drake', 'steel', 'ghost', 'dark'], lv: [6, 16], arena: 'volcano', songs: ['volcano', 'ruins', 'egypt', 'mushroom', 'stadium'] },
+  city:     { name: 'Moki City', els: [], lv: [1, 6], arena: 'jaslo', songs: ['jaslo', 'krakow', 'paris', 'newyork'] },
+  meadow:   { name: 'The Meadow', els: ['plain', 'brawl', 'fairy'], lv: [1, 6], arena: 'jaslo', songs: ['glassbay', 'afternoon', 'jaslo', 'savanna'] },
+  forest:   { name: 'The Forest', els: ['bloom', 'bug', 'poison'], lv: [3, 8], arena: 'mushroom', songs: ['mushroom', 'kyoto', 'lake'] },
+  beach:    { name: 'The Beach', els: ['tide', 'electric'], lv: [5, 10], arena: 'sardinia', songs: ['palms', 'saltwater', 'sardinia', 'liguria', 'island'] },
+  hollow:   { name: 'The Haunted Hollow', els: ['ghost', 'dark', 'psychic'], lv: [7, 12], arena: 'ruins', songs: ['ruins', 'egypt'] },
+  mountain: { name: 'The Snowy Mountain', els: ['ice', 'steel', 'rock', 'sky'], lv: [9, 14], arena: 'alps', songs: ['alps', 'stadium'] },
+  volcano:  { name: 'The Volcano', els: ['ember', 'ground', 'drake'], lv: [11, 16], arena: 'volcano', songs: ['volcano', 'egypt', 'stadium'] },
 };
-export const regionsOf = cid => Object.keys(REGIONS).filter(r => typesOf(MOKI[cid]).some(e => REGIONS[r].els.includes(e)));
+export const HOMES = Object.fromEntries(Object.entries({
+  meadow: 'dziwak mokakka polmoki kelan komet dzdzownica set kogut',
+  forest: 'mip frogopig wilga algo donatniko tomoko sniadanko',
+  beach: 'kokoko moro kasioko koko erem',
+  hollow: 'pampuch mrmok miniskelekot mim urmen ogem',
+  mountain: 'dusia korin bacinka kadetmok',
+  volcano: 'goran petarda lapka emcia',
+}).flatMap(([r, list]) => list.split(' ').map(c => [c, r])));
+export const regionsOf = cid => [HOMES[cid] ?? Object.keys(REGIONS).find(r => REGIONS[r].els.includes(typesOf(MOKI[cid])[0])) ?? 'meadow'];
+export const ISLAND = 2; // the shape of the island: a place remembered on an older one is forgotten
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isRare = cid => typesOf(MOKI[cid]).includes('drake');
 
@@ -96,16 +109,16 @@ export { resolveTurn };
 // ---------- trainers ----------
 // People on the island who love one type. at: where they stand; lv: the level of their Moki; force: how strong they are compared with yours, so that no type is far too hard or too easy; look: see person.js. The last one waits until all others have been beaten.
 export const TRAINERS = [
-  { el: 'plain', name: 'Bolo', at: [6, -17], lv: 3, look: { hair: 0, hairColor: 2, skin: 1, shirt: 6, legs: 0, legsColor: 2, cap: 1 } },
-  { el: 'brawl', name: 'Tygrys', at: [-23, 6], lv: 4, look: { hair: 1, hairColor: 5, skin: 2, shirt: 0, legs: 0, legsColor: 1, cap: 0 } },
-  { el: 'bloom', name: 'Listek', at: [-46, 5], lv: 5, look: { hair: 5, hairColor: 4, skin: 0, shirt: 2, legs: 1, legsColor: 3, cap: 0 } },
-  { el: 'fairy', name: 'Bajka', at: [46, 5], lv: 6, look: { hair: 3, hairColor: 6, skin: 1, shirt: 5, legs: 1, legsColor: 4, cap: 0 } },
-  { el: 'tide', name: 'Fala', at: [22, 66], lv: 8, look: { hair: 2, hairColor: 3, skin: 2, shirt: 3, legs: 1, legsColor: 0, cap: 1 } },
-  { el: 'sky', name: 'Chmurka', at: [-26, 58], lv: 9, force: 0.84, look: { hair: 4, hairColor: 3, skin: 3, shirt: 4, legs: 0, legsColor: 5, cap: 0 } },
-  { el: 'psychic', name: 'Zagadka', at: [50, 52], lv: 10, force: 0.78, look: { hair: 3, hairColor: 5, skin: 0, shirt: 4, legs: 1, legsColor: 1, cap: 0 } },
-  { el: 'ember', name: 'Iskra', at: [27, -41], lv: 12, force: 0.9, look: { hair: 1, hairColor: 4, skin: 1, shirt: 1, legs: 0, legsColor: 4, cap: 0 } },
-  { el: 'rock', name: 'Kamyk', at: [-42, -40], lv: 14, force: 1.12, look: { hair: 0, hairColor: 0, skin: 4, shirt: 1, legs: 0, legsColor: 1, cap: 1 } },
-  { el: 'drake', name: 'Smok', at: [-8, -47], lv: 17, force: 0.84, look: { hair: 1, hairColor: 6, skin: 3, shirt: 4, legs: 0, legsColor: 0, cap: 0 }, last: true },
+  { el: 'plain', name: 'Bolo', at: [-14, 46], lv: 3, look: { hair: 0, hairColor: 2, skin: 1, shirt: 6, legs: 0, legsColor: 2, cap: 1 } },
+  { el: 'brawl', name: 'Tygrys', at: [16, 62], lv: 4, look: { hair: 1, hairColor: 5, skin: 2, shirt: 0, legs: 0, legsColor: 1, cap: 0 } },
+  { el: 'bloom', name: 'Listek', at: [-58, 22], lv: 5, look: { hair: 5, hairColor: 4, skin: 0, shirt: 2, legs: 1, legsColor: 3, cap: 0 } },
+  { el: 'fairy', name: 'Bajka', at: [30, 46], lv: 6, look: { hair: 3, hairColor: 6, skin: 1, shirt: 5, legs: 1, legsColor: 4, cap: 0 } },
+  { el: 'tide', name: 'Fala', at: [-40, 76], lv: 8, look: { hair: 2, hairColor: 3, skin: 2, shirt: 3, legs: 1, legsColor: 0, cap: 1 } },
+  { el: 'sky', name: 'Chmurka', at: [54, -28], lv: 9, force: 0.84, look: { hair: 4, hairColor: 3, skin: 3, shirt: 4, legs: 0, legsColor: 5, cap: 0 } },
+  { el: 'psychic', name: 'Zagadka', at: [60, -3], lv: 10, force: 0.78, look: { hair: 3, hairColor: 5, skin: 0, shirt: 4, legs: 1, legsColor: 1, cap: 0 } },
+  { el: 'ember', name: 'Iskra', at: [-34, -34], lv: 12, force: 0.9, look: { hair: 1, hairColor: 4, skin: 1, shirt: 1, legs: 0, legsColor: 4, cap: 0 } },
+  { el: 'rock', name: 'Kamyk', at: [76, -42], lv: 14, force: 1.12, look: { hair: 0, hairColor: 0, skin: 4, shirt: 1, legs: 0, legsColor: 1, cap: 1 } },
+  { el: 'drake', name: 'Smok', at: [-44, -49], lv: 17, force: 0.84, look: { hair: 1, hairColor: 6, skin: 3, shirt: 4, legs: 0, legsColor: 0, cap: 0 }, last: true },
 ];
 /** The three Moki of a trainer: all of the type, the same one more than once when there are not enough. won: how often the trainer has been beaten; each time they come back stronger. */
 export function teamOf(tr, pool, won = 0) {
@@ -122,13 +135,13 @@ export const waitsFor = (tr, badges, pool) => (tr.last ? trainersIn(pool).filter
 // Each of them looks after the first Moki of one type (drawn by four artists with hidden faces, see films.js) and lives in a temple on the island. Whoever wins all seven medals has finished the game.
 // at: the middle of the temple, turn: where its door looks; lv: their Moki, and also the level a team should have; force: worked out so that such a team of three wins a little less than half of its battles against these four (tests/safari.test.mjs); arena: where they fight. The last one waits for the other six medals.
 export const MASTERS = [
-  { el: 'bloom', name: 'Oliwka', temple: 'The Glass Garden', says: 'My Moki grow among the flowers. Mind your feet, some of them are napping!', at: [-64, 16], turn: 2.36, team: ['mip', 'frogopig', 'algo', 'wilga'], lv: 5, force: 1.21, arena: 'jaslo', look: { face: 5, height: 4, build: 6, hair: 5, hairColor: 2, skin: 0, shirt: 2, legs: 1, legsColor: 3, cap: 2, capColor: '#2f7a3f' } },
-  { el: 'brawl', name: 'Bursztyn', temple: 'The House of Strong Strokes', says: 'My brush is as strong as my fists. And my Moki are even stronger!', at: [38, -12], turn: 0, team: ['kelan', 'petarda', 'kogut', 'brawlorian'], lv: 7, force: 0.93, arena: 'kyoto', look: { face: 2, height: 8, build: 9, hair: 0, hairColor: 5, skin: 2, shirt: 1, legs: 0, legsColor: 4, cap: 2, capColor: '#b5432b' } },
-  { el: 'fairy', name: 'Pastela', temple: 'The Fairy Tower', says: 'There is stardust in my paint. And a few wonderful mistakes.', at: [65, 23], turn: -2.58, team: ['polmoki', 'dzdzownica', 'set', 'dziwak'], lv: 9, force: 0.81, arena: 'mushroom', look: { face: 3, height: 6, build: 2, hair: 3, hairColor: '#f2a7c8', skin: 0, shirt: 5, legs: 1, legsColor: '#c78be0', cap: 2, capColor: '#ee7fa6' } },
-  { el: 'sky', name: 'Lazur', temple: 'The Windmill', says: 'Up here, the wind tells the best stories. Are you afraid of heights? Me too!', at: [-17, 67], turn: 1.9, team: ['koko', 'bacimok', 'erem', 'goran'], lv: 11, force: 0.66, arena: 'island', look: { face: 0, height: 9, build: 2, hair: 1, hairColor: 3, skin: 1, shirt: 3, legs: 0, legsColor: '#f3ead6', cap: 2, capColor: '#2f8fd0' } },
-  { el: 'psychic', name: 'Indygo', temple: 'The Star Observatory', says: 'I knew that you would come today. Close your eyes, and you will see more.', at: [38, 47], turn: -1.15, team: ['pampuch', 'donatniko', 'breakfast', 'mrmok'], lv: 13, force: 0.87, arena: 'lake', look: { face: 6, height: 7, build: 4, hair: 4, hairColor: 5, skin: 3, shirt: 4, legs: 0, legsColor: '#33307a', cap: 2, capColor: '#5b46b8' } },
-  { el: 'ghost', name: 'Grafit', temple: 'The Crooked House', says: 'Did you hear that noise? Do not worry. It is only my Moki, and they want to play.', at: [26, -62], turn: -0.14, team: ['mim', 'moskelekot', 'kasioko', 'moskelekotikon'], lv: 15, force: 0.68, arena: 'ruins', look: { face: 4, height: 10, build: 0, hair: 3, hairColor: '#c9cdd6', skin: '#e8dcd6', shirt: '#4a4a58', legs: 0, legsColor: '#2c2c36', cap: 2, capColor: '#33333f' } },
-  { el: 'ember', name: 'Karmin', temple: 'The Temple of Fire', says: 'I paint with glowing coals, and my Moki keep them burning.', at: [-38, -25], turn: -0.05, team: ['lapka', 'petarda', 'emcia', 'ogem'], lv: 17, force: 0.61, arena: 'volcano', look: { face: 4, height: 8, build: 5, hair: 1, hairColor: 4, skin: 4, shirt: '#c22f2f', legs: 0, legsColor: '#3a2624', cap: 2, capColor: '#c22f2f' }, last: true },
+  { el: 'bloom', name: 'Oliwka', temple: 'The Glass Garden', says: 'My Moki grow among the flowers. Mind your feet, some of them are napping!', at: [-84, 36], turn: 2.5, team: ['mip', 'frogopig', 'algo', 'wilga'], lv: 5, force: 1.21, arena: 'jaslo', look: { face: 5, height: 4, build: 6, hair: 5, hairColor: 2, skin: 0, shirt: 2, legs: 1, legsColor: 3, cap: 2, capColor: '#2f7a3f' } },
+  { el: 'brawl', name: 'Bursztyn', temple: 'The House of Strong Strokes', says: 'My brush is as strong as my fists. And my Moki are even stronger!', at: [-40, 50], turn: 1.43, team: ['kelan', 'petarda', 'kogut', 'brawlorian'], lv: 7, force: 0.93, arena: 'kyoto', look: { face: 2, height: 8, build: 9, hair: 0, hairColor: 5, skin: 2, shirt: 1, legs: 0, legsColor: 4, cap: 2, capColor: '#b5432b' } },
+  { el: 'fairy', name: 'Pastela', temple: 'The Fairy Tower', says: 'There is stardust in my paint. And a few wonderful mistakes.', at: [44, 52], turn: -1.47, team: ['polmoki', 'dzdzownica', 'set', 'dziwak'], lv: 9, force: 0.81, arena: 'mushroom', look: { face: 3, height: 6, build: 2, hair: 3, hairColor: '#f2a7c8', skin: 0, shirt: 5, legs: 1, legsColor: '#c78be0', cap: 2, capColor: '#ee7fa6' } },
+  { el: 'sky', name: 'Lazur', temple: 'The Windmill', says: 'Up here, the wind tells the best stories. Are you afraid of heights? Me too!', at: [46, -40], turn: -0.73, team: ['koko', 'bacimok', 'erem', 'goran'], lv: 11, force: 0.66, arena: 'island', look: { face: 0, height: 9, build: 2, hair: 1, hairColor: 3, skin: 1, shirt: 3, legs: 0, legsColor: '#f3ead6', cap: 2, capColor: '#2f8fd0' } },
+  { el: 'psychic', name: 'Indygo', temple: 'The Star Observatory', says: 'I knew that you would come today. Close your eyes, and you will see more.', at: [76, 44], turn: -2.84, team: ['pampuch', 'donatniko', 'breakfast', 'mrmok'], lv: 13, force: 0.87, arena: 'lake', look: { face: 6, height: 7, build: 4, hair: 4, hairColor: 5, skin: 3, shirt: 4, legs: 0, legsColor: '#33307a', cap: 2, capColor: '#5b46b8' } },
+  { el: 'ghost', name: 'Grafit', temple: 'The Crooked House', says: 'Did you hear that noise? Do not worry. It is only my Moki, and they want to play.', at: [94, -2], turn: -1.31, team: ['mim', 'moskelekot', 'kasioko', 'moskelekotikon'], lv: 15, force: 0.68, arena: 'ruins', look: { face: 4, height: 10, build: 0, hair: 3, hairColor: '#c9cdd6', skin: '#e8dcd6', shirt: '#4a4a58', legs: 0, legsColor: '#2c2c36', cap: 2, capColor: '#33333f' } },
+  { el: 'ember', name: 'Karmin', temple: 'The Temple of Fire', says: 'I paint with glowing coals, and my Moki keep them burning.', at: [-78, -36], turn: 1.57, team: ['lapka', 'petarda', 'emcia', 'ogem'], lv: 17, force: 0.61, arena: 'volcano', look: { face: 4, height: 8, build: 5, hair: 1, hairColor: 4, skin: 4, shirt: '#c22f2f', legs: 0, legsColor: '#3a2624', cap: 2, capColor: '#c22f2f' }, last: true },
 ];
 /** The floors of the museum: one for every artist (`by` in js/moki.js) with at least one Mok. New Moki and new artists get their place by themselves. */
 export const galleriesIn = pool => [...new Set([...BOXES, ...pool.flatMap(c => MOKI[c].by)])].map(box => ({ box, ids: pool.filter(c => MOKI[c].by.includes(box)) })).filter(g => g.ids.length);
@@ -196,7 +209,7 @@ export function clean(s) {
   if (!Object.values(caught).some(m => !m.grown)) caught[STARTERS[0]] = newMok(3);
   let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c) && !caught[c].grown).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).filter(c => !caught[c].grown).slice(0, 1);
   return { name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
-    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 130) ? [...s.at] : null, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), levels: whole(s.levels, 0, 1e6, 0), points: whole(s.points, 0, 999, 0) + back, badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), medals: Object.fromEntries(MASTERS.filter(q => whole(s.medals?.[q.el]?.n, 1, 999, 0)).map(q => [q.el, { n: s.medals[q.el].n, day: day(s.medals[q.el].day) }])), crowned: s.crowned === true, legend: s.legend === true, films: Object.fromEntries(MASTERS.filter(q => s.films?.[q.el] === true).map(q => [q.el, true])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
+    at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 160) && s.island === ISLAND ? [...s.at] : null, island: ISLAND, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), levels: whole(s.levels, 0, 1e6, 0), points: whole(s.points, 0, 999, 0) + back, badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), medals: Object.fromEntries(MASTERS.filter(q => whole(s.medals?.[q.el]?.n, 1, 999, 0)).map(q => [q.el, { n: s.medals[q.el].n, day: day(s.medals[q.el].day) }])), crowned: s.crowned === true, legend: s.legend === true, films: Object.fromEntries(MASTERS.filter(q => s.films?.[q.el] === true).map(q => [q.el, true])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
 }
 const KEY = 'mokomo-safari-1';
 export function loadAll(store = localStorage) {

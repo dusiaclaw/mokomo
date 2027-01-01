@@ -19,6 +19,13 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.09', '2027-01-01', [
+    'New Look · A bigger island in Safari. The village has grown into Moki City, with a wall and gates, with six areas around it: Meadow, Forest, Beach, Haunted Hollow, Snowy Mountain and Volcano.',
+    'Improvement · Every wild Mok now has one home, and the painters and trainers have moved to their areas. Your Moki, medals and badges are kept.',
+  ], [
+    'Nowy wygląd · Większa wyspa w Safari. Wioska zmieniła się w Miasto Moków z murem i bramami, a wokół niego jest sześć krain: Łąka, Las, Plaża, Nawiedzona Dolina, Śnieżna Góra i Wulkan.',
+    'Ulepszenie · Każdy dziki Mok ma teraz jeden dom, a malarze i trenerzy przenieśli się do swoich krain. Twoje Moki, medale i odznaki zostają.',
+  ]],
   ['1.08', '2027-01-01', [
     'Improvement · Safari has a port on the south beach, with a pier and a ticket office. Find it on the World Map.',
     'New Mode · Safari has an Arcade in the village. Walk up to a machine and press Use / Talk to play any game with your Mok.',

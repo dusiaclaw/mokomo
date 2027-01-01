@@ -226,7 +226,7 @@ export const PL = {
  
   // Moki Park and the second ten games
   'Surprise me': 'Zaskocz mnie',
-  'Arcade': 'Salon gier', 'Your Mok from Safari, the one walking with you.': 'Twój Mok z Safari, ten, który idzie z tobą.', 'Press Use / Talk to play.': 'Naciśnij Użyj / Zagadaj, żeby zagrać.', 'Walk up to a machine and press Use / Talk.': 'Podejdź do automatu i naciśnij Użyj / Zagadaj.',
+  'Arcade': 'Salon gier', 'Moki City': 'Miasto Moków', 'The Forest': 'Las', 'The Haunted Hollow': 'Nawiedzona Dolina', 'The Snowy Mountain': 'Śnieżna Góra', 'City fountain': 'Fontanna w mieście', 'Forest spring': 'Źródło w lesie', 'Mountain spring': 'Źródło w górach', 'No wild Moki here. The fountain heals your team.': 'Nie ma tu dzikich Moków. Fontanna leczy twoją drużynę.', 'Your Mok from Safari, the one walking with you.': 'Twój Mok z Safari, ten, który idzie z tobą.', 'Press Use / Talk to play.': 'Naciśnij Użyj / Zagadaj, żeby zagrać.', 'Walk up to a machine and press Use / Talk.': 'Podejdź do automatu i naciśnij Użyj / Zagadaj.',
   'Port': 'Port', 'Tickets': 'Bilety', 'Ticket office': 'Kasa biletowa', 'See you in April!': 'Do zobaczenia w kwietniu!',
   'The boat to the new island is not available yet. It will come in April, with Mokomo V2.0.': 'Statek na nową wyspę jeszcze nie kursuje. Przypłynie w kwietniu, razem z Mokomo V2.0.',
   'Moki Cup': 'Puchar Moki',
@@ -756,7 +756,7 @@ export const PL = {
   'New adventure': 'Nowa przygoda',
   'Load a file': 'Wczytaj plik',
   // The World Map
-  'World Map': 'Mapa świata', 'Tap a place to go there.': 'Dotknij miejsca, a tam trafisz.', 'You are here': 'Jesteś tutaj', 'Village spring': 'Źródło w wiosce', 'Beach spring': 'Źródło na plaży', 'Volcano spring': 'Źródło pod wulkanem', 'Museum': 'Muzeum', 'Temples': 'Świątynie', 'Trainers': 'Trenerzy', 'Trainer': 'Trener', 'Springs': 'Źródła',
+  'World Map': 'Mapa świata', 'Tap a place to go there.': 'Dotknij miejsca, a tam trafisz.', 'You are here': 'Jesteś tutaj', 'Beach spring': 'Źródło na plaży', 'Volcano spring': 'Źródło pod wulkanem', 'Museum': 'Muzeum', 'Temples': 'Świątynie', 'Trainers': 'Trenerzy', 'Trainer': 'Trener', 'Springs': 'Źródła',
   // The museum
   'Pictures and films': 'Obrazy i filmy', 'Exhibit in preparation': 'Wystawa w przygotowaniu', 'Walk up to a television, and the film begins.': 'Podejdź do telewizora, a film się zacznie.', 'Meet the painters in their temples, and their places here will open.': 'Poznaj malarzy w ich świątyniach, a ich miejsca tutaj się otworzą.', 'Who will hang here? Meet all the painters in their temples, and the curtains will fall.': 'Kto tu zawiśnie? Poznaj wszystkich malarzy w ich świątyniach, a zasłony opadną.',
   'The Hat': 'Kapelusz', 'The Hood': 'Kaptur', 'The Umbrella': 'Parasolka', 'The Scarf': 'Chusta', 'Tall, silent, and always in a long coat. Under the hat it is pitch dark.': 'Wysoki, milczący i zawsze w długim płaszczu. Pod kapeluszem jest zupełnie ciemno.', 'He draws faster than anybody can look, and then he is gone.': 'Rysuje szybciej, niż można spojrzeć, i już go nie ma.', 'You only ever see her yellow boots. And what she has drawn.': 'Widać tylko jej żółte kalosze. I to, co narysowała.', 'Her scarf is so long that its end arrives a little later.': 'Jej chusta jest tak długa, że jej koniec przychodzi trochę później.',

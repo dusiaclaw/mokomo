@@ -1,4 +1,4 @@
-// The island of Safari: its shape, its three regions and everything that stands on it. Always the same island, so no map has to be saved.
+// The island of Safari: its shape, Moki City, the six areas around it and everything that stands on it. Always the same island, so no map has to be saved.
 import * as THREE from 'three';
 import { Pile } from '../arenas.js';
 import { tree, rock, cone, cyl, box } from '../stadiums.js';
@@ -12,27 +12,31 @@ import { ARCADE, ARCADE_WIDE, nearArcade, buildArcade } from './arcade.js';
 import { PIER, PORT, onPier, nearPort, buildPort } from './port.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-export const SIZE = 250, CELLS = 180, PEAK = [-12, -58], CRATER = 6;
+export const SIZE = 320, CELLS = 230, PEAK = [-48, -60], CRATER = 6, CITY = 31;
+// The island is wider than long; SUMMITS are the snowy tops of the mountain: [x, z, how far it spreads, how high]
+const RX = 122, RZ = 110, SUMMITS = [[68, -62, 22, 15], [34, -84, 18, 12]];
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, z) => { const X = Math.floor(x), Z = Math.floor(z), u = ease(0, 1, x - X), v = ease(0, 1, z - Z); return mix(mix(hash(X, Z), hash(X + 1, Z), u), mix(hash(X, Z + 1), hash(X + 1, Z + 1), u), v) * 2 - 1; };
 const wavy = (x, z) => noise(x, z) * 0.65 + noise(x * 2.1 + 7, z * 2.1) * 0.35;
-export const SPRINGS = [[0, 7], [16, 57], [22, -34]]; // where the Moki are healed: village, beach, foot of the volcano
-const PATHS = [[[0, 7], [5, 22], [-2, 36], [6, 50], [16, 57]], [[0, 0], [10, -14], [20, -24], [22, -34], [10, -40]], [[0, 0], [-18, 4], [-38, -2], [-56, 8]], [[0, 0], [20, 6], [42, 2], [60, 14]],
-  // from there to the doors of the temples
-  [[-56, 8], [-58, 10]], [[38, 2], [38, -6]], [[60, 14], [61.5, 17]], [[16, 57], [2, 62], [-10, 65]], [[16, 57], [24, 53], [32, 49.5]], [[22, -34], [24, -46], [25, -55]], [[-38, -2], [-38, -18]], [[0, 0], [-2, -6], [-4, -11]], [[0, 7], [-5, 12], [-10.5, 14.2]]]; // the last two: to the museum and to the School
+export const SPRINGS = [[0, 7], [-8, 84], [-24, -46], [-72, -10], [30, -60]], SPRING_HEIGHT = [2.4, 1.1, 3, 2.3, 3]; // where the Moki are healed: city, beach, volcano, forest, mountain
+const PATHS = [[[0, 7], [0, 36], [2, 56], [0, 72], [-8, 84]], [[0, 72], [12, 78], [PORT.at[0], PORT.at[1]]], [[2, 56], [-35, 51]], [[2, 56], [39, 52]],
+  [[-10, 4], [-36, 12], [-66, 12], [-72, -10]], [[-66, 12], [-81, 34]], [[10, 4], [36, 6], [64, 6], [89, -1]], [[64, 6], [74, 39]],
+  [[12, -8], [30, -22], [44, -36], [30, -60]], [[-12, -8], [-26, -24], [-32, -36], [-24, -46]], [[-32, -36], [-73, -36]],
+  [[0, 0], [0, -14]], [[0, 0], [-17, 2]], [[0, 0], [17, 2]], [[0, 7], [10, 18]]]; // the last four: to the doors in the city
 const toPath = (x, z) => { let d = 99; for (const p of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, k = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1); d = Math.min(d, Math.hypot(x - ax - bx * k, z - az - bz * k)); } return d + noise(x * 0.5, z * 0.5) * 0.4; };
 const toPeak = (x, z) => Math.hypot(x - PEAK[0], z - PEAK[1]);
 const TEMPLES = MASTERS.map(q => ({ q, x: q.at[0], z: q.at[1] }));
 const [SX, SZ] = SCHOOL.at, toSchool = (x, z) => Math.hypot(x - SX, z - SZ);
 const [MX, MZ] = MUSEUM.at, toMuseum = (x, z) => Math.hypot(x - MX, z - MZ);
-function shape(x, z) { let h = wild(x, z); { const d = Math.hypot(x - ARCADE.at[0], z - ARCADE.at[1]); if (d < 9) h = mix(2.3, h, ease(5.5, 9, d)); } { const d = toSchool(x, z); if (d < 10) h = mix(2.4, h, ease(6, 10, d)); } { const d = toMuseum(x, z); if (d < 17) h = mix(3, h, ease(10, 17, d)); } // the museum stands a little higher than the village
+function shape(x, z) { let h = wild(x, z);
   for (const s of TEMPLES) { const d = Math.hypot(x - s.x, z - s.z); if (d < 13) h = mix(s.y ??= Math.max(1, wild(s.x, s.z)), h, ease(7, 13, d)); } return h; } // every temple stands on a flat place
 function wild(x, z) {
-  const a = Math.atan2(z, x), edge = 92 + noise(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2) * 13, r = Math.hypot(x, z) / edge, land = 1 - ease(0.8, 1.08, r);
-  let h = 2.3 + wavy(x * 0.045, z * 0.045) * 2.1; h = mix(h, 2.2, 1 - ease(13, 24, Math.hypot(x, z))); // a flat place for the village
-  h = mix(h, 0.95 + wavy(x * 0.06, z * 0.06) * 0.35, ease(38, 54, z)); h = mix(-3.4, h, land);
+  const a = Math.atan2(z / RZ, x / RX), r = Math.hypot(x / RX, z / RZ) / (1 + noise(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2) * 0.07), land = 1 - ease(0.8, 1.08, r);
+  let h = 2.3 + wavy(x * 0.045, z * 0.045) * 2.1; h = mix(h, 2.4, 1 - ease(CITY + 2, CITY + 13, Math.hypot(x, z))); // the city stands on flat ground
+  h = mix(h, 0.95 + wavy(x * 0.06, z * 0.06) * 0.35, ease(64, 82, z)); h = mix(-3.4, h, land);
+  for (const [mx, mz, wide, high] of SUMMITS) h += Math.pow(Math.max(0, 1 - Math.hypot(x - mx, z - mz) / wide), 1.35) * high;
   const v = toPeak(x, z); h += Math.pow(Math.max(0, 1 - v / 37), 1.35) * 21; if (v < CRATER + 3) h = Math.min(h, mix(14.15, 18, ease(CRATER + 1, CRATER + 2.6, v))); // a ledge around the lava, then the wall
-  for (const [sx, sz] of SPRINGS) { const d = Math.hypot(x - sx, z - sz); if (d < 7) h = mix(sz === 57 ? 1.1 : sz < 0 ? 3 : 2.2, h, ease(3, 7, d)); } return h;
+  SPRINGS.forEach(([sx, sz], i) => { const d = Math.hypot(x - sx, z - sz); if (d < 7) h = mix(SPRING_HEIGHT[i], h, ease(3, 7, d)); }); return h;
 }
 // The heights are kept on a grid, so that feet stand exactly on the ground that is drawn
 const grid = new Float32Array((CELLS + 1) ** 2), unit = SIZE / CELLS; for (let j = 0; j <= CELLS; j++) for (let i = 0; i <= CELLS; i++) grid[j * (CELLS + 1) + i] = shape(i * unit - SIZE / 2, j * unit - SIZE / 2);
@@ -47,13 +51,24 @@ export const steep = (x, z) => Math.hypot(ground(x + 0.7, z) - ground(x - 0.7, z
 export const inCrater = (x, z) => toPeak(x, z) < CRATER + 1.15;
 /** The way out of the crater: foot, top edge and the place where the player steps off, each [x, y, z]; turn: the direction out. */
 export const LADDER = (() => { const turn = -0.55, on = r => [PEAK[0] + Math.sin(turn) * r, PEAK[1] + Math.cos(turn) * r], y = r => ground(...on(r)), at = (r, up = 0) => { const [x, z] = on(r); return [x, y(r) + up, z]; }; let edge = CRATER + 1.5; for (let r = edge; r < CRATER + 4; r += 0.1) if (y(r) > y(edge) + 0.02) edge = r; return { turn, foot: at(CRATER + 0.75), edge: at(edge, 0.1), off: at(edge + 0.9) }; })();
-export function regionAt(x, z) { if (toPeak(x, z) < 40 + noise(x * 0.1, z * 0.1) * 3) return 'volcano'; return z > 43 + noise(x * 0.08, 3) * 4 || ground(x, z) < 0.75 ? 'beach' : 'meadow'; }
+// Which area a place belongs to: the city in the middle, the beach along the south, and around them whichever heart is nearest
+const HEARTS = { meadow: [0, 54], forest: [-74, 14], hollow: [76, 12], mountain: [48, -62], volcano: [-50, -62] };
+export function regionAt(x, z) {
+  if (Math.hypot(x, z) < CITY) return 'city';
+  const wx = x + noise(x * 0.07, z * 0.07) * 5, wz = z + noise(z * 0.07 + 3, x * 0.07) * 5; if (wz > 70) return 'beach';
+  let best = 'meadow', d = 1e9; for (const [r, [hx, hz]] of Object.entries(HEARTS)) { const e = Math.hypot(wx - hx, wz - hz); if (e < d) { d = e; best = r; } } return best;
+}
 
-const TONES = { meadow: ['#86bf55', '#74ae48', '#98cb62'], beach: ['#f0dba6', '#e8cf95', '#f5e4b8'], volcano: ['#5b4a47', '#4b3d3d', '#6b5650'] };
+const TONES = { city: ['#d9d3c6', '#cfc8ba', '#e2ddd1'], meadow: ['#86bf55', '#74ae48', '#98cb62'], forest: ['#4d8f45', '#43803f', '#5a9b4c'], beach: ['#f0dba6', '#e8cf95', '#f5e4b8'], hollow: ['#8a7d9c', '#7d7090', '#968aa8'], mountain: ['#eef5fa', '#e0ebf4', '#f8fbfd'], volcano: ['#5b4a47', '#4b3d3d', '#6b5650'] };
+const ROADS = { forest: '#c9a870', hollow: '#b3a48c', mountain: '#c4d2dd', volcano: '#83695c' };
 export function toneAt(x, z, y = ground(x, z)) {
-  const region = regionAt(x, z), n = hash(Math.round(x * 3), Math.round(z * 3)), path = toPath(x, z); if (onPier(x, z) && y >= PIER.y - 0.06) return '#a8743c'; if (y < 0.12) return '#c9b27c';
-  if (toMuseum(x, z) < 9.6 + noise(x, z) * 0.5) return n > 0.5 ? '#e2d2ae' : '#d5c39b'; if (toPeak(x, z) < CRATER) return '#ff7a2a'; if (region !== 'beach' && path < 1.5) return region === 'volcano' ? '#83695c' : '#d9bd86'; if (Math.hypot(x, z - 3) < 9.5 && region === 'meadow') return n > 0.5 ? '#d9bd86' : '#cfb27c';
-  for (const s of TEMPLES) if (Math.hypot(x - s.x, z - s.z) < 6.3 + noise(x, z) * 0.5) return n > 0.5 ? '#d8c6a2' : '#cbb78f'; if (region === 'volcano' && noise(x * 0.35, z * 0.35) > 0.74) return '#b5432b'; return TONES[region][n < 0.45 ? 0 : n < 0.75 ? 1 : 2];
+  const region = regionAt(x, z), n = hash(Math.round(x * 3), Math.round(z * 3)), path = toPath(x, z), pick = () => TONES[region][n < 0.45 ? 0 : n < 0.75 ? 1 : 2];
+  if (onPier(x, z) && y >= PIER.y - 0.06) return '#a8743c'; if (y < 0.12) return '#c9b27c';
+  if (region === 'city') { const d = Math.hypot(x, z - 7); return path < 1.7 || (d > 7 && d < 8.6) || Math.hypot(x, z) > CITY - 1.4 ? '#b9b0a0' : pick(); }
+  if (toPeak(x, z) < CRATER) return '#ff7a2a'; if (region !== 'beach' && path < 1.5) return ROADS[region] ?? '#d9bd86';
+  for (const s of TEMPLES) if (Math.hypot(x - s.x, z - s.z) < 6.3 + noise(x, z) * 0.5) return n > 0.5 ? '#d8c6a2' : '#cbb78f';
+  if (region !== 'beach' && region !== 'volcano' && y < 0.8) return TONES.beach[n < 0.5 ? 0 : 1]; // the shore
+  if (region === 'volcano' && noise(x * 0.35, z * 0.35) > 0.74) return '#b5432b'; return pick();
 }
 
 export function buildLand(scene) {
@@ -62,41 +77,64 @@ export function buildLand(scene) {
   { const pos = [], col = [], P = (i, j) => [i * unit - SIZE / 2, G(i, j), j * unit - SIZE / 2];
     for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) { if (Math.max(G(i, j), G(i + 1, j), G(i, j + 1), G(i + 1, j + 1)) < -2.6) continue; for (const t of [[P(i, j), P(i, j + 1), P(i + 1, j)], [P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)]]) { const mx = (t[0][0] + t[1][0] + t[2][0]) / 3, my = (t[0][1] + t[1][1] + t[2][1]) / 3, mz = (t[0][2] + t[1][2] + t[2][2]) / 3; c.set(toneAt(mx, mz, my)); for (const p of t) { pos.push(...p); col.push(c.r, c.g, c.b); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })); m.receiveShadow = true; scene.add(m); }
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(260, 64).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#2fa9c9', roughness: 0.25, transparent: true, opacity: 0.86 })); scene.add(sea);
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(320, 64).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#2fa9c9', roughness: 0.25, transparent: true, opacity: 0.86 })); scene.add(sea);
   // Things are gathered in tiles, so that only the ones in view are drawn
   const piles = new Map(), spare = new Pile(), at = (x, z) => { if (nearPort(x, z) || nearArcade(x, z)) return spare; const k = `${Math.floor(x / 42)},${Math.floor(z / 42)}`; // spare: never drawn, so that the port is clear and everything else stays where it was
     if (!piles.has(k)) piles.set(k, new Pile()); return piles.get(k); }, block = (x, z, r, tall = 0) => blocks.push([x, z, r, tall]); // tall: how wide it is above, where the camera would be
-  const free = (x, z, r) => blocks.every(b => Math.hypot(b[0] - x, b[1] - z) > b[2] + r) && SPRINGS.every(s => Math.hypot(s[0] - x, s[1] - z) > 5 + r) && TEMPLES.every(s => Math.hypot(s.x - x, s.z - z) > 7.5 + r) && toMuseum(x, z) > 11.5 + r && toSchool(x, z) > 7 + r && Math.hypot(x, z) > 15;
-  // Village: four houses around the place and the player's own (house.js, put up by world.js because it bears the name), a signpost for each way
+  const free = (x, z, r) => blocks.every(b => Math.hypot(b[0] - x, b[1] - z) > b[2] + r) && Math.hypot(x, z) > CITY + r && SPRINGS.every(s => Math.hypot(s[0] - x, s[1] - z) > 5 + r) && TEMPLES.every(s => Math.hypot(s.x - x, s.z - z) > 7.5 + r);
+  // Moki City: houses around the ring (the player's own is put up by world.js because it bears the name), lamps, benches and signposts
   block(...HOME.at, 2.9, 3.1);
-  for (const [x, z, a, wall, roof] of [[-10, -5, 0.9, '#f4e3c3', '#c9543a'], [-10.5, 7, 1.9, '#f0c9a0', '#4d7ea8'], [8.5, -8.5, -0.6, '#f6d8d0', '#6d8f4e'], [14.5, -2.2, -1.3, '#dfe9ef', '#a8672f']]) {
-    const y = ground(x, z), p = at(x, z), w = 4.4, d = 3.8, sin = Math.sin(a), cos = Math.cos(a), put = (geo, color, dx, dy, dz, r = [0, 0, 0], s) => p.add(geo, color, [x + dx * cos + dz * sin, y + dy, z - dx * sin + dz * cos], [r[0], a + r[1], r[2]], s);
+  const HOUSES = [[-15, -20, '#f4e3c3', '#c9543a'], [15, -20, '#f0c9a0', '#4d7ea8'], [-25, -8, '#f6d8d0', '#6d8f4e'], [25, -8, '#dfe9ef', '#a8672f'], [-23, 15, '#fff0c8', '#7a5ba8'], [23, 15, '#e3f0d8', '#c9543a'], [-11, 25, '#f6d8d0', '#4d7ea8']];
+  for (const [x, z, wall, roof] of HOUSES) {
+    const a = Math.atan2(-x, -z), y = ground(x, z), p = at(x, z), w = 4.4, d = 3.8, sin = Math.sin(a), cos = Math.cos(a), put = (geo, color, dx, dy, dz, r = [0, 0, 0], s) => p.add(geo, color, [x + dx * cos + dz * sin, y + dy, z - dx * sin + dz * cos], [r[0], a + r[1], r[2]], s);
     put(box(w, 3, d), wall, 0, 1.4, 0); const roofShape = new THREE.CylinderGeometry(2.75, 2.75, w + 0.9, 3, 1).rotateZ(PI / 2).rotateX(-PI / 2).scale(1, 0.62, 1); put(roofShape, roof, 0, 3.72, 0); put(box(1, 1.9, 0.12), '#7c4d22', -0.8, 0.9, d / 2 + 0.04); put(box(1.1, 0.95, 0.12), '#bfe6f2', 1, 1.65, d / 2 + 0.04); put(box(1.3, 0.14, 0.24), '#fff3d6', 1, 1.12, d / 2 + 0.08); put(box(0.55, 1.5, 0.55), '#a56b52', 1.2, 4.6, -0.5); for (const k of [-1, 1]) put(box(0.12, 0.95, 1.1), '#bfe6f2', k * (w / 2 + 0.03), 1.65, 0);
     block(x, z, 2.9, 3.1);
   }
-  for (const [x, z, way] of [[3.2, 13.5, 0.2], [6.5, -11, 2.5], [-14.5, 1.5, -1.7]]) { const y = ground(x, z), p = at(x, z); p.add(cyl(0.09, 0.11, 1.9, 7), '#7c4d22', [x, y + 0.95, z]); p.add(box(1.5, 0.42, 0.1), '#e2b877', [x + Math.sin(way) * 0.5, y + 1.6, z + Math.cos(way) * 0.5], [0, way - PI / 2, 0]); block(x, z, 0.35); }
+  for (const [x, z] of [[-6, -6], [6, -6], [-9, 14], [6.5, 16], [-4, 28], [4.5, 28], [-27, 9], [27, 9], [16, -12], [-16, -12]]) { const y = ground(x, z), p = at(x, z); p.add(cyl(0.08, 0.13, 3, 7), '#3f4750', [x, y + 1.5, z]); p.add(rock(0.3, 1, 0, 1), '#ffe9a8', [x, y + 3.15, z]); p.add(cone(0.42, 0.28, 8), '#3f4750', [x, y + 3.5, z]); block(x, z, 0.3); }
+  for (const [x, z] of [[-7.5, 5], [7.5, 5], [-5, 13.5], [5, 13.5]]) { const y = ground(x, z), p = at(x, z), a = Math.atan2(-x, 7 - z); p.add(box(1.9, 0.14, 0.6), '#a8743c', [x, y + 0.55, z], [0, a, 0]); p.add(box(1.9, 0.6, 0.12), '#a8743c', [x - Math.sin(a) * 0.32, y + 0.95, z - Math.cos(a) * 0.32], [0, a, 0]); block(x, z, 0.8); }
+  for (const [x, z, way] of [[3.4, 33, 0.2], [-33, 9, -1.7], [33, 4, 1.7], [15, -27, 2.5], [-16, -27, -2.4]]) { const y = ground(x, z), p = at(x, z); p.add(cyl(0.09, 0.11, 1.9, 7), '#7c4d22', [x, y + 0.95, z]); p.add(box(1.5, 0.42, 0.1), '#e2b877', [x + Math.sin(way) * 0.5, y + 1.6, z + Math.cos(way) * 0.5], [0, way - PI / 2, 0]); block(x, z, 0.35); }
+  // The city wall, open wherever a road goes through, with a tower on each side of the gate
+  { const R = CITY - 0.6, n = 76, long = 2 * PI * R / n, spot = i => [Math.sin(i / n * 2 * PI) * R, Math.cos(i / n * 2 * PI) * R], gate = i => toPath(...spot((i + n) % n)) < 2.9;
+    for (let i = 0; i < n; i++) { if (gate(i)) continue; const a = i / n * 2 * PI, [x, z] = spot(i), y = ground(x, z), p = at(x, z);
+      p.add(box(long + 0.06, 1.5, 0.6), '#cfc4ae', [x, y + 0.65, z], [0, a, 0]); p.add(box(long + 0.1, 0.22, 0.8), '#e6dccb', [x, y + 1.5, z], [0, a, 0]);
+      for (const k of [-0.33, 0, 0.33]) block(x + Math.cos(a) * long * k, z - Math.sin(a) * long * k, 0.5);
+      for (const s of [-1, 1]) if (gate(i + s)) { const X = x + Math.cos(a) * long * 0.5 * s, Z = z - Math.sin(a) * long * 0.5 * s; p.add(box(1, 2.6, 1), '#cfc4ae', [X, y + 1.2, Z], [0, a, 0]); p.add(cone(0.85, 0.8, 4), '#b5563f', [X, y + 2.9, Z], [0, a + PI / 4, 0]); block(X, Z, 0.6); } } }
   // The temples of the seven painters
   const temples = TEMPLES.map(s => { const m = buildTemple(s.q, ground(s.x, s.z)), [x, z] = doorOf(s.q); scene.add(m.g); block(s.x, s.z, WIDE, WIDE); return { ...m, q: s.q, x: s.x, z: s.z, y: ground(s.x, s.z), door: [x, z] }; });
   const museum = buildMuseum(ground(MX, MZ)); scene.add(museum.g); for (const [x, z, r] of WALLS) block(MX + x * Math.cos(MUSEUM.turn) + z * Math.sin(MUSEUM.turn), MZ - x * Math.sin(MUSEUM.turn) + z * Math.cos(MUSEUM.turn), r, r > 1 ? r : 0);
   // Plants and rocks
-  for (let i = 0; i < 1500; i++) {
-    const x = rnd(-105, 105), z = rnd(-105, 105), y = ground(x, z), r = regionAt(x, z), k = rnd(); if (y < 0.35 || toPath(x, z) < 3) continue;
+  const pine = (p, x, z, h, y) => { p.add(cyl(0.16, 0.22, h * 0.3, 7), '#6b4a33', [x, y + h * 0.15, z]); for (let q = 0; q < 3; q++) { p.add(cone(h * (0.34 - q * 0.08), h * 0.36, 8), '#33725f', [x, y + h * (0.38 + q * 0.22), z]); p.add(cone(h * (0.17 - q * 0.04), h * 0.16, 8), '#ffffff', [x, y + h * (0.48 + q * 0.22), z]); } };
+  const bare = (p, x, z, h, y, tone) => { p.add(cyl(0.08, 0.2, h, 6), tone, [x, y + h / 2 - 0.1, z], [0.08, 0, 0.1]); for (let q = 0; q < 3; q++) p.add(cyl(0.03, 0.07, 1.1, 5), tone, [x + Math.cos(q * 2.1) * 0.35, y + h * (0.55 + q * 0.13), z + Math.sin(q * 2.1) * 0.35], [Math.sin(q * 2.1) * 0.9, 0, -Math.cos(q * 2.1) * 0.9]); };
+  const boulder = (x, z, y, i, s, tones) => { at(x, z).add(rock(s, 0, 0.36, i), tones[i % tones.length], [x, y + s * 0.3, z], [rnd(3), rnd(3), 0]); if (s > 0.55) block(x, z, s * 0.9); };
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd(-128, 128), z = rnd(-118, 118), y = ground(x, z), r = regionAt(x, z), k = rnd(); if (r === 'city' || y < 0.35 || toPath(x, z) < 3) continue;
     if (r === 'meadow') {
-      const wood = noise(x * 0.05 + 9, z * 0.05) > 0.05; // the trees stand together in small woods
-      if (k < (wood ? 0.5 : 0.07) && free(x, z, 1.6)) { const h = rnd(3.2, 5.8); tree(at(x, z), x, z, h, ['#4f9440', '#61a549', '#3f8450', '#7db24b'][i % 4], '#6b4a33', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
-      else if (k > 0.86 && free(x, z, 1)) { const s = rnd(0.35, 0.95); at(x, z).add(rock(s, 0, 0.3, i), i % 2 ? '#9aa19a' : '#aab0a4', [x, y + s * 0.3, z], [rnd(3), rnd(3), 0]); if (s > 0.55) block(x, z, s * 0.9); }
+      const wood = noise(x * 0.05 + 9, z * 0.05) > 0.25;
+      if (k < (wood ? 0.35 : 0.03) && free(x, z, 1.6)) { const h = rnd(3.2, 5.2); tree(at(x, z), x, z, h, ['#4f9440', '#61a549', '#7db24b'][i % 3], '#6b4a33', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
       else if (free(x, z, 0.2)) { if (i % 3) for (let q = 0; q < 4; q++) { const X = x + rnd(-0.8, 0.8), Z = z + rnd(-0.8, 0.8), Y = ground(X, Z); at(x, z).add(cyl(0.02, 0.03, 0.34, 4), '#4f9440', [X, Y + 0.16, Z]); at(x, z).add(rock(0.11, 0, 0, i + q), ['#ffffff', '#ffd23f', '#f27fa5', '#8f7be8', '#ff7a5a'][(i + (q >> 1)) % 5], [X, Y + 0.36, Z]); } else for (let q = 0; q < 5; q++) at(x, z).add(cone(0.07, rnd(0.35, 0.65), 4), '#5f9f42', [x + Math.cos(q * 1.3) * 0.2, y + 0.22, z + Math.sin(q * 1.3) * 0.2], [Math.sin(q * 1.3) * 0.35, 0, -Math.cos(q * 1.3) * 0.35]); }
+    } else if (r === 'forest') {
+      if (k < 0.5 && free(x, z, 1.4)) { const h = rnd(4, 7); tree(at(x, z), x, z, h, ['#2f6f38', '#3f8445', '#2b6046'][i % 3], '#5a3f2c', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
+      else if (k < 0.58 && free(x, z, 1)) { const s = rnd(0.5, 1.4), p = at(x, z); p.add(cyl(0.14 * s, 0.2 * s, 0.8 * s, 8), '#f6ecd8', [x, y + 0.4 * s, z]); p.add(cone(0.62 * s, 0.55 * s, 10), i % 2 ? '#e4573d' : '#c78be0', [x, y + 0.98 * s, z]); block(x, z, 0.3 * s); }
+      else if (k > 0.8 && free(x, z, 0.2)) for (let q = 0; q < 5; q++) at(x, z).add(cone(0.09, rnd(0.4, 0.8), 4), '#3f8445', [x + Math.cos(q * 1.3) * 0.25, y + 0.25, z + Math.sin(q * 1.3) * 0.25], [Math.sin(q * 1.3) * 0.5, 0, -Math.cos(q * 1.3) * 0.5]);
+    } else if (r === 'hollow') {
+      if (k < 0.2 && free(x, z, 1.6)) { bare(at(x, z), x, z, rnd(2.6, 4.6), y, '#3a2c3f'); block(x, z, 0.4); }
+      else if (k < 0.3 && free(x, z, 1.1)) { const p = at(x, z), a = rnd(-0.5, 0.5); p.add(box(0.75, 0.9, 0.2), '#c4bdd0', [x, y + 0.4, z], [0.06, a, 0.08]); p.add(new THREE.CylinderGeometry(0.375, 0.375, 0.2, 12).rotateX(PI / 2), '#c4bdd0', [x, y + 0.85, z], [0.06, a, 0.08]); block(x, z, 0.5); }
+      else if (k > 0.94 && free(x, z, 1.4)) boulder(x, z, y, i, rnd(0.4, 1.1), ['#5d5370', '#6f6484']);
+      else if (k > 0.86 && free(x, z, 0.4)) for (let q = 0; q < 3; q++) at(x, z).add(rock(0.12, 0, 0, i + q), '#ff8a1e', [x + rnd(-0.6, 0.6), y + 0.12, z + rnd(-0.6, 0.6)]);
+    } else if (r === 'mountain') {
+      if (k < 0.24 && free(x, z, 1.8) && steep(x, z) < 0.8) { const h = rnd(3, 5.6); pine(at(x, z), x, z, h, y - 0.1); block(x, z, 0.5, h * 0.34 + 0.3); }
+      else if (k < 0.34 && free(x, z, 1.4)) boulder(x, z, y, i, rnd(0.5, 1.6), ['#9db4c8', '#c3d2de', '#8496a8']);
     } else if (r === 'beach') {
       if (k < 0.13 && y > 0.6 && free(x, z, 2.4)) { palm(at(x, z), x, z, rnd(3.6, 5.6), i, y - 0.1); block(x, z, 0.4); }
       else if (k > 0.93 && y > 0.7 && free(x, z, 2)) { const p = at(x, z), tone = ['#e4573d', '#2f8fd0', '#f0a92e', '#4fa85a'][i % 4]; p.add(cyl(0.05, 0.05, 2.3, 6), '#fff3d6', [x, y + 1.15, z]); for (let q = 0; q < 8; q++) p.add(new THREE.ConeGeometry(1.5, 0.6, 2, 1, true, q / 8 * PI * 2, PI / 4), q % 2 ? '#fff3d6' : tone, [x, y + 2.25, z]); p.add(box(0.9, 0.06, 1.9), tone, [x + 1.1, y + 0.06, z], [0, 0.2, 0]); block(x, z, 0.3); }
       else if (k > 0.72) { const s = rnd(0.12, 0.22); at(x, z).add(cone(s, s * 2.2, 6), ['#f7b8a0', '#fff3d6', '#e99bb5'][i % 3], [x, y + 0.08, z], [1.4, rnd(6), 0]); } else if (k > 0.66 && free(x, z, 1.4)) { const s = rnd(0.5, 1.3); at(x, z).add(rock(s, 0, 0.3, i), '#c9bda2', [x, y + s * 0.25, z], [rnd(3), rnd(3), 0]); block(x, z, s * 0.9); }
     } else if (toPeak(x, z) > CRATER + 4) {
-      if (k < 0.3 && free(x, z, 1.6)) { const s = rnd(0.5, 1.9); at(x, z).add(rock(s, 0, 0.38, i), ['#3d3233', '#54433f', '#6d5550'][i % 3], [x, y + s * 0.3, z], [rnd(3), rnd(3), 0]); if (s > 0.6) block(x, z, s * 0.9); }
-      else if (k < 0.36 && free(x, z, 1.4)) { const p = at(x, z), h = rnd(2, 3.4); p.add(cyl(0.08, 0.2, h, 6), '#2f2627', [x, y + h / 2 - 0.1, z], [0.08, 0, 0.1]); for (let q = 0; q < 3; q++) p.add(cyl(0.03, 0.07, 1.1, 5), '#2f2627', [x + Math.cos(q * 2.1) * 0.35, y + h * (0.55 + q * 0.13), z + Math.sin(q * 2.1) * 0.35], [Math.sin(q * 2.1) * 0.9, 0, -Math.cos(q * 2.1) * 0.9]); block(x, z, 0.35); }
+      if (k < 0.3 && free(x, z, 1.6)) boulder(x, z, y, i, rnd(0.5, 1.9), ['#3d3233', '#54433f', '#6d5550']);
+      else if (k < 0.36 && free(x, z, 1.4)) { bare(at(x, z), x, z, rnd(2, 3.4), y, '#2f2627'); block(x, z, 0.35); }
       else if (k > 0.965 && free(x, z, 3) && steep(x, z) < 0.35) { const m = new THREE.Mesh(new THREE.CircleGeometry(rnd(1, 1.9), 14).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff7a1e' })); m.position.set(x, y + 0.14, z); scene.add(m); glowing.push(m); for (let q = 0; q < 9; q++) at(x, z).add(rock(0.45, 0, 0.3, q), '#3d3233', [x + Math.cos(q * 0.7) * 1.9, y + 0.1, z + Math.sin(q * 0.7) * 1.9]); block(x, z, 2.1); }
     }
   }
-  for (const [x, z, a, tone] of [[-32, 72, 0.6, '#e4573d'], [44, 66, -0.8, '#2f8fd0']]) { const p = at(x, z), y = Math.max(0.1, ground(x, z)); p.add(new THREE.CylinderGeometry(1, 0.5, 4, 8, 1, false, 0, PI), tone, [x, y + 0.35, z], [PI / 2, 0, a], [1, 1, 0.8]); p.add(box(1.6, 0.12, 3.8), '#e9dcc0', [x, y + 0.55, z], [0, -a, 0]); block(x, z, 1.7); }
+  for (const [x, z, a, tone] of [[-34, 92, 0.6, '#e4573d'], [46, 86, -0.8, '#2f8fd0']]) { const p = at(x, z), y = Math.max(0.1, ground(x, z)); p.add(new THREE.CylinderGeometry(1, 0.5, 4, 8, 1, false, 0, PI), tone, [x, y + 0.35, z], [PI / 2, 0, a], [1, 1, 0.8]); p.add(box(1.6, 0.12, 3.8), '#e9dcc0', [x, y + 0.55, z], [0, -a, 0]); block(x, z, 1.7); }
   // The ladder out of the crater, taller than the wall so that it can be seen from everywhere inside
   { const { turn, foot, edge } = LADDER, p = at(foot[0], foot[2]), A = new THREE.Vector3(...foot), B = new THREE.Vector3(...edge), way = B.clone().sub(A), long = way.length() + 1.1, dir = way.normalize(), lift = new THREE.Vector3(-Math.sin(turn) * 0.6, 0.1, -Math.cos(turn) * 0.6), side = [Math.cos(turn), -Math.sin(turn)], q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)), on = (d, s) => [A.x + dir.x * d + lift.x + side[0] * s, A.y + dir.y * d + lift.y, A.z + dir.z * d + lift.z + side[1] * s];
     for (const s of [-0.42, 0.42]) p.add(cyl(0.07, 0.08, long + 0.3, 7), '#e2b877', on(long / 2 - 0.15, s), [q.x, q.y, q.z]); for (let d = 0.3; d < long; d += 0.42) p.add(cyl(0.05, 0.05, 0.86, 6).rotateZ(PI / 2), '#fff3d6', on(d, 0), [0, turn, 0]);
@@ -120,7 +158,7 @@ export function buildLand(scene) {
     update(t, x = 0, z = 0, far = 999) { for (const s of temples) if (s.g.visible = Math.hypot(s.x - x, s.z - z) < far + 6) s.update(t, Math.hypot(s.door[0] - x, s.door[1] - z)); if (museum.g.visible = toMuseum(x, z) < far + 12) museum.update(t, Math.hypot(MX + Math.sin(MUSEUM.turn) * MUSEUM.door - x, MZ + Math.cos(MUSEUM.turn) * MUSEUM.door - z)); school.g.visible = toSchool(x, z) < far + 8; arcade.g.visible = Math.hypot(ARCADE.at[0] - x, ARCADE.at[1] - z) < far + 8; port.g.visible = Math.hypot(PORT.at[0] - x, PORT.at[1] - z) < far + 24; sea.position.y = Math.sin(t * 0.7) * 0.07; glowing.forEach((m, i) => m.material.color.setHSL(0.055 + Math.sin(t * 1.3 + i) * 0.012, 1, 0.55 + Math.sin(t * 2 + i * 2) * 0.05)); springs.forEach((s, i) => { s.w.material.emissiveIntensity = 0.6 + Math.sin(t * 2.4 + i) * 0.25; }); for (const m of smoke) { const k = (m.k + t * 0.035) % 1; m.position.set(px + Math.sin(m.k * 20) * 2 + k * k * 14, 16 + k * 26, pz + Math.cos(m.k * 14) * 2 - k * 4); m.scale.setScalar(0.9 + k * 3); m.material.opacity = 0.62 * (1 - k) * Math.min(1, k * 6); } } };
 }
 /** The World Map (img/worldmap.webp): the island seen from the south, high up. wide and high: how much of the world fits into the picture, tilt: how steeply it looks down. */
-export const MAP = { wide: 224, high: 168, tilt: 55 * PI / 180 };
+export const MAP = { wide: 284, high: 213, tilt: 55 * PI / 180 };
 /** Where a place lies on it, in percent from the top left corner. up: metres above the ground. */
 export const onMap = (x, z, up = 0) => [50 + x / MAP.wide * 100, 50 + (z * Math.sin(MAP.tilt) - (Math.max(0, ground(x, z)) + up) * Math.cos(MAP.tilt)) / MAP.high * 100];
 /** A small map: north (the volcano) is up. Returns a function that turns a place into pixels. */

@@ -10,7 +10,7 @@ import { sign } from './museum.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** Where it stands: at = its middle, turn = where the door looks, out = where the player stands after leaving. */
-export const SCHOOL = { at: [-14, 19], turn: 2.51, door: 3.9, out: 6.4 };
+export const SCHOOL = { at: [-21, 2], turn: 1.47, door: 3.9, out: 6.4 };
 export const SCHOOL_WIDE = 3.8; // how much room its walls take
 
 // ---------- the house on the island ----------

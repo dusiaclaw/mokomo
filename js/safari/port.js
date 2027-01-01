@@ -8,9 +8,9 @@ import { sign } from './museum.js';
 
 const PI = Math.PI;
 /** The pier runs south from the sand: its middle line, both ends, half its width and the height of its planks. */
-export const PIER = { x: 24, from: 76, to: 96, half: 1.8, y: 0.85 };
+export const PIER = { x: 24, from: 95, to: 115, half: 1.8, y: 0.85 };
 /** The ticket office beside it. turn: where the window looks, out: where the player stands to talk. */
-export const PORT = { at: [19.2, 74.5], turn: -2.75, door: 2.2, out: 3.6 };
+export const PORT = { at: [19.2, 93.5], turn: -2.75, door: 2.2, out: 3.6 };
 export const onPier = (x, z) => Math.abs(x - PIER.x) < (z > PIER.to - 4 ? PIER.half + 1.4 : PIER.half) && z > PIER.from && z < PIER.to;
 /** Where nothing else grows or lies. */
 export const nearPort = (x, z) => Math.hypot(x - PORT.at[0], z - PORT.at[1]) < 6 || (Math.abs(x - PIER.x) < 6 && z > PIER.from - 5);

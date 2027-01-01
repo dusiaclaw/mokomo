@@ -16,7 +16,7 @@ import { CHANGES } from '../changelog.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** Where it stands: at = its middle, turn = where the door looks, out = where the player stands after leaving. */
-export const MUSEUM = { at: [-4, -18], turn: 0, door: 5.2, out: 8 };
+export const MUSEUM = { at: [0, -20], turn: 0, door: 5.2, out: 8 };
 /** Round places nobody can walk through, [x, z, r] from the middle of the house. */
 export const WALLS = [...[-4.5, -1.5, 1.5, 4.5].flatMap(x => [[x, -2, 2.7], [x, 1, 2.7]]), ...[-6, -3.9, -1.75, 1.75, 3.9, 6].map(x => [x, 5, 0.5])];
 

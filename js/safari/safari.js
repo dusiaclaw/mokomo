@@ -161,7 +161,7 @@ class Trip {
       { kind: 'home', at: HOME.at, up: 6, name: t('Home'), pic: icon('home'), go: { q: HOME } },
       { kind: 'arcade', at: ARCADE.at, up: 6, name: t('Arcade'), pic: icon('arcade'), go: { q: ARCADE } },
       { kind: 'port', at: PORT.at, up: 4, name: t('Port'), pic: icon('port'), go: { q: PORT } },
-      ...SPRINGS.map((at, i) => ({ kind: 'spring', at, up: 1, name: t(['Village spring', 'Beach spring', 'Volcano spring'][i]), pic: icon('drop'), go: { spring: i } })),
+      ...SPRINGS.map((at, i) => ({ kind: 'spring', at, up: 1, name: t(['City fountain', 'Beach spring', 'Volcano spring', 'Forest spring', 'Mountain spring'][i]), pic: icon('drop'), go: { spring: i } })),
       ...S.mastersIn(pool).map(q => ({ kind: 'temple', at: q.at, up: 13, name: t(q.temple), note: `${q.name} · ${t('Lv {0}', q.lv)}`, el: q.el, won: !!save.medals[q.el], pic: `<img src="${medalOf(q.el)}" alt="">`, go: { q } })),
       ...world.people.map(q => ({ kind: 'trainer', at: [q.x, q.z], up: 1, name: q.tr.name, note: `${t('Trainer')} · ${t('Lv {0}', q.tr.lv)}`, el: q.tr.el, won: !!save.badges[q.tr.el], pic: icon('person'), go: { person: q } }))];
     const [mx, my] = onMap(world.pos.x, world.pos.z), spots = all.map(p => onMap(...p.at, p.up));
@@ -278,7 +278,7 @@ class Trip {
   /** The three Moki of the team, top left. */
   team() { const s = this.save, html = `<b>${ui.esc(s.name)}</b><span>${t('{0} of {1} Moki', count(s), total(s))}</span><div>${s.team.map(c => { const m = s.caught[c]; return `<figure class="${m.hp < 0.03 ? 'out' : ''}"><img src="${thumb(c)}" alt="${MOKI[c].name}"><i><u style="width:${Math.round(m.hp * 100)}%" class="${m.hp < 0.25 ? 'low' : m.hp < 0.5 ? 'mid' : ''}"></u></i><small>${t('Lv {0}', m.lv)}</small></figure>`; }).join('')}</div>`, box = $('.mine', this.box); if (box && box.innerHTML !== html && this.mine !== html) { this.mine = html; box.innerHTML = html; } }
   say(big, small = '', ms = 2200) { const b = $('.banner', this.box); if (!b) return; b.innerHTML = `<strong class="small">${big}</strong>${small ? `<p>${small}</p>` : ''}`; clearTimeout(this.quiet); this.quiet = setTimeout(() => { b.innerHTML = ''; }, ms); }
-  enter(r) { const R = S.REGIONS[r]; this.say(t(R.name), `${t('Here live:')} ${R.els.filter(e => ui.visible().some(c => typesOf(MOKI[c]).includes(e))).map(ui.elChip).join(' ')}`, 3400); this.tune(r); this.store(); }
+  enter(r) { const R = S.REGIONS[r], els = [...new Set(S.startersIn(ui.visible()).filter(c => S.regionsOf(c).includes(r)).flatMap(c => typesOf(MOKI[c])))]; this.say(t(R.name), els.length ? `${t('Here live:')} ${els.map(ui.elChip).join(' ')}` : t('No wild Moki here. The fountain heals your team.'), 3400); this.tune(r); this.store(); }
   /** The music of a region. It goes on where it was after a battle or a walk, and changes when a song has been heard long enough. */
   tune(r) { this.hush(); this.region = r; const { songs } = S.REGIONS[r]; goOnMusic(this.held[r], songs, songs[0]); }
   hush() { if (this.region) (this.held ??= {})[this.region] = holdMusic(); this.held ??= {}; this.region = null; }
@@ -307,7 +307,7 @@ class Trip {
     ui.endFight(); if (!w.tr) this.world.remove(w); else if (!w.won) this.restore(w); if (!this.open) return; ui.full(); this.mine = ''; this.build(); this.fight = null; const after = () => this.growing(ripe, () => { if (w.crowned) w.master ? this.ending() : this.champion(); else this.full(); });
     if (this.hall) { this.inside(); ui.stage.startGame(this.hall); this.hall.resume({ input: this.input }); this.lead(); this.team(); this.tune(this.world.region); this.store(); return after(); }
     lost &&= !w.tr; ui.stage.startGame(this.world);
-    if (lost) { for (const m of Object.values(this.save.caught)) m.hp = 1; this.world.toSpring(this.save.spring); this.world.region = 'meadow'; }
+    if (lost) { for (const m of Object.values(this.save.caught)) m.hp = 1; this.world.toSpring(this.save.spring); this.world.region = 'city'; }
     this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.lead(); this.team(); this.world.other = 0; this.tune(this.world.region); this.store();
     if (lost) { sfx.heal(); this.say(t('Back at the spring'), t('Everybody is fit again!'), 2800); } else after();
   }

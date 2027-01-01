@@ -16,7 +16,7 @@ import { PORT, onPier } from './port.js';
 import { ARCADE } from './arcade.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const AIR = { meadow: ['#d3ebf2', '#8ec9ec', '#3f8fd2', '#fff3d8', 2.7], beach: ['#dff3f4', '#7fd0ee', '#2c86cf', '#fff6dc', 3], volcano: ['#c98468', '#8a5560', '#38304a', '#ffc79a', 2.4] }; // haze, sky, top of the sky, sunlight and its strength
+const AIR = { meadow: ['#d3ebf2', '#8ec9ec', '#3f8fd2', '#fff3d8', 2.7], beach: ['#dff3f4', '#7fd0ee', '#2c86cf', '#fff6dc', 3], city: ['#d6eaf4', '#93c9ee', '#3f86cf', '#fff3d8', 2.7], forest: ['#cfe6d2', '#86bcc8', '#37709f', '#eaf6cf', 2.3], hollow: ['#a99fbf', '#6f6798', '#2c2650', '#d9ccff', 2], mountain: ['#eef6fb', '#b9d9f2', '#6aa3d8', '#eef6ff', 2.6], volcano: ['#c98468', '#8a5560', '#38304a', '#ffc79a', 2.4] }; // haze, sky, top of the sky, sunlight and its strength
 const RUN = 6.4;
 // Settings: how much is drawn. shadow: sharpness, reach: how far around the player there are shadows, haze: where the mist begins and ends, people: how far away trainers are drawn, trees: do they have shadows, hide: leave out what is behind the mist, calm: from how far away Moki move only in every second picture, shadows: 2 = new shadows only in every second picture
 const DETAIL = {
