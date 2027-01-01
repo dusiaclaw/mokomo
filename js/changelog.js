@@ -19,6 +19,15 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.07', '2027-01-01', [
+    'Improvement · On a phone, almost every screen and window now fits without scrolling up and down.',
+    'Improvement · After a Safari battle, a table shows what each Mok has got: experience, level and new attacks.',
+    'Improvement · The list of floors in the museum is simpler: the artist and the number of Moki.',
+  ], [
+    'Ulepszenie · Na telefonie prawie każdy ekran i okno mieści się teraz bez przewijania w górę i w dół.',
+    'Ulepszenie · Po walce w Safari tabela pokazuje, co dostał każdy Mok: doświadczenie, poziom i nowe ataki.',
+    'Ulepszenie · Lista pięter w muzeum jest prostsza: artysta i liczba Moków.',
+  ]],
   ['1.06', '2027-01-01', [
     'Improvement · In a Moki Cup against the computer, the computer gets its Mok by lot.',
     'Improvement · The progress of a download or update is shown in percent.',

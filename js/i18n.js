@@ -227,6 +227,9 @@ export const PL = {
   // Moki Park and the second ten games
   'Surprise me': 'Zaskocz mnie',
   'Moki Cup': 'Puchar Moki',
+  'Experience': 'Doświadczenie',
+  'Level': 'Poziom',
+  'New attack': 'Nowy atak',
   'The computer gets a Mok by lot.': 'Komputer dostaje wylosowanego Moka.',
   'Go on with the cup': 'Graj dalej o puchar',
  
@@ -733,7 +736,7 @@ export const PL = {
   'Trainers have teams of three. Win a badge from each of them.': 'Trenerzy mają drużyny po trzy Moki. Zdobądź odznakę od każdego z nich.',
   'Give up': 'Poddaj się',
   '{0} sends {1}!': '{0} wysyła: {1}!',
-  'Experience: up to {0} points': 'Doświadczenie: do {0} punktów',
+  
   'You know {0} already. Your friend gets {1} points more.': '{0} to twój znajomy Mok. Dostaje dodatkowe punkty: {1}.',
   'A new badge!': 'Nowa odznaka!',
   'Won {0} times': 'Liczba zwycięstw: {0}',
@@ -827,8 +830,8 @@ export const PL = {
   '{0} does not want to be in the book yet.': '{0} nie chce jeszcze trafić do szkicownika.',
   'Yes!': 'Tak!',
   '{0} likes the picture and turns into a page!': '{0} lubi ten rysunek i zamienia się w kartkę!',
-  '{0} is now level {1}!': '{0} ma teraz poziom {1}!',
-  '{0} has learned {1}!': '{0} zna nowy atak: {1}!',
+  
+  
   '{0} comes along with you.': '{0} idzie z tobą.',
   '{0} waits in the sketchbook.': '{0} czeka w szkicowniku.',
   'All tired out': 'Brak sił',
