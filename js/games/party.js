@@ -13,6 +13,7 @@ import { songPage, trackPage, songName } from './choose.js';
 import { showResults } from './results.js';
 import { clipOn } from './clips.js';
 import { t } from '../i18n.js';
+import { phone, wantUpright } from '../turn.js';
 import { MOKI, ARENAS, typesOf } from '../data.js';
 import { sfx, rotateMusic, ARENA_SONGS, stopMusic, menuMusic } from '../audio.js';
 
@@ -149,9 +150,13 @@ class Match {
     const plate = i => `<div class="who p${i}" style="--c:${COLORS[i]}"><img src="${ui.thumbs()[s.cids[i]] || ''}" alt=""><div><b>${MOKI[s.cids[i]].name}</b><span>${names[i]}</span></div><strong class="pts num"></strong><i class="pips">${g.best > 1 ? '<u></u>'.repeat(Math.ceil(g.best / 2)) : ''}</i></div>`;
     screen.innerHTML = `<div class="game g-${g.id}"><div class="hud">${plate(0)}<div class="clock num" hidden></div>${extra.solo ? '' : plate(1)}</div><div class="over"></div><div class="tools"><button id="snd">${ui.soundWord()}</button><button id="quit">${t('Leave')}</button></div><div class="banner" aria-live="assertive"></div></div>`;
     this.box = $('.game', screen); this.pts = [...screen.querySelectorAll('.pts')]; this.clock = $('.clock', screen);
-    this.input = new Input(this.box, { alone: s.alone || extra.solo, remote: extra.remote, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
+    // two players on one phone sit around it: at the west and east end ('we'), side by side ('side') or at the north and south end ('ns')
+    const alone = s.alone || extra.solo || extra.remote, seat = !alone && phone() ? g.seat || 'we' : '';
+    if (seat) this.box.classList.add('duo', `seat-${seat}`);
+    this.input = new Input(this.box, { seat, brake: g.id === 'kart' ? t('Brake') : '', alone: s.alone || extra.solo, remote: extra.remote, pad: g.pad, act: g.act ? t(g.act) : '', onPress: (i, name, time) => this.world?.press?.(i, name, time) });
     this.world = new Game(ui.stage, { arena: g.tracks || g.own ? null : g.songs ? SONGS[s.song].arena : g.arena, cids: s.cids, cpu, input: this.input, hud: this, song: s.song, levels: [0, 1].map(i => levelNow(g, s, i, extra.solo)), names, pool: ui.visible(), thumbs: ui.thumbs(), track: s.track, box: this.box, over: $('.over', screen), prefs: s, store: ui.store, ...extra });
-    ui.stage.startGame(this.world);
+    this.world.seat = seat; if (seat === 'side') this.world.strip = Math.round(Math.min(130, innerHeight * 0.32));
+    ui.stage.startGame(this.world); wantUpright(seat === 'ns');
     if (extra.remote) online.matchStarted(g, this.input);
     $('#snd', screen).onclick = () => { this.hold(); ui.askSound(screen, () => this.go()); }; $('#quit', screen).onclick = () => this.askLeave();
     this.esc = e => { if (e.key === 'Escape' && !$('dialog[open]')) this.askLeave(); }; addEventListener('keydown', this.esc);
@@ -166,7 +171,7 @@ class Match {
   /** A short word that flies up over a place in the world. */
   pop(pos, text, cls = '') {
     const w = this.world, v = pos.clone().project(w.cam), e = document.createElement('div');
-    e.className = `pop ${cls}`; e.style.left = (v.x + 1) / 2 * innerWidth + 'px'; e.style.top = (1 - v.y) / 2 * innerHeight + 'px'; e.textContent = text; this.box.append(e); setTimeout(() => e.remove(), 1200);
+    e.className = `pop ${cls}`; e.style.left = (v.x + 1) / 2 * innerWidth + 'px'; e.style.top = (1 - v.y) / 2 * (innerHeight - (w.strip || 0)) + 'px'; e.textContent = text; this.box.append(e); setTimeout(() => e.remove(), 1200);
   }
   async wait(ms) { const n = this.world.o.rate || 1; let left = ms / n; while (left > 0 && this.open) { await pause(Math.min(50, left)); if (!this.world.paused) left -= 50; } return this.open; }
 
@@ -216,5 +221,5 @@ class Match {
     });
   }
   leave() { this.close(); match = null; ui.leave(); }
-  close() { online.matchEnded(); this.open = false; this.stop?.(); removeEventListener('keydown', this.esc); this.input.close(); this.wake?.release().catch(() => {}); stopMusic(); ui.stage.hide(); screen.innerHTML = ''; }
+  close() { wantUpright(false); online.matchEnded(); this.open = false; this.stop?.(); removeEventListener('keydown', this.esc); this.input.close(); this.wake?.release().catch(() => {}); stopMusic(); ui.stage.hide(); screen.innerHTML = ''; }
 }

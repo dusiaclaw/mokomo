@@ -5,9 +5,9 @@ const ARROW = { left: '←', down: '↓', up: '↑', right: '→' };
 
 export class Input {
   /** alone: both halves of the keyboard and the whole screen belong to player 0. onPress(player, name, time) hears every press. */
-  constructor(box, { alone = false, pad = 'stick', act = '', onPress, remote = false } = {}) {
+  constructor(box, { alone = false, pad = 'stick', act = '', onPress, remote = false, seat = '', brake = '' } = {}) {
     alone ||= remote; // remote: player 2 is on another device, so the whole keyboard and screen here are player 1's
-    Object.assign(this, { alone, onPress, box, on: true });
+    Object.assign(this, { alone, onPress, box, on: true, seat: alone ? '' : seat, brake });
     this.held = [new Map(), new Map()]; this.hits = [false, false]; this.stick = [null, null];
     this.down = e => this.key(e, true); this.up = e => this.key(e, false);
     this.blur = () => { this.held.forEach(h => h.clear()); this.stick = [null, null]; };
@@ -31,10 +31,12 @@ export class Input {
   }
   pads(kind, act) {
     if (this.pad || kind === 'none') return; // none: the game has buttons of its own
-    this.pad = document.createElement('div'); this.pad.className = `pads ${kind} ${this.alone ? 'alone' : ''}`;
+    this.pad = document.createElement('div'); const keys = this.seat === 'ns' && kind === 'stick'; // upright, one player at each end: buttons instead of a stick
+    this.pad.className = `pads ${keys ? 'keys' : kind} ${this.alone ? 'alone' : ''}`;
+    const key = (k, s) => `<button data-k="${k}" aria-label="${k}">${s}</button>`;
     for (const i of this.alone ? [0] : [0, 1]) {
       const h = document.createElement('div'); h.className = 'half p' + i;
-      h.innerHTML = kind === 'arrows' ? Object.entries(ARROW).map(([k, s]) => `<button data-k="${k}" aria-label="${k}">${s}</button>`).join('') : `<div class="zone"><i></i></div><button data-k="act">${act}</button>`;
+      h.innerHTML = kind === 'arrows' ? Object.entries(ARROW).map(([k, s]) => key(k, s)).join('') : keys ? key('left', '◀') + key('right', '▶') + (this.brake ? `<button data-k="down">${this.brake}</button>` : '') + `<button data-k="act">${act}</button>` : `<div class="zone"><i></i></div><button data-k="act">${act}</button>`;
       h.querySelectorAll('button').forEach(b => {
         const off = e => { this.held[i].delete('t' + e.pointerId); b.classList.remove('on'); };
         b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); this.press(i, b.dataset.k, 't' + e.pointerId, e.timeStamp); };

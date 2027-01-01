@@ -19,6 +19,15 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.02', '2027-01-01', [
+    'Improvement · Two players on one phone: in arena games they sit at the two short ends, each with the joystick under the left hand.',
+    'Improvement · Two players on one phone: Dance-Off, Tower Climb and Moki Kart are played upright, one player at each end.',
+    'Improvement · Two players on one phone: Beach Volley and Sky Flight have their buttons under the picture, so fingers do not cover the game.',
+  ], [
+    'Ulepszenie · Dwóch graczy na jednym telefonie: w grach na arenie siedzą przy krótszych bokach, każdy z joystickiem pod lewą ręką.',
+    'Ulepszenie · Dwóch graczy na jednym telefonie: Dance-Off, Tower Climb i Moki Kart gra się w pionie, po jednym graczu z każdej strony.',
+    'Ulepszenie · Dwóch graczy na jednym telefonie: Beach Volley i Sky Flight mają przyciski pod obrazem, więc palce nie zasłaniają gry.',
+  ]],
   ['1.01', '2026-12-31', [
     'Improvement · New players start with a random Mok as their fighter, so there is no starter to choose first.',
     'Improvement · On a phone in landscape, the battle bars and the attack menu are smaller, so you see more of the battle.',

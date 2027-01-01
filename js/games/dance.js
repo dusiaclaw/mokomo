@@ -30,8 +30,8 @@ export default class Dance extends World {
     else { const p = await playOnce(this.song.file, this.song.at, secs, 0.6); if (!this.live) return p.stop(); this.play = p; }
     this.secs = secs;
   }
-  onPause(on) { this.held ??= 0; if (on) { this.heldAt = this.play?.now(); this.play?.stop(); } else if (this.play) { // go on from the same place in the song
-    const from = this.heldAt; this.play = { now: () => from, stop() {} };
+  onPause(on) { this.held ??= 0; if (on) { this.heldAt = this.play?.now(); this.play?.stop(); } else if (this.play && this.heldAt !== undefined) { // go on from the same place in the song
+    const from = this.heldAt; this.heldAt = undefined; this.play = { now: () => from, stop() {} };
     playOnce(this.song.file, this.song.at + Math.max(0, from - 1), this.secs - from + 1, 0.5).then(p => { this.play = { now: () => p.now() + Math.max(0, from - 1), stop: () => p.stop() }; }); } }
   close() { this.play?.stop(); this.c.remove(); }
 
@@ -99,12 +99,17 @@ export default class Dance extends World {
   }
   /** The dancers stand between the lanes on a wide screen and above them on a tall one. */
   views(w, h) {
+    if (this.seat === 'ns') { // the dancers have a band in the middle and face south
+      const mid = Math.round(h * 0.2), c = this.cam; c.aspect = w / mid; c.fov = this.fov;
+      c.position.copy(this.aim).add(this.eye.clone().sub(this.aim).setLength(7.5)); c.lookAt(this.aim); return [{ cam: c, x: 0, y: Math.round((h - mid) / 2), w, h: mid }];
+    }
     const v = super.views(w, h), tall = w < h * 1.15, c = this.cam, room = tall ? 1 : Math.max(0.3, 1 - 2 * (this.lanes(w, h)[0].w / w + 0.02));
     const far = Math.max(2.25 / room / (Math.tan(this.fov * Math.PI / 360) * c.aspect), tall ? 9 : 7); c.position.copy(this.aim).add(this.eye.clone().sub(this.aim).setLength(Math.min(far, 14)));
     c.lookAt(this.aim); v[0].off = tall ? 0.27 : 0.03; return v;
   }
   /** Where the lanes are: beside the dancers on a wide screen, under them on a tall one. */
   lanes(w, h) {
+    if (this.seat === 'ns') { const size = Math.min(w - 10, 420); return [0, 1].map(() => ({ x: (w - size) / 2, w: size, top: 0, y: h - 138, one: size / 4 })); } // in each player's own half
     const tall = w < h * 1.15, size = tall ? Math.min(w / 2 - 10, 380) : Math.min(w * 0.27, 330), low = this.o.input.pad ? 0.8 : 0.88;
     return [0, 1].map(i => ({ x: tall ? (i ? w - size - 5 : 5) : (i ? w - size - w * 0.02 : w * 0.02), w: size, top: tall ? h * 0.42 : Math.max(76, h * 0.14), y: h * low, one: size / 4 }));
   }
@@ -112,10 +117,13 @@ export default class Dance extends World {
     const { c, g } = this, r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
     g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); if (!this.live) return;
     const arrow = (x, y, s, lane, fill, line = '#14202699') => { g.save(); g.translate(x, y); g.rotate(TURN[lane]); g.scale(s, s); g.beginPath(); g.moveTo(-0.42, 0); g.lineTo(0.02, -0.42); g.lineTo(0.02, -0.17); g.lineTo(0.42, -0.17); g.lineTo(0.42, 0.17); g.lineTo(0.02, 0.17); g.lineTo(0.02, 0.42); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 0.1; g.strokeStyle = line; g.stroke(); if (fill) { g.fillStyle = fill; g.fill(); } g.restore(); };
-    this.lanes(w, h).forEach((L, i) => {
-      const s = this.st[i], q = L.one; g.fillStyle = '#141f25b8'; g.beginPath(); g.roundRect(L.x, L.top, L.w, h - L.top + 20, 16); g.fill(); g.fillStyle = COLORS[i]; g.fillRect(L.x + 12, L.top, L.w - 24, 4);
+    const ns = this.seat === 'ns', tall = ns ? Math.round((h - h * 0.2) / 2) : h;
+    this.lanes(w, tall).forEach((L, i) => {
+      g.save(); if (ns && i) { g.translate(w, tall); g.rotate(Math.PI); } else if (ns) g.translate(0, h - tall);
+      const h2 = tall;
+      const s = this.st[i], q = L.one; g.fillStyle = '#141f25b8'; g.beginPath(); g.roundRect(L.x, L.top, L.w, h2 - L.top + (ns ? 0 : 20), 16); g.fill(); g.fillStyle = COLORS[i]; g.fillRect(L.x + 12, L.top, L.w - 24, 4);
       for (let k = 0; k < 4; k++) { const x = L.x + q * (k + 0.5), v = s.glow[k]; if (v > 0) { g.globalAlpha = Math.min(1, v) * 0.55; g.fillStyle = TINT[k]; g.fillRect(L.x + q * k + 2, L.y - q * 1.6, q - 4, q * 2.2); g.globalAlpha = 1; } arrow(x, L.y, q * (0.86 + Math.min(0.2, v * 0.16)), k, '#2b3b43', '#8fa3aa'); s.glow[k] = Math.max(0, v - dt * 4.5); }
-      g.save(); g.beginPath(); g.rect(L.x, L.top + 4, L.w, h); g.clip();
+      g.save(); g.beginPath(); g.rect(L.x, L.top + 4, L.w, h2); g.clip();
       const see = this.lvl[i].see, yOf = at => L.y - (at - this.at) / see * (L.y - L.top), xOf = lane => L.x + q * (lane + 0.5), shown = []; for (const n of this.notes[i]) { if ((n.at - this.at) / see > 1.1) break; if ((n.end || n.at) - this.at < -0.25 * see || (n.hit > 0 && !n.on && !n.lost)) continue; shown.push(n); }
       for (const n of shown) if (n.end) { // the tail of a long arrow
         const from = n.on ? L.y : yOf(n.at), to = yOf(n.end), x = xOf(n.lane), wide = q * 0.4; if (from <= to) continue; g.globalAlpha = n.hit < 0 || n.lost ? 0.22 : n.on ? 1 : 0.8; const c = g.createLinearGradient(0, to, 0, from); c.addColorStop(0, TINT[n.lane]); c.addColorStop(1, n.on ? '#ffffff' : TINT[n.lane]);
@@ -124,6 +132,7 @@ export default class Dance extends World {
       for (const n of shown) { if (n.lost) continue; g.globalAlpha = n.hit < 0 ? 0.25 : 1; arrow(xOf(n.lane), n.on ? L.y : yOf(n.at), q * (n.on ? 0.98 : 0.86), n.lane, n.on ? '#ffffff' : TINT[n.lane], n.on ? TINT[n.lane] : undefined); } g.restore(); g.globalAlpha = 1;
       g.textAlign = 'center'; g.fillStyle = s.color || '#fff'; if (s.wordT > 0) { s.wordT = Math.max(0, s.wordT - dt * 1.6); g.globalAlpha = Math.min(1, s.wordT * 2); g.font = `800 ${q * 0.52}px Grandstander`; g.strokeStyle = '#141f25'; g.lineWidth = 6; g.lineJoin = 'round'; const y = L.y - q * 1.25 - (1 - s.wordT) * 14; g.strokeText(s.word, L.x + L.w / 2, y); g.fillText(s.word, L.x + L.w / 2, y); g.globalAlpha = 1; }
       if (s.row >= 5) { g.fillStyle = '#ffd76a'; g.font = `800 ${q * 0.42}px Grandstander`; const y = L.top + q * 0.6; g.strokeStyle = '#141f25'; g.lineWidth = 6; const x = t('{0} in a row', s.row); g.strokeText(x, L.x + L.w / 2, y); g.fillText(x, L.x + L.w / 2, y); }
+      g.restore();
     });
   }
   /** For the results window (results.js). */

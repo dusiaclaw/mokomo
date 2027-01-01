@@ -71,8 +71,8 @@ export default class Kart extends World {
   }
   close() { this.karts.forEach(k => k.dispose()); }
   views(w, h) {
-    const tall = w < h, W = tall ? w : Math.floor(w / 2), H = tall ? Math.floor(h / 2) : h;
-    return this.cams.map((c, i) => { const a = this.a[i], yaw = a.yaw ?? a.face; a.look = a.look === null || a.look === undefined ? yaw : a.look + Math.atan2(Math.sin(yaw - a.look), Math.cos(yaw - a.look)) * 0.12; a.wide = (a.wide || 0) + ((a.boost > 0 ? 9 : 0) - (a.wide || 0)) * 0.1; c.fov = 60 + a.wide; c.aspect = W / H; c.position.set(a.pos.x - Math.sin(a.look) * 6.4, 3.5, a.pos.z - Math.cos(a.look) * 6.4); c.lookAt(a.pos.x + Math.sin(a.look) * 5, 0.9, a.pos.z + Math.cos(a.look) * 5); return { cam: c, x: tall ? 0 : i * W, y: tall ? (1 - i) * H : 0, w: W, h: H }; });
+    const ns = this.seat === 'ns', tall = ns || w < h, W = tall ? w : Math.floor(w / 2), H = tall ? Math.floor(h / 2) : h;
+    return this.cams.map((c, i) => { const a = this.a[i], yaw = a.yaw ?? a.face; a.look = a.look === null || a.look === undefined ? yaw : a.look + Math.atan2(Math.sin(yaw - a.look), Math.cos(yaw - a.look)) * 0.12; a.wide = (a.wide || 0) + ((a.boost > 0 ? 9 : 0) - (a.wide || 0)) * 0.1; c.fov = 60 + a.wide; c.aspect = W / H; c.up.set(0, ns && i ? -1 : 1, 0); c.position.set(a.pos.x - Math.sin(a.look) * 6.4, 3.5, a.pos.z - Math.cos(a.look) * 6.4); c.lookAt(a.pos.x + Math.sin(a.look) * 5, 0.9, a.pos.z + Math.cos(a.look) * 5); return { cam: c, x: tall ? 0 : i * W, y: tall ? (ns ? i : 1 - i) * H : 0, w: W, h: H }; });
   }
   ending(w) { const a = this.a[w]; if (a) this.fx.burst(a.pos.clone().setY(2), 'heart', { n: 40, speed: 5 }); }
   think(i, dt) {
