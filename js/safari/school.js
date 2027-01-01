@@ -74,7 +74,7 @@ export class Classroom {
     p.x = clamp(p.x + inp.x * 4.6 * dt, -BROAD, BROAD); p.z = clamp(p.z - inp.y * 4.6 * dt, -3.4, LONG + 0.6);
     const d = Math.hypot(p.x - SEAT.x, p.z - SEAT.z);
     for (const [x, z] of DESKS) { const dx = p.x - x, dz = p.z - (z - 0.6), e = Math.hypot(dx, dz) || 0.01; if (e < 0.75) { p.x = x + dx / e * 0.75; p.z = z - 0.6 + dz / e * 0.75; } }
-    if (d > 2) this.rest = false; if (d < 0.8 && !this.rest) { this.sat = dt; this.face = PI; p.set(SEAT.x, 0, SEAT.z + 0.05); } else if (p.z > LONG + 0.3) this.o.on.leave();
+    if (d > 2) this.rest = false; if ((d < 0.8 && !this.rest) || (inp.hit && d < 2.4)) { this.sat = dt; this.face = PI; p.set(SEAT.x, 0, SEAT.z + 0.05); } else if (p.z > LONG + 0.3) this.o.on.leave();
   }
   tick(raw) {
     const dt = Math.min(0.05, raw), busy = this.paused || !this.live, p = this.pos; this.t += dt; if (!busy) this.step(dt); if (!this.live) return;

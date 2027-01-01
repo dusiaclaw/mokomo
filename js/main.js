@@ -584,6 +584,7 @@ let wake = null;
 function beginFight(o) { closeChoice(); fight?.close(); fight = o instanceof Fight ? o : new Fight(o); fight.start(); }
 
 const LEAD = 350; // ms between the host working out a turn and both devices starting it: time for the message to arrive
+const phoneColumns = matchMedia('(orientation:landscape) and (max-height:500px)'); // the same rule as in css/style.css
 class Fight {
   constructor({ st, side, arena, at, net: n }) {
     Object.assign(this, { st, side, arena, at, net: n, picks: [null, null], again: [false, false], open: true, busy: true, queue: [] });
@@ -604,7 +605,13 @@ class Fight {
     $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => askSound(arenaEl);
     this.plates = [$('.plate.me', arenaEl), $('.plate.foe', arenaEl)]; this.cursor = 0; this.keys = e => this.key(e); addEventListener('keydown', this.keys);
     this.shown = this.st.f.map(f => ({ hp: f.hp, max: f.max }));
-    this.fit = () => { const h = $('.dock', arenaEl).offsetHeight; arenaEl.style.setProperty('--dock', h + 'px'); stage.bottom = h; stage.signs = this.plates.map(p => p.getBoundingClientRect()); };
+    this.fit = () => {
+      const dock = $('.dock', arenaEl), h = dock.offsetHeight, moves = $('.moves', dock); arenaEl.style.setProperty('--dock', h + 'px');
+      if (phoneColumns.matches) { // a phone held sideways: the attacks and the card have their own columns, the fight is shown between them
+        stage.bottom = 0; stage.signs = [];
+        if (h) stage.between(Math.round(moves.getBoundingClientRect().right), Math.round(innerWidth - $('.screen', dock).getBoundingClientRect().left)); else stage.between();
+      } else { stage.between(); stage.bottom = h; stage.signs = this.plates.map(p => p.getBoundingClientRect()); }
+    };
     this.ro = new ResizeObserver(this.fit); this.ro.observe($('.dock', arenaEl));
     [0, 1].forEach(w => this.drawPlate(w)); this.drawMoves(false); this.say('');
     navigator.wakeLock?.request('screen').then(w => { this.open ? wake = w : w.release(); }).catch(() => {});
@@ -721,7 +728,7 @@ class Fight {
     stopMusic();
     if (winner >= 0) stage.victory(this.near(winner)); else stage.setShot('orbit');
     winner < 0 ? sfx.down() : won ? sfx.win() : sfx.lose();
-    $('.dock', arenaEl).hidden = true; this.plates[0].hidden = this.plates[1].hidden = true; stage.bottom = 0;
+    $('.dock', arenaEl).hidden = true; this.plates[0].hidden = this.plates[1].hidden = true; stage.bottom = 0; stage.between();
     const m = winner >= 0 && MOKI[this.st.f[winner].cid].name;
     this.endText = [winner < 0 ? t('Draw!') : won ? t('You win!') : t('You lose'), winner < 0 ? t('Both Moki are down.') : t('{0} takes the arena.', m)];
     this.endButtons();
@@ -746,7 +753,7 @@ class Fight {
   lost(name) {
     stopMusic(); this.open = false; clearTimeout(this.idle);
     if (this.over) { this.open = true; this.net = null; this.endButtons(t('{0} has left.', name)); return; }
-    stage.setShot('orbit'); $('.dock', arenaEl).hidden = true;
+    stage.setShot('orbit'); $('.dock', arenaEl).hidden = true; stage.between();
     this.banner(t('Connection lost'), `<p>${esc(t('{0} is no longer connected.', name))}</p><div class="acts"><button class="btn main" id="back">${t('Back')}</button></div>`);
     $('#back', arenaEl).onclick = () => this.leave();
   }

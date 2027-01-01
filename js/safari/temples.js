@@ -133,7 +133,7 @@ export class Hall {
     p.x = clamp(p.x + inp.x * 5.4 * dt, -BROAD, BROAD); p.z = clamp(p.z - inp.y * 5.4 * dt, -LONG + 0.5, LONG + 0.6);
     const off = (x, z, r) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = x + dx / d * r; p.z = z + dz / d * r; } return d; }; for (const s of [-1, 1]) for (const z of [3, -2.6]) off(s * 4.9, z, 1.15); off(-1.85, -6.4, 1.1); off(1.9, -6.3, 0.9);
     const d = off(0, -5.4, 0.95), dx = p.x + Math.sin(this.face + 1.9) * 1.3 - a.pos.x, dz = p.z + Math.cos(this.face + 1.9) * 1.3 - a.pos.z, e = Math.hypot(dx, dz), v = e > (this.chase ? 0.3 : 1.4) ? Math.min(7, e * 5) : 0; this.chase = v > 0; a.moving = Math.min(1, v / 4); if (v) { a.pos.x += dx / e * v * dt; a.pos.z += dz / e * v * dt; a.face = Math.atan2(dx, dz); } a.pos.y = a.floor = this.high(a.pos); p.y = this.high(p);
-    if (d > 3.4) this.met = false; if (d < 2.4 && !this.met) { this.met = true; return this.o.on.talk(); } if (p.z > LONG + 0.3) this.o.on.leave();
+    if (d > 3.4) this.met = false; if (d < 4 && inp.hit) { this.met = true; return this.o.on.talk(); } if (d < 2.4 && !this.met) { this.met = true; return this.o.on.talk(); } if (p.z > LONG + 0.3) this.o.on.leave();
   }
   high(p) { return Math.hypot(p.x, p.z + 5.6) < 3.1 ? 0.28 : 0.02; }
   tick(raw) {

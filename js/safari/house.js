@@ -104,6 +104,7 @@ export class Home {
     p.x = clamp(p.x + inp.x * 4.6 * dt, -BROAD + 0.4, BROAD - 0.4); p.z = clamp(p.z - inp.y * 4.6 * dt, -LONG + 0.6, LONG + 0.6);
     for (const [x, z, w, d] of SOLID) { const dx = p.x - x, dz = p.z - z, ox = w + 0.3 - Math.abs(dx), oz = d + 0.3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += Math.sign(dx || 1) * ox; else p.z += Math.sign(dz || 1) * oz; } }
     if (this.met && Math.hypot(p.x - STATIONS[this.met][0], p.z - STATIONS[this.met][1]) > 1.6) this.met = null;
+    if (inp.hit) { const [name, [x, z]] = Object.entries(STATIONS).sort(([, a], [, b]) => Math.hypot(p.x - a[0], p.z - a[1]) - Math.hypot(p.x - b[0], p.z - b[1]))[0]; if (Math.hypot(p.x - x, p.z - z) < 2.2) { this.met = name; this.speed = 0; this.face = name === 'pc' ? -PI / 2 : PI; return this.o.on[name](); } }
     for (const [name, [x, z]] of Object.entries(STATIONS)) if (this.met !== name && Math.hypot(p.x - x, p.z - z) < 0.85) { this.met = name; this.speed = 0; this.face = name === 'pc' ? -PI / 2 : PI; return this.o.on[name](); }
     if (p.z > LONG + 0.3) this.o.on.leave();
   }

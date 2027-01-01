@@ -111,11 +111,12 @@ export class Safari {
     if (go > 0.05) { this.face += turnTo(this.face, Math.atan2(mx, mz)) * (1 - Math.exp(-12 * dt)); this.yaw -= inp.x * dt * 1.35; }
     this.speed += (go - this.speed) * (1 - Math.exp(-10 * dt)); const y0 = ground(p.x, p.z), v = RUN * (y0 < 0.1 ? 0.6 : 1) * dt; mx *= v; mz *= v;
     const ok = (x, z) => { const h = ground(x, z); return inCrater(x, z) || h > -0.4 && (h - y0 < 0.02 || steep(x, z) < 1.25); }; if (ok(p.x + mx, p.z + mz)) { p.x += mx; p.z += mz; } else if (ok(p.x + mx, p.z)) p.x += mx; else if (ok(p.x, p.z + mz)) p.z += mz;
-    this.land.push(p, 0.35); const y = ground(p.x, p.z), air = p.y > y + 0.03; if (inp.hit && !air) { this.vy = 5.6; sfx.whoosh(); } this.vy -= 15 * dt; p.y += this.vy * dt; if (p.y <= y || (!air && this.vy < 0)) { if (this.vy < -3 && air) sfx.tap(); p.y = y; this.vy = 0; }
+    this.land.push(p, 0.35); const y = ground(p.x, p.z), air = p.y > y + 0.03; this.vy -= 15 * dt; p.y += this.vy * dt; if (p.y <= y || (!air && this.vy < 0)) { if (this.vy < -3 && air) sfx.tap(); p.y = y; this.vy = 0; }
     const pit = inCrater(p.x, p.z), [lx, , lz] = LADDER.foot; if (pit && !this.pit) this.o.on.crater?.(); this.pit = pit; if (pit && go > 0.05 && Math.hypot(p.x - lx, p.z - lz) < 1.1 && mx * Math.sin(LADDER.turn) + mz * Math.cos(LADDER.turn) > v * go * 0.3) { this.climb = 0; sfx.tap(); }
     }
     // The Mok keeps up: slowly when it is near, faster when it falls behind
     const a = this.pal, side = this.face + 1.9, tx = p.x + Math.sin(side) * 1.35, tz = p.z + Math.cos(side) * 1.35, dx = tx - a.pos.x, dz = tz - a.pos.z, d = Math.hypot(dx, dz); if (d > 15) this.beside(); else { const want = d > (this.chase ? 0.3 : 1.5) ? Math.min(RUN * 1.3, d * 5) : 0; this.chase = want > 0; a.moving = Math.min(1, want / 4); if (want) { a.pos.x += dx / d * want * dt; a.pos.z += dz / d * want * dt; a.face = Math.atan2(dx, dz); } else if (!go) a.face = Math.atan2(p.x - a.pos.x, p.z - a.pos.z); const q = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (q < 0.95 && q > 0.01) { a.pos.x = p.x + (a.pos.x - p.x) / q * 0.95; a.pos.z = p.z + (a.pos.z - p.z) / q * 0.95; } this.land.push(a.pos, 0.3); a.pos.y = ground(a.pos.x, a.pos.z); }
+    if (inp.hit && this.climb === undefined && this.use()) return;
     this.crowd(dt); if (this.paused) return;
     for (const w of [...this.wild]) { this.roam(w, dt); if (!this.live) return; }
     if (this.wild.length < this.o.many && (this.wait = (this.wait || 0) - dt) < 0) { this.wait = 0.9; this.spawn(); }
@@ -125,6 +126,17 @@ export class Safari {
     if (this.grace <= 0 && Math.hypot(this.school.door[0] - p.x, this.school.door[1] - p.z) < 1.2) return this.o.on.school();
     if (this.grace <= 0 && Math.hypot(this.home.door[0] - p.x, this.home.door[1] - p.z) < 1.2) return this.o.on.home();
     const s = this.land.springs.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.9); if (s !== this.at) { this.at = s; if (s >= 0) this.o.on.spring(s); } this.o.on.step?.(dt, go);
+  }
+  /** The Use / Talk button: whatever is nearest and within reach. Walking into it still works too. */
+  use() {
+    const p = this.pos, on = this.o.on, found = [], near = (x, z, reach, go) => { const d = Math.hypot(x - p.x, z - p.z); if (d < reach) found.push([d / reach, go]); };
+    for (const w of this.wild) if (Math.abs(w.pos.y - p.y) < 1.5) near(w.pos.x, w.pos.z, 4.5, () => on.meet(w));
+    for (const q of this.people) near(q.x, q.z, 3.8, () => { q.met = true; on.trainer(q); });
+    for (const q of this.temples) near(...q.door, 3.2, () => on.temple(q.temple));
+    near(...this.museum.door, 3.2, () => on.museum()); near(...this.school.door, 3.2, () => on.school()); near(...this.home.door, 3.2, () => on.home());
+    this.land.springs.forEach((q, i) => near(q.x, q.z, 4.5, () => { this.at = i; on.spring(i, true); }));
+    if (!found.length) { on.nothing?.(); return false; }
+    found.sort((a, b) => a[0] - b[0])[0][1](); return true;
   }
   /** Up the ladder by itself: from the foot to the edge, then one step onto the rim. */
   climbing(dt) {

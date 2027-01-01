@@ -179,6 +179,10 @@ export class Museum {
     const way = !this.floor && Math.abs(x) < 1.4 ? this.end + 0.4 : this.end - 0.5; p.x = x; p.z = Math.min(z, way); for (const [a, b, r] of this.solid) { const dx = p.x - a, dz = p.z - b, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = a + dx / d * r; p.z = b + dz / d * r; } } p.y = this.high(p);
     const a = this.pal, dx = p.x + Math.sin(this.face + 1.9) * 1.3 - a.pos.x, dz = p.z + Math.cos(this.face + 1.9) * 1.3 - a.pos.z, e = Math.hypot(dx, dz), v = e > (this.chase ? 0.3 : 1.4) ? Math.min(7.5, e * 5) : 0; this.chase = v > 0; a.moving = Math.min(1, v / 4); if (v) { a.pos.x += dx / e * v * dt; a.pos.z = Math.max(a.pos.z + dz / e * v * dt, p.z < BACK + 0.4 ? p.z : BACK + 0.6); a.face = Math.atan2(dx, dz); } for (const [X, Z, r] of this.solid) { const u = a.pos.x - X, w = a.pos.z - Z, d = Math.hypot(u, w) || 0.01; if (d < r) { a.pos.x = X + u / d * r; a.pos.z = Z + w / d * r; } } a.pos.y = a.floor = this.high(a.pos);
     if (!this.floor && p.z > this.end) return this.o.on.leave(); if (this.up && p.x < -6 && p.z < BACK + 0.15) return this.act('up'); if (this.down && p.x > -6 && p.x < -3 && p.z < BACK + 0.5) return this.act('down');
+    if (inp.hit) { // the Use / Talk button looks again at what is nearest, also when it was looked at just now
+      const all = [['lift', Math.hypot(p.x - LIFT, p.z - BACK), 2.4], ...(this.floor ? [] : [['desk', Math.hypot(Math.max(0, Math.abs(p.x) - 1.5), p.z + 3), 2.6]]), ...this.works.map(w => [w.cid, Math.hypot(p.x - w.x, p.z - w.z), w.r + 1.8]), ...this.points.map(w => [w.act, Math.hypot(p.x - w.x, p.z - w.z), w.near + 1.2])].filter(([, d, r]) => d < r).sort((a, b) => a[1] - b[1]);
+      if (all.length) { this.met.add(all[0][0]); return this.act(all[0][0]); }
+    }
     this.close('lift', Math.hypot(p.x - LIFT, p.z - BACK), 1.35, 2.2); if (!this.floor) this.close('desk', Math.hypot(Math.max(0, Math.abs(p.x) - 1.5), p.z + 3), p.z > -3 ? 1.35 : 0, 2.4); for (const w of this.works) this.close(w.cid, Math.hypot(p.x - w.x, p.z - w.z), w.r + 0.55, w.r + 1.5); for (const w of this.points) this.close(w.act, Math.hypot(p.x - w.x, p.z - w.z), w.near, w.away);
   }
   tick(raw) {

@@ -762,24 +762,35 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
 /* the life bar: on a phone the numbers stand beside it, elsewhere under it */
 .plate .line .num{display:block;text-align:right;font-size:15px;font-weight:700}
 @media (max-width:760px){.plate .line .num{font-size:12px}}
-/* A battle on a phone held sideways: life bars top left, attacks bottom left, the card of the attack on the right */
+/* A battle on a phone held sideways: a column with the life bars and the attacks on the left, the card of the attack on the right,
+   and the fight between them (js/main.js tells the picture how wide the columns are) */
 @media (orientation:landscape) and (max-height:500px){
-  #battle .plate{width:210px;padding-bottom:4px}
-  #battle .plate .line{display:flex;align-items:center;gap:8px}#battle .plate .line .hp{flex:1;height:10px;margin:3px 0}#battle .plate .line .num{font-size:12px;font-weight:800;white-space:nowrap}
-  #battle .plate footer{min-height:0}#battle .plate .tags{gap:3px}#battle .plate .tags i{font-size:11px;padding:0 5px}
-  #battle .plate.me{top:calc(max(12px,env(safe-area-inset-top)) + var(--foe,62px) + 6px);bottom:auto;left:max(12px,env(safe-area-inset-left));right:auto}
+  #battle{--l:calc(clamp(150px,20vw,172px) + env(safe-area-inset-left));--r:calc(clamp(200px,27vw,224px) + env(safe-area-inset-right))}
+  #battle:has(.dock:not([hidden])>.menu)::before,#battle:has(.dock:not([hidden])>.menu)::after{content:'';position:absolute;top:0;bottom:0;z-index:-1;background:#1b272d}
+  #battle:has(.dock:not([hidden])>.menu)::before{left:0;width:var(--l)}#battle:has(.dock:not([hidden])>.menu)::after{right:0;width:var(--r)}
+  #battle .plate{width:calc(var(--l) - env(safe-area-inset-left) - 10px);padding-bottom:4px;left:calc(env(safe-area-inset-left) + 5px);right:auto;top:max(6px,env(safe-area-inset-top))}
+  #battle .plate header{gap:5px}#battle .plate .line{display:flex;align-items:center;gap:6px}#battle .plate .line .hp{flex:1;height:10px;margin:3px 0}#battle .plate .line .num{font-size:11px;font-weight:800;white-space:nowrap}
+  #battle .plate footer{min-height:0}#battle .plate .tags{gap:2px}#battle .plate .tags i{font-size:10px;padding:0 4px}
+  #battle .plate.me{top:calc(max(6px,env(safe-area-inset-top)) + var(--foe,56px) + 5px);bottom:auto;left:calc(env(safe-area-inset-left) + 5px);right:auto}
+  #battle:has(.dock>.menu) .tools{top:max(8px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right))}
   #battle:has(.dock>.menu) .tools #snd{display:none}
-  #battle .dock:has(>.menu){height:150px;padding:0;background:none;pointer-events:none}
+  #battle .dock:not([hidden]):has(>.menu){position:absolute;inset:0;height:auto;max-height:none;padding:0;background:none;pointer-events:none}
   #battle .dock:has(>.menu)>*{max-width:none;margin:0}
   #battle .dock .extra{position:static}
-  #battle .dock .say{position:fixed;top:max(14px,env(safe-area-inset-top));left:236px;right:136px;margin:0;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:15px;line-height:1.25}
+  #battle .dock .say{position:absolute;top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);margin:0;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:15px;line-height:1.25}
   #battle .dock .menu{display:contents}
-  #battle .dock .moves{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:196px;display:grid;grid-template-columns:1fr;gap:5px;pointer-events:auto}
-  #battle .dock .moves button{min-height:32px;padding-block:1px}#battle .dock .moves b{font-size:14.5px}
-  #battle .dock .moves button:not(.chosen){background:#34474fd0}#battle .dock .moves .at button:not(.chosen){background:#46606bee}
-  #battle .dock .menu .screen{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:232px;max-height:calc(100dvh - 68px);min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:8px 11px;box-sizing:border-box;opacity:.95;pointer-events:auto}
-  #battle .dock .menu .screen p{font-size:14.5px;line-height:1.28;margin:0}#battle .dock .menu .screen dl{margin:0}#battle .dock .menu .screen .use{flex:none;width:100%;min-height:40px}
-  #battle .dock .extra .btn{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 202px);width:56px;height:46px;padding:0;display:grid;place-items:center;align-content:center;font-size:22px;background:#34474fd0;pointer-events:auto}
-  #battle .dock .extra .btn span{display:none}#battle .dock .extra .btn i{width:40px}
-  #battle .dock .extra #draw{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 51px)}#battle .dock .extra #swap{bottom:max(8px,env(safe-area-inset-bottom))}
+  #battle .dock .moves{position:absolute;left:0;bottom:0;width:var(--l);box-sizing:border-box;padding:0 5px max(6px,env(safe-area-inset-bottom)) calc(env(safe-area-inset-left) + 5px);display:grid;grid-template-columns:1fr;gap:4px;pointer-events:auto}
+  #battle .dock .moves button{min-height:36px;padding-block:1px}#battle .dock .moves b{font-size:14px;line-height:1.1}
+  #battle .dock .menu .screen{position:absolute;right:0;top:56px;bottom:0;width:var(--r);max-height:none;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 10px;box-sizing:border-box;border-radius:0;pointer-events:auto}
+  #battle .dock .menu .screen p{font-size:14px;line-height:1.28;margin:0}#battle .dock .menu .screen dl{margin:0}#battle .dock .menu .screen .use{flex:none;width:100%;min-height:40px}
+  #battle .dock .extra .btn{position:absolute;top:max(8px,env(safe-area-inset-top));bottom:auto;left:auto;width:44px;height:40px;padding:0;display:grid;place-items:center;align-content:center;font-size:20px;background:#34474f;pointer-events:auto}
+  #battle .dock .extra .btn span{display:none}#battle .dock .extra .btn i{width:32px}
+  #battle .dock .extra #draw{right:calc(var(--r) - 50px)}#battle .dock .extra #swap{right:calc(var(--r) - 98px)}
 }
+@media (orientation:landscape) and (max-height:500px){#battle .dock .menu .screen dl{display:flex;flex-wrap:wrap;column-gap:9px;row-gap:0}}
+@media (orientation:landscape) and (max-height:360px){#battle .plate .tags i{font-size:9px;padding:0 3px}#battle .dock .moves{gap:3px}#battle .dock .moves button{min-height:32px}#battle .dock .moves b{font-size:13px}}
+
+/* Safari: the Use / Talk button, on a PC at the bottom right, on a phone the round pad */
+.usebtn{position:absolute;right:16px;bottom:16px;z-index:2;border:3px solid #f5e6cc;border-radius:999px;background:#1d2a30cc;color:#f5e6cc;font:400 20px var(--head);padding:12px 20px 9px;pointer-events:auto}
+.usebtn kbd{font:800 12px Alegreya,sans-serif;border:1px solid #f5e6cc88;border-radius:5px;padding:0 5px;margin-left:6px}
+.trip .pads [data-k=act]{font-size:14px;line-height:1.15}

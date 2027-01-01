@@ -29,7 +29,7 @@ export class Stage {
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
-    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0; this.side = 0;
+    this.mode = 'none'; this.t = 0; this.last = performance.now(); this.shake = 0; this.bottom = 0; this.side = 0; this.left = 0; this.right = 0;
     this.pos = V(0, 3, 9); this.look = V(0, 1, 0); this.fov = 42; this.shot = null; this.spinBy = 0; this.room = 1;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)'); this.warm = new Set(); // the Moki that can be shown without a wait
     this.buildShowcase();
@@ -41,7 +41,8 @@ export class Stage {
 
   /** Safari with low details is drawn with fewer pixels on sharp screens, with high details always with all of them (js/safari/world.js). */
   resize() {
-    this.w = innerWidth; this.h = innerHeight;
+    this.w = innerWidth - this.left - this.right; this.h = innerHeight;
+    const s = this.r.domElement.style, cut = this.left || this.right; s.left = cut ? this.left + 'px' : ''; s.width = cut ? this.w + 'px' : '';
     const full = Math.min(devicePixelRatio || 1, 2), sharp = this.world?.sharp; this.r.setPixelRatio(sharp === 'low' ? Math.min(1, full) : sharp === 'high' ? full : this.scale || full);
     this.r.setSize(this.w, this.h, false);
   }
@@ -115,7 +116,9 @@ export class Stage {
     const seen = o => !o || (o.visible && seen(o.parent)), hit = ray.intersectObject(this.model.root, true).find(h => h.object.material.isMeshStandardMaterial && seen(h.object));
     return hit ? partAt(this.model, hit) : null;
   }
-  hide() { this.endBattle(); this.mode = 'none'; }
+  /** Columns of buttons at the sides (a battle on a phone): the picture is drawn only between them. */
+  between(left = 0, right = 0) { if (left === this.left && right === this.right) return; this.left = left; this.right = right; this.resize(); }
+  hide() { this.endBattle(); this.between(); this.mode = 'none'; }
 
   // ---------- battle ----------
   enter(arena) {
@@ -134,7 +137,7 @@ export class Stage {
     this.setShot('orbit', true);
   }
   /** A game for two (js/games/world.js): it moves by itself, the stage only draws it. */
-  startGame(world) { this.endBattle(); this.model?.dispose(); this.model = null; this.mode = 'game'; this.world = world; if (world.sharp) this.resize(); }
+  startGame(world) { this.endBattle(); this.between(); this.model?.dispose(); this.model = null; this.mode = 'game'; this.world = world; if (world.sharp) this.resize(); }
   endBattle() {
     if (this.world) { const { sharp } = this.world; this.world.dispose(); this.world = null; if (sharp) this.resize(); }
     if (!this.scene) return;
@@ -312,7 +315,7 @@ export class Stage {
   /** Where to put floating numbers, in page pixels. */
   screenPoint(side) {
     const v = V(0, 2.3 * this.sizeOf(side), SPOT[side].z).project(this.cam);
-    return { x: Math.max(50, Math.min(this.w - 50, (v.x + 1) / 2 * this.w)), y: Math.max(90, Math.min(this.h - 60, (1 - v.y) / 2 * this.h)) };
+    return { x: this.left + Math.max(50, Math.min(this.w - 50, (v.x + 1) / 2 * this.w)), y: Math.max(90, Math.min(this.h - 60, (1 - v.y) / 2 * this.h)) };
   }
 
   // ---------- drawing ----------

@@ -19,6 +19,13 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.05', '2027-01-01', [
+    'Improvement · In Safari the Jump button is now Use / Talk: press it to use a fountain, talk to somebody, go through a door or start a battle with a wild Mok. Walking into them still works.',
+    'New Look · Battles on a phone: the attacks and the description have their own columns at the sides, so nothing covers the fight in the middle.',
+  ], [
+    'Ulepszenie · W Safari przycisk skoku to teraz Użyj / Zagadaj: naciśnij go, żeby skorzystać ze źródełka, porozmawiać, wejść przez drzwi albo zacząć walkę z dzikim Mokiem. Wejście w nich nadal działa.',
+    'Nowy wygląd · Walki na telefonie: ataki i opis mają własne kolumny po bokach, więc nic nie zasłania walki na środku.',
+  ]],
   ['1.04', '2027-01-01',
     ['New Look · Battles on a phone: life bars with their numbers at the top left, attacks at the bottom left, the attack card on the right, and more of the arena to see.',
       'Improvement · On a phone the books of the artists have the Moki in a column on the right, and the Types window fits one screen.',
