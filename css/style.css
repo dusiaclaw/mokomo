@@ -627,7 +627,7 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
 /* Phone (landscape): the open book, with the Moki in a column to scroll on its right; one screen, nothing else moves */
 @media (orientation:landscape) and (max-height:500px){
   body[data-screen=dex] #page{padding:4px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
-  #page .mokobook{--h:calc(100dvh - var(--bar,58px) - 66px - env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;align-items:start}
+  #page .mokobook,.artpage .mokobook{--h:calc(100dvh - var(--bar,58px) - 66px - env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;align-items:start}
   .mokobook .cards{order:2;display:block;margin:0;padding:0;height:calc(var(--h) + 12px)}
   .mokobook .cards .along{display:none}
   .mokobook .cards .row{flex-direction:column;align-items:center;gap:5px;height:100%;overflow-y:auto;overflow-x:hidden;padding:4px 2px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -648,7 +648,8 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   #page .artshelf .shut{flex:1 1 0;min-width:0;width:auto;height:34px;display:flex;justify-content:center;gap:6px;padding:0 6px;border-radius:9px;background:var(--cover);translate:none}
   #page .artshelf .shut::before,#page .artshelf .shut::after,#page .artshelf .shut i{display:none}
   #page .artshelf .shut b{font-size:13px;white-space:nowrap}#page .artshelf .shut span{font-size:11px;white-space:nowrap}
-  .artpage .mokobook{--h:calc(100dvh - 72px)}
+  #page .artpage .mokobook,.artpage .mokobook{--h:calc(100dvh - 78px - env(safe-area-inset-bottom))}
+  dialog.artbook{overflow:hidden}
 }
 
 /* Phone (landscape): the song wheel and the Dance! button fit on one screen, without scrolling */
@@ -701,4 +702,84 @@ dialog.poster{width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 20px
   .safari:has(>.cover)>.trips{grid-row:2;overflow-y:auto;align-content:start}
   .safari:has(>.cover)>.acts{grid-row:3}
   .safari:has(>.cover)>p.dim{grid-row:4;font-size:12px}
+}
+
+/* The Types window on a phone held sideways: all the types at once, six to a row */
+@media (orientation:landscape) and (max-height:500px){
+  dialog.poster{width:calc(100vw - 12px);max-width:none;height:calc(100dvh - 8px);max-height:none;padding:6px 8px;overflow:hidden}
+  dialog.poster form{display:flex;flex-direction:column;height:100%;gap:4px;position:relative}
+  dialog.poster form>.btn{position:absolute;top:0;right:0;padding:3px 14px;font-size:13px}
+  dialog.poster .count{flex:1;min-height:0;display:flex;flex-direction:column}
+  dialog.poster .count h3{font-size:18px;margin:0;line-height:26px}
+  dialog.poster .count>p{display:none}
+  dialog.poster .count ul{flex:1;min-height:0;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;margin:2px 0 0}
+  dialog.poster .count li{min-height:0;overflow:hidden;grid-template-rows:auto minmax(0,1fr);gap:1px 4px;padding:3px 4px;border-radius:8px}
+  dialog.poster .count li .chip{font-size:11px;padding:1px 7px}
+  dialog.poster .count li>b{font-size:15px}
+  dialog.poster .count li>div{align-content:start;padding:5px 4px;margin:0 -2px;gap:0;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  dialog.poster .count li button{width:33.3%;height:auto;aspect-ratio:1.1;padding:0}
+  dialog.poster .count li>div:has(>:nth-child(7)) button{width:25%}
+  dialog.poster .count li img{scale:1.4}
+}
+
+/* The Games list on a phone held sideways: small tiles, a picture and a name, no descriptions */
+@media (orientation:landscape) and (max-height:500px){
+  body[data-screen=games] #page{padding:4px max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left))}
+  #page #friend{margin:0;padding:4px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  #page #friend h3{font-size:14px;margin:0}#page #friend p{margin:0;font-size:13px}#page #friend p.dim{display:none}#page #friend .acts{margin:0;gap:8px;align-items:center}#page #friend strong.code{font-size:20px;margin:0}
+  #page #friend button,#page #friend input{min-height:0;height:30px;padding-block:0;font-size:13px}
+  #page .libtop{margin:4px 0 0}#page .libtop h2{font-size:16px;margin:0}#page .libtop .dim{display:none}
+  body[data-screen=games] #page:has(>#safari){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;align-content:start}
+  #page:has(>#safari)>*{grid-column:1/-1}
+  #page:has(>#safari)>.bigs,#page:has(>#safari)>.games{display:contents}
+  #page:has(>#safari)>#safari{grid-column:auto;display:block;margin:0}#page .bigs .tosafari{margin:0}
+  #page .tosafari img,#page .bigs .tosafari img,#page .games img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+  #page .tosafari,#page .games button{border-radius:8px}#page .tosafari span{padding:2px 6px}#page .tosafari b{font-size:12.5px;line-height:1.15}#page .tosafari i,#page .tosafari small{display:none}
+  #page .games button{padding:0 0 3px}#page .games b{font-size:12.5px;line-height:1.1;padding:3px 5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#page .games span{display:none}
+  #page .rides{margin:0 0 4px;gap:8px}#page .rides .btn{padding:4px 14px;font-size:14px;min-height:0}
+}
+
+/* Settings on a phone held sideways: the sections as buttons on the left, one of them shown beside */
+.settabs{display:none}
+@media (orientation:landscape) and (max-height:500px){
+  body[data-screen=settings] #page{padding:4px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:170px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 8px;height:calc(100dvh - var(--bar,58px) - env(safe-area-inset-bottom) - 4px);max-width:none}
+  body[data-screen=settings] #page>*{grid-column:2;margin:0;min-height:0}
+  body[data-screen=settings] #page>.settabs{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:6px}
+  .settabs .btn{text-align:left;font-size:14px;padding:9px 12px;line-height:1.25}.settabs .btn[aria-pressed=true]{background:var(--torch);color:#2a1c08}
+  body[data-screen=settings] #page>:not(.settabs):not(.shown){display:none}
+  body[data-screen=settings] #page>[data-tab].shown{grid-row:1/-1;align-self:start;max-height:100%;overflow:auto;padding:10px 14px}
+  body[data-screen=settings] #page>.settop.shown{grid-row:1;padding:0 0 4px}
+  body[data-screen=settings] #page>.chartbox.shown{grid-row:2;align-self:stretch;padding:0}
+  body[data-screen=settings] #page h2{font-size:19px;margin:0 0 4px}body[data-screen=settings] #page .settop p{display:none}body[data-screen=settings] #page .key{margin:0;gap:4px 10px;font-size:13px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  body[data-screen=settings] .chart thead th{height:64px;font-size:11px}body[data-screen=settings] .chart thead th:first-child{font-size:11px;width:90px}
+  body[data-screen=settings] .chart tbody th{font-size:12px}body[data-screen=settings] .chart td button{height:26px}
+  body[data-screen=settings] #normal{padding:4px 10px;font-size:12px}
+}
+
+
+/* the life bar: on a phone the numbers stand beside it, elsewhere under it */
+.plate .line .num{display:block;text-align:right;font-size:15px;font-weight:700}
+@media (max-width:760px){.plate .line .num{font-size:12px}}
+/* A battle on a phone held sideways: life bars top left, attacks bottom left, the card of the attack on the right */
+@media (orientation:landscape) and (max-height:500px){
+  #battle .plate{width:210px;padding-bottom:4px}
+  #battle .plate .line{display:flex;align-items:center;gap:8px}#battle .plate .line .hp{flex:1;height:10px;margin:3px 0}#battle .plate .line .num{font-size:12px;font-weight:800;white-space:nowrap}
+  #battle .plate footer{min-height:0}#battle .plate .tags{gap:3px}#battle .plate .tags i{font-size:11px;padding:0 5px}
+  #battle .plate.me{top:calc(max(12px,env(safe-area-inset-top)) + var(--foe,62px) + 6px);bottom:auto;left:max(12px,env(safe-area-inset-left));right:auto}
+  #battle:has(.dock>.menu) .tools #snd{display:none}
+  #battle .dock:has(>.menu){height:150px;padding:0;background:none;pointer-events:none}
+  #battle .dock:has(>.menu)>*{max-width:none;margin:0}
+  #battle .dock .extra{position:static}
+  #battle .dock .say{position:fixed;top:max(14px,env(safe-area-inset-top));left:236px;right:136px;margin:0;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;font-size:15px;line-height:1.25}
+  #battle .dock .menu{display:contents}
+  #battle .dock .moves{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:196px;display:grid;grid-template-columns:1fr;gap:5px;pointer-events:auto}
+  #battle .dock .moves button{min-height:32px;padding-block:1px}#battle .dock .moves b{font-size:14.5px}
+  #battle .dock .moves button:not(.chosen){background:#34474fd0}#battle .dock .moves .at button:not(.chosen){background:#46606bee}
+  #battle .dock .menu .screen{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:232px;max-height:calc(100dvh - 68px);min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:8px 11px;box-sizing:border-box;opacity:.95;pointer-events:auto}
+  #battle .dock .menu .screen p{font-size:14.5px;line-height:1.28;margin:0}#battle .dock .menu .screen dl{margin:0}#battle .dock .menu .screen .use{flex:none;width:100%;min-height:40px}
+  #battle .dock .extra .btn{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 202px);width:56px;height:46px;padding:0;display:grid;place-items:center;align-content:center;font-size:22px;background:#34474fd0;pointer-events:auto}
+  #battle .dock .extra .btn span{display:none}#battle .dock .extra .btn i{width:40px}
+  #battle .dock .extra #draw{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 51px)}#battle .dock .extra #swap{bottom:max(8px,env(safe-area-inset-bottom))}
 }

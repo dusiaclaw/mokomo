@@ -360,6 +360,7 @@ function drawKeys() {
   }; });
   $('#usual').onclick = () => { stop?.(); useKeys(); store(); sfx.tap(); drawKeys(); $('#keysay').textContent = t('Saved.'); };
 }
+let setTab = 'app'; // on a phone Settings shows one section at a time
 function drawSettings() {
   stage.hide();
   const cell = (a, d, i) => { const v = save.chart[i]; return [`f${v}${v === CHART[i] ? '' : ' mine'}`, SIGN[v], t('{0} against {1}: {2}', t(ELEMENTS[a].name), t(ELEMENTS[d].name), t(SAYS[v]))]; }, n = TYPES.length;
@@ -368,6 +369,12 @@ function drawSettings() {
     <div class="chartbox"><table class="chart"><thead><tr><th>${t('Defender')} →<br>${t('Attacker')} ↓</th>${TYPES.map(d => `<th scope="col" data-el="${d}"><span>${t(ELEMENTS[d].name)}</span></th>`).join('')}</tr></thead>
     <tbody>${TYPES.map((a, r) => `<tr><th scope="row" data-el="${a}"><span>${t(ELEMENTS[a].name)}</span></th>${TYPES.map((d, k) => { const [cls, sign, say] = cell(a, d, r * n + k); return `<td><button class="${cls}" data-cell="${r * n + k}" aria-label="${say}" title="${say}">${sign}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   paint(); drawKeys();
+  const tabs = [['app', t('Install on this device'), '.app, section:first-child'], ['detail', t('Details in Safari'), '.detail'], ['types', t('Strong and weak types'), '.settop, .chartbox']];
+  const show = id => { setTab = id; page.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('shown', x.dataset.tab === id)); page.querySelectorAll('.settabs button').forEach(x => x.setAttribute('aria-pressed', x.dataset.to === id)); };
+  tabs.forEach(([id, , q]) => page.querySelectorAll(`:scope > :is(${q})`).forEach(x => { x.dataset.tab ??= id; }));
+  page.insertAdjacentHTML('afterbegin', `<div class="settabs">${tabs.map(([id, name]) => `<button class="btn" data-to="${id}">${name}</button>`).join('')}</div>`);
+  page.querySelectorAll('.settabs button').forEach(b => { b.onclick = () => { sfx.tap(); show(b.dataset.to); }; });
+  show(setTab);
   wireDetail(page);
   const normal = $('#normal'), fresh = () => { normal.disabled = save.chart === CHART; }; fresh();
   $('.chart').onclick = e => {
@@ -591,7 +598,7 @@ class Fight {
 
   async start() {
     fullScreen();
-    const plate = (f, cls) => `<div class="plate ${cls}" data-el="${MOKI[f.cid].el}"><header><b>${MOKI[f.cid].name}</b><span>${esc(f.name)}</span></header><div class="hp"><u></u><i></i></div><footer><div class="tags"></div><span class="num"></span></footer></div>`;
+    const plate = (f, cls) => `<div class="plate ${cls}" data-el="${MOKI[f.cid].el}"><header><b>${MOKI[f.cid].name}</b><span>${esc(f.name)}</span></header><div class="line"><div class="hp"><u></u><i></i></div><span class="num"></span></div><footer><div class="tags"></div></footer></div>`;
     arenaEl.innerHTML = `${plate(this.foe, 'foe')}${plate(this.me, 'me')}<div class="tools"><button id="snd">${soundWord()}</button><button id="quit">${t('Leave')}</button></div>
       <div class="dock"><p class="say" aria-live="polite"></p><div class="menu"><div class="moves"></div><section class="screen"></section></div></div><div class="banner"></div>`;
     $('#quit', arenaEl).onclick = () => this.askLeave(); $('#snd', arenaEl).onclick = () => askSound(arenaEl);
@@ -615,8 +622,9 @@ class Fight {
   drawPlate(who) {
     const f = this.st.f[who], s = this.shown[who], el = this.plates[this.near(who)], q = s.hp / s.max, bar = $('.hp i', el);
     bar.style.transform = $('.hp u', el).style.transform = `scaleX(${q})`; bar.className = q < 0.25 ? 'low' : q < 0.5 ? 'mid' : '';
-    $('footer span', el).textContent = `${s.hp} / ${s.max}`;
+    $('.line .num', el).textContent = `${s.hp} / ${s.max}`;
     $('.tags', el).innerHTML = Object.entries(EFFECTS).filter(([k]) => f[k] > 0).map(([k, [n, c]]) => `<i style="--c:${c}">${t(n)} ${f[k]}</i>`).join('');
+    arenaEl.style.setProperty('--foe', this.plates[1].offsetHeight + 'px'); // on a phone my life bar hangs under the other one
   }
   /** The attacks two by two on the left; the screen beside them tells about the one that is pointed at. */
   drawMoves(active, chosen = null) {

@@ -19,6 +19,13 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.04', '2027-01-01',
+    ['New Look · Battles on a phone: life bars with their numbers at the top left, attacks at the bottom left, the attack card on the right, and more of the arena to see.',
+      'Improvement · On a phone the books of the artists have the Moki in a column on the right, and the Types window fits one screen.',
+      'Improvement · On a phone the Games list has small tiles, and Settings shows one section at a time.'],
+    ['Nowy wygląd · Walki na telefonie: paski życia z liczbami u góry po lewej, ataki na dole po lewej, karta ataku po prawej i więcej widać na arenie.',
+      'Ulepszenie · Na telefonie w księgach artystów Moki są w kolumnie po prawej, a okno Typów mieści się na jednym ekranie.',
+      'Ulepszenie · Na telefonie lista gier ma małe kafelki, a Ustawienia pokazują jedną część naraz.']],
   ['1.03', '2027-01-01',
     ['Fix · On narrow phones the Mokopedia shows the book again; the list of Moki no longer lies over it.',
       'Improvement · On a phone the Mokopedia fits one screen, with the Moki in a column to scroll on the right of the book.',
