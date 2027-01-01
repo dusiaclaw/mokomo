@@ -19,6 +19,13 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.08', '2027-01-01', [
+    'Improvement · Safari has a port on the south beach, with a pier and a ticket office. Find it on the World Map.',
+    'New Mode · Safari has an Arcade in the village. Walk up to a machine and press Use / Talk to play any game with your Mok.',
+  ], [
+    'Ulepszenie · W Safari na południowej plaży jest port z molo i kasą biletową. Znajdziesz go na Mapie świata.',
+    'Nowy tryb · W wiosce w Safari jest salon gier. Podejdź do automatu i naciśnij Użyj / Zagadaj, żeby zagrać w dowolną grę ze swoim Mokiem.',
+  ]],
   ['1.07', '2027-01-01', [
     'Improvement · On a phone, almost every screen and window now fits without scrolling up and down.',
     'Improvement · After a Safari battle, a table shows what each Mok has got: experience, level and new attacks.',

@@ -18,7 +18,7 @@ import { unlockAudio, applyVolume, volume, startMusic, stopMusic, menuMusic, mus
 import { splash, appPanel, paint, shareAddress } from './app.js';
 import { ACTIONS, sign, setKey, useKeys, usable, usual, savedKeys } from './games/keys.js';
 import { COLORS } from './games/world.js';
-import { initGames, drawGames, leaveSetup, playing, theMatch, play, inviteToPlay } from './games/party.js';
+import { openArcade, initGames, drawGames, leaveSetup, playing, theMatch, play, inviteToPlay } from './games/party.js';
 import { STARTERS } from './safari/rules.js';
 import { floorName } from './safari/painters.js';
 import { initSafari, drawSafari, leaveSafari, exploring, latest, goOn } from './safari/safari.js';
@@ -764,7 +764,7 @@ class Fight {
 
 // ---------- games for two on one device ----------
 initGames({ elChip, stage, save, store, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('games'), safari: () => go('safari'), onGames: () => screen === 'games' && !page.hidden });
-initSafari({ openDex: back => { dexBack = back; go('dex'); }, langRow, wireLang, creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
+initSafari({ openDex: back => { dexBack = back; go('dex'); }, langRow, wireLang, creator, mokInfo, day: longDate, soundRows, wireSound, detailRow, wireDetail, stage, visible, thumbs: () => thumbs, dialog, askSound, soundWord, toast, esc, elChip, go, playGame: (id, cid, back) => { openArcade(id, cid, back); go('games'); }, Fight, begin: beginFight, endFight: () => { fight?.close(); fight = null; }, full: () => { leaveNet(); fullScreen(); }, leave: () => toLobby('safari') });
 
 // ---------- start ----------
 chooseLang(save.lang);

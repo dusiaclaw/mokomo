@@ -12,6 +12,8 @@ import { doorOf } from './temples.js';
 import { MUSEUM } from './museum.js';
 import { SCHOOL } from './school.js';
 import { HOME, buildHome } from './house.js';
+import { PORT, onPier } from './port.js';
+import { ARCADE } from './arcade.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AIR = { meadow: ['#d3ebf2', '#8ec9ec', '#3f8fd2', '#fff3d8', 2.7], beach: ['#dff3f4', '#7fd0ee', '#2c86cf', '#fff6dc', 3], volcano: ['#c98468', '#8a5560', '#38304a', '#ffc79a', 2.4] }; // haze, sky, top of the sky, sunlight and its strength
@@ -40,6 +42,8 @@ export class Safari {
     { const m = this.land.museum, tag = document.createElement('div'); tag.className = 'wildtag temple museum'; tag.innerHTML = `<b>${t('Moki Museum')}</b>`; o.tags.append(tag); this.museum = { museum: true, x: m.x, y: m.y + 10.6, z: m.z, door: doorOf(MUSEUM, MUSEUM.door), tag }; }
     { const m = buildHome(ground(...HOME.at), o.save.name), tag = document.createElement('div'); s.add(m.g); tag.className = 'wildtag temple home'; tag.innerHTML = `<b>${t('Home')}</b>`; o.tags.append(tag); this.home = { home: true, x: HOME.at[0], y: m.g.position.y + 6, z: HOME.at[1], door: doorOf(HOME, HOME.door), tag, house: m }; }
     { const m = this.land.school, tag = document.createElement('div'); tag.className = 'wildtag temple school'; o.tags.append(tag); this.school = { school: true, x: m.x, y: m.y + 7, z: m.z, door: doorOf(SCHOOL, SCHOOL.door), tag }; this.points(); }
+    { const tag = document.createElement('div'); tag.className = 'wildtag temple port'; tag.innerHTML = `<b>${t('Port')}</b>`; o.tags.append(tag); const [x, z] = PORT.at; this.port = { port: true, x, y: ground(x, z) + 4.6, z, door: doorOf(PORT, PORT.door), tag, told: false }; }
+    { const m = this.land.arcade, tag = document.createElement('div'); tag.className = 'wildtag temple arcade'; tag.innerHTML = `<b>${t('Arcade')}</b>`; o.tags.append(tag); this.arcade = { arcade: true, x: m.x, y: m.y + 7, z: m.z, door: doorOf(ARCADE, ARCADE.door), tag }; }
     this.follow(o.save.team[0]); this.region = regionAt(p.x, p.z); this.breathe(1); this.watch(); this.ready();
   }
   /** The sign above the School also says when there are training points to use. */
@@ -86,7 +90,7 @@ export class Safari {
   spawn() {
     for (let k = 0; k < 14; k++) {
       const a = rnd(0, 6.283), d = rnd(this.wild.length < 2 ? 15 : 22, 44), x = this.pos.x + Math.sin(a) * d, z = this.pos.z + Math.cos(a) * d, y = ground(x, z);
-      if (y < 0.45 || steep(x, z) > 0.7 || !this.land.open(x, z, 1.2) || SPRINGS.some(s => Math.hypot(s[0] - x, s[1] - z) < 9) || this.people.some(q => Math.hypot(q.x - x, q.z - z) < 7) || this.temples.some(q => Math.hypot(q.x - x, q.z - z) < 10)) continue;
+      if (y < 0.45 || onPier(x, z) || Math.hypot(PORT.at[0] - x, PORT.at[1] - z) < 10 || Math.hypot(ARCADE.at[0] - x, ARCADE.at[1] - z) < 10 || steep(x, z) > 0.7 || !this.land.open(x, z, 1.2) || SPRINGS.some(s => Math.hypot(s[0] - x, s[1] - z) < 9) || this.people.some(q => Math.hypot(q.x - x, q.z - z) < 7) || this.temples.some(q => Math.hypot(q.x - x, q.z - z) < 10)) continue;
       const region = regionAt(x, z), { save, pool } = this.o, cid = pickWild(region, pool, save.caught, this.wild.map(w => w.cid)); if (!cid) return;
       const lv = wildLevel(region, Math.max(...save.team.map(c => save.caught[c].lv)), cid), w = new Actor(this, cid, 2, 1.3 * Math.sqrt(MOKI[cid].size || 1)); w.place(x, y, z, rnd(0, 6.28));
       Object.assign(w, { lv, region, home: [x, z], mood: ['calm', 'calm', 'curious', 'shy'][Math.floor(rnd(0, 4))], goal: null, rest: rnd(0, 3), r: 0.6 });
@@ -125,6 +129,8 @@ export class Safari {
     if (this.grace <= 0 && Math.hypot(this.museum.door[0] - p.x, this.museum.door[1] - p.z) < 1.2) return this.o.on.museum();
     if (this.grace <= 0 && Math.hypot(this.school.door[0] - p.x, this.school.door[1] - p.z) < 1.2) return this.o.on.school();
     if (this.grace <= 0 && Math.hypot(this.home.door[0] - p.x, this.home.door[1] - p.z) < 1.2) return this.o.on.home();
+    if (this.grace <= 0 && Math.hypot(this.arcade.door[0] - p.x, this.arcade.door[1] - p.z) < 1.2) return this.o.on.arcade();
+    { const d = Math.hypot(this.port.door[0] - p.x, this.port.door[1] - p.z); if (d > 4) this.port.told = false; else if (this.grace <= 0 && d < 1.4 && !this.port.told) { this.port.told = true; return this.o.on.port(); } }
     const s = this.land.springs.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.9); if (s !== this.at) { this.at = s; if (s >= 0) this.o.on.spring(s); } this.o.on.step?.(dt, go);
   }
   /** The Use / Talk button: whatever is nearest and within reach. Walking into it still works too. */
@@ -133,7 +139,7 @@ export class Safari {
     for (const w of this.wild) if (Math.abs(w.pos.y - p.y) < 1.5) near(w.pos.x, w.pos.z, 4.5, () => on.meet(w));
     for (const q of this.people) near(q.x, q.z, 3.8, () => { q.met = true; on.trainer(q); });
     for (const q of this.temples) near(...q.door, 3.2, () => on.temple(q.temple));
-    near(...this.museum.door, 3.2, () => on.museum()); near(...this.school.door, 3.2, () => on.school()); near(...this.home.door, 3.2, () => on.home());
+    near(...this.museum.door, 3.2, () => on.museum()); near(...this.school.door, 3.2, () => on.school()); near(...this.home.door, 3.2, () => on.home()); near(...this.arcade.door, 3.2, () => on.arcade()); near(...this.port.door, 3.2, () => { this.port.told = true; on.port(); });
     this.land.springs.forEach((q, i) => near(q.x, q.z, 4.5, () => { this.at = i; on.spring(i, true); }));
     if (!found.length) { on.nothing?.(); return false; }
     found.sort((a, b) => a[0] - b[0])[0][1](); return true;
@@ -151,7 +157,7 @@ export class Safari {
     if (this.detail.shadows) { const w = this.sun.shadow; w.autoUpdate = false; if (this.odd = !this.odd) w.needsUpdate = true; }
     const p = this.pos, busy = this.paused || !this.live; this.kid.root.position.copy(p); this.kid.root.rotation.y = this.face; this.kid.update(this.t, dt, { speed: busy ? 0 : this.speed, up: this.climb === undefined && p.y > ground(p.x, p.z) + 0.12, climb: this.climb !== undefined });
     for (const q of this.people) { const on = Math.hypot(p.x - q.x, p.z - q.z) < this.detail.people; q.kid.root.visible = on; if (on) { q.kid.root.rotation.y = q.face; q.kid.update(this.t + q.x, dt, { wave: q.far > 2.2 && q.far < 9 }); } }
-    if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; this.move(a, dt); }); this.land.update(this.t, p.x, p.z, this.detail.haze[1]); this.home.house.update(this.t, Math.hypot(this.home.door[0] - p.x, this.home.door[1] - p.z)); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
+    if (busy) this.a.forEach(a => { a.moving = 0; }); this.a.forEach(a => { a.floor = a.pos.y; this.move(a, dt); }); this.land.update(this.t, p.x, p.z, this.detail.haze[1]); this.land.port.update(this.t, dt, Math.hypot(this.port.door[0] - p.x, this.port.door[1] - p.z)); this.home.house.update(this.t, Math.hypot(this.home.door[0] - p.x, this.home.door[1] - p.z)); this.breathe(1 - Math.exp(-1.6 * dt)); this.fx.update(dt); this.clouds.rotation.y = this.t * 0.004; this.clouds.position.set(p.x, 0, p.z);
     if (this.region === 'volcano' && Math.random() < dt * 5) this.fx.burst(V(p.x + rnd(-12, 12), p.y + rnd(0, 1), p.z + rnd(-12, 12)), 'ember', { n: 1, speed: 0.5, size: 0.08, life: 2, grav: 0.7 });
     this.sun.target.position.copy(p); this.sun.position.set(p.x - 16, p.y + 30, p.z + 14); this.o.on.shown?.();
   }
@@ -167,12 +173,12 @@ export class Safari {
   views(w, h) {
     const c = this.cam, p = this.pos; this.look ??= p.clone(); this.look.lerp(p, 0.3); if (this.look.distanceTo(p) > 6) this.look.copy(p); const L = this.look, free = this.hill(L, this.land.sight(L.x, L.z, -Math.sin(this.yaw), -Math.cos(this.yaw), this.far * (w < h ? 1.25 : 1) * Math.cos(this.pitch))) / Math.cos(this.pitch), far = this.back = this.back === undefined || free < this.back ? free : this.back + (free - this.back) * 0.06, x = L.x - Math.sin(this.yaw) * Math.cos(this.pitch) * far, z = L.z - Math.cos(this.yaw) * Math.cos(this.pitch) * far, y = Math.max(L.y + 1.3 + Math.sin(this.pitch) * far, ground(x, z) + 0.7, 0.8);
     c.aspect = w / h; c.fov = w < h ? 62 : 50; c.position.set(x, y, z); c.lookAt(L.x, L.y + 1.45, L.z); this.sky.position.copy(c.position); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    const v = V(); for (const q of [...this.wild, ...this.people, ...this.temples, this.museum, this.school, this.home]) { v.copy(q.pos || q).setY((q.pos || q).y + 2.05); const d = v.distanceTo(c.position); v.project(c); const on = v.z < 1 && !(q.museum && d < 21) && d < (q.temple || q.museum || q.school || q.home ? 48 : 34) && Math.abs(v.x) < 1.1; q.tag.hidden = !on; if (on) q.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${Math.max(q.temple || q.museum || q.school ? (w < 760 ? 142 : 74) : -99, (1 - v.y) / 2 * h).toFixed(1)}px) scale(${clamp(11 / d, 0.62, 1).toFixed(3)})`; }
+    const v = V(); for (const q of [...this.wild, ...this.people, ...this.temples, this.museum, this.school, this.home, this.port, this.arcade]) { v.copy(q.pos || q).setY((q.pos || q).y + 2.05); const d = v.distanceTo(c.position); v.project(c); const on = v.z < 1 && !(q.museum && d < 21) && d < (q.temple || q.museum || q.school || q.home || q.port || q.arcade ? 48 : 34) && Math.abs(v.x) < 1.1; q.tag.hidden = !on; if (on) q.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${Math.max(q.temple || q.museum || q.school ? (w < 760 ? 142 : 74) : -99, (1 - v.y) / 2 * h).toFixed(1)}px) scale(${clamp(11 / d, 0.62, 1).toFixed(3)})`; }
     return [{ cam: c, x: 0, y: 0, w, h }];
   }
   /** Back on the screen after a battle, with new page elements. */
-  resume(o) { Object.assign(this.o, o); this.wild.forEach(w => { this.o.tags.append(w.tag); this.label(w); }); this.people.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.badges[q.tr.el]); }); this.o.tags.append(this.museum.tag, this.school.tag, this.home.tag); this.points(); this.temples.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.medals[q.temple.el]); }); this.watch(); this.live = true; this.paused = false; this.grace = 2.5; }
-  dispose() { this.live = false; this.unwatch?.(); this.fx.clear(); [...this.wild, ...this.people, ...this.temples, this.museum, this.school, this.home].forEach(w => w.tag.remove()); this.a.forEach(a => a.rig.dispose()); this.people.forEach(q => q.kid.dispose()); this.kid.dispose(); this.scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); o.shadow?.map?.dispose(); }); }
+  resume(o) { Object.assign(this.o, o); this.wild.forEach(w => { this.o.tags.append(w.tag); this.label(w); }); this.people.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.badges[q.tr.el]); }); this.o.tags.append(this.museum.tag, this.school.tag, this.home.tag, this.port.tag, this.arcade.tag); this.points(); this.temples.forEach(q => { this.o.tags.append(q.tag); q.tag.classList.toggle('have', !!this.o.save.medals[q.temple.el]); }); this.watch(); this.live = true; this.paused = false; this.grace = 2.5; }
+  dispose() { this.live = false; this.unwatch?.(); this.fx.clear(); [...this.wild, ...this.people, ...this.temples, this.museum, this.school, this.home, this.port, this.arcade].forEach(w => w.tag.remove()); this.land.port.lady.dispose(); this.a.forEach(a => a.rig.dispose()); this.people.forEach(q => q.kid.dispose()); this.kid.dispose(); this.scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); o.shadow?.map?.dispose(); }); }
 }
 
 /** The dressing room: the player, and the first Mok once it is chosen, on a small round meadow. */

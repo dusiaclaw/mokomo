@@ -12,6 +12,9 @@ import { sfx, startMusic, stopMusic, menuMusic, nextSong, holdMusic, goOnMusic, 
 import { HAIRS, FACES, PAINTS, colorOf, makePerson } from './person.js';
 import { Safari, Wardrobe } from './world.js';
 import { drawMap, onMap, SPRINGS } from './land.js';
+import { PORT } from './port.js';
+import { Arcade, ARCADE } from './arcade.js';
+import { GAMES } from '../games/list.js';
 import { draw as sketch } from './sketch.js';
 import { pagePicture } from './caught.js';
 import { Hall, medalOf } from './temples.js';
@@ -45,6 +48,8 @@ const ICONS = {
   help: '<circle cx="12" cy="12" r="10" fill="#7db24b"/><path d="M8.8 9.2c.2-2 1.5-3 3.3-3 1.9 0 3.3 1.1 3.3 2.8 0 2.5-3.2 2.5-3.2 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12.2" cy="17.7" r="1.5" fill="#fff"/>',
   gear: '<path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6 4.6 19.4" stroke="#c9d6dc" stroke-width="4.2"/><circle cx="12" cy="12" r="7.5" fill="#c9d6dc"/><circle cx="12" cy="12" r="3.2" fill="#1d2a30"/>',
   home: '<path d=\"M4 11 12 4l8 7v9h-5v-6H9v6H4Z\" fill=\"#ffd23f\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/>',
+  port: '<path d="M12 2a3 3 0 0 0-1 5.8V10H8v2h3v7c-3-.4-5-2-5.600-4.500L7 15l-3-4-3 4h2c.700 4.300 4.500 7 9 7s8.300-2.700 9-7h2l-3-4-3 4 1.600-.500C18 17 16 18.600 13 19v-7h3v-2h-3V7.800A3 3 0 0 0 12 2zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" fill="#fff8e8"/>',
+  arcade: '<path d="M7 7h10a6 6 0 0 1 0 12c-2 0-3-2-5-2s-3 2-5 2A6 6 0 0 1 7 7z" fill="#fff8e8"/><path d="M6 11h2v2h2v2H8v2H6v-2H4v-2h2z" fill="#5b4a9c"/><circle cx="16" cy="12" r="1.400" fill="#ee5f9f"/><circle cx="19" cy="15" r="1.400" fill="#5b4a9c"/>',
   school: '<path d="M12 3 1 8.5 12 14l11-5.5z" fill="#ffd23f"/><path d="M6 12v5c3 3 9 3 12 0v-5l-6 3z" fill="#fff3d6"/><path d="M21 9.500v7" stroke="#e4573d" stroke-width="2.2" stroke-linecap="round"/>',
   quit: '<path d="M3 2h11v20H3z" fill="#b5793f"/><circle cx="11" cy="12.5" r="1.3" fill="#ffd23f"/><path d="M15 12h7m-3-3.5 3.2 3.5-3.2 3.5" fill="none" stroke="#fff3d6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   save: '<path d="M12 3v11m-4.5-4 4.5 4.5L16.5 10M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -120,7 +125,7 @@ async function start(s) { ui.full(); screen.innerHTML = `<div class="game trip">
 class Trip {
   constructor(save) {
     this.save = save; this.open = true; this.since = 0; this.build();
-    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { museum: () => this.enterMuseum(), school: () => this.enterSchool(), home: () => this.enterHome(), temple: q => this.enterTemple(q), meet: w => this.meet(w), region: r => this.enter(r), spring: (i, asked) => this.spring(i, asked), nothing: () => this.say(t('There is nothing to use here.'), '', 1200), trainer: q => this.talk(q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
+    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { museum: () => this.enterMuseum(), school: () => this.enterSchool(), port: () => this.tickets(), arcade: () => this.enterArcade(), home: () => this.enterHome(), temple: q => this.enterTemple(q), meet: w => this.meet(w), region: r => this.enter(r), spring: (i, asked) => this.spring(i, asked), nothing: () => this.say(t('There is nothing to use here.'), '', 1200), trainer: q => this.talk(q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
     ui.stage.startGame(this.world); this.enter(this.world.region); this.team();
     this.away = () => { if (document.hidden) this.store(); }; document.addEventListener('visibilitychange', this.away);
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
@@ -128,7 +133,7 @@ class Trip {
   build() {
     screen.innerHTML = `<div class="game trip"><div class="tags"></div><div class="mine"></div><button class="map" id="mini" title="${t('World Map')}" aria-label="${t('World Map')}"><canvas></canvas><span></span><i class="me"></i></button><div class="tools icons">${[['world', 'World Map'], ['book', 'Sketchbook'], ['medals', 'Medals'], ['gear', 'Settings'], ['quit', 'Leave']].map(([id, n]) => `<button id="${id}" title="${t(n)}">${icon(id)}<span>${t(n)}</span></button>`).join('')}</div><div class="banner" aria-live="polite"></div></div>`;
     this.box = $('.game', screen); this.tags = $('.tags', this.box); this.me = $('.map .me', this.box); this.spot = drawMap($('.map canvas', this.box));
-    $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + (([x, y]) => `<i class="museum" style="left:${x}%;top:${y}%"></i>`)(this.spot(...MUSEUM.at)) + (([x, y]) => `<i class=\"home\" style=\"left:${x}%;top:${y}%\"></i>`)(this.spot(...HOME.at)) + (([x, y]) => `<i class="school" style="left:${x}%;top:${y}%"></i>`)(this.spot(...SCHOOL.at));
+    $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + (([x, y]) => `<i class="museum" style="left:${x}%;top:${y}%"></i>`)(this.spot(...MUSEUM.at)) + (([x, y]) => `<i class=\"home\" style=\"left:${x}%;top:${y}%\"></i>`)(this.spot(...HOME.at)) + (([x, y]) => `<i class="school" style="left:${x}%;top:${y}%"></i>`)(this.spot(...SCHOOL.at)) + (([x, y]) => `<i class="port" style="left:${x}%;top:${y}%"></i>`)(this.spot(...PORT.at)) + (([x, y]) => `<i class="arcade" style="left:${x}%;top:${y}%"></i>`)(this.spot(...ARCADE.at));
     this.input?.close(); this.input = new Input(this.box, { alone: true, pad: 'stick', act: t('Use / Talk') });
     if (!matchMedia('(hover: none)').matches) { // on a PC the button stands on the screen too; on a phone it is one of the pads
       this.box.insertAdjacentHTML('beforeend', `<button class="usebtn">${t('Use / Talk')} <kbd>${sign(0, 'act')}</kbd></button>`);
@@ -154,20 +159,41 @@ class Trip {
     const all = [{ kind: 'museum', at: MUSEUM.at, up: 16, name: t('Moki Museum'), pic: icon('museum'), go: { q: MUSEUM } },
       { kind: 'school', at: SCHOOL.at, up: 8, name: t('School'), pic: icon('school'), go: { q: SCHOOL } },
       { kind: 'home', at: HOME.at, up: 6, name: t('Home'), pic: icon('home'), go: { q: HOME } },
+      { kind: 'arcade', at: ARCADE.at, up: 6, name: t('Arcade'), pic: icon('arcade'), go: { q: ARCADE } },
+      { kind: 'port', at: PORT.at, up: 4, name: t('Port'), pic: icon('port'), go: { q: PORT } },
       ...SPRINGS.map((at, i) => ({ kind: 'spring', at, up: 1, name: t(['Village spring', 'Beach spring', 'Volcano spring'][i]), pic: icon('drop'), go: { spring: i } })),
       ...S.mastersIn(pool).map(q => ({ kind: 'temple', at: q.at, up: 13, name: t(q.temple), note: `${q.name} · ${t('Lv {0}', q.lv)}`, el: q.el, won: !!save.medals[q.el], pic: `<img src="${medalOf(q.el)}" alt="">`, go: { q } })),
       ...world.people.map(q => ({ kind: 'trainer', at: [q.x, q.z], up: 1, name: q.tr.name, note: `${t('Trainer')} · ${t('Lv {0}', q.tr.lv)}`, el: q.tr.el, won: !!save.badges[q.tr.el], pic: icon('person'), go: { person: q } }))];
     const [mx, my] = onMap(world.pos.x, world.pos.z), spots = all.map(p => onMap(...p.at, p.up));
-    const names = all.flatMap((p, i) => p.kind === 'temple' || p.kind === 'museum' || p.kind === 'school' || p.kind === 'home' ? [-6, 0, 6].map(x => [spots[i][0] + x + (p.el === 'ember' ? -6 : p.el === 'brawl' ? 5 : 0), spots[i][1] - 7.1]) : []); // the names above the houses, see .place in safari.css
+    const names = all.flatMap((p, i) => p.kind === 'temple' || p.kind === 'museum' || p.kind === 'school' || p.kind === 'home' || p.kind === 'port' || p.kind === 'arcade' ? [-6, 0, 6].map(x => [spots[i][0] + x + (p.el === 'ember' ? -6 : p.el === 'brawl' ? 5 : 0), spots[i][1] - 7.1]) : []); // the names above the houses, see .place in safari.css
     // Trainers step aside, so that no button covers another or a name. Distances in percent of the width; the map is 4:3.
-    for (let n = 0; n < 12; n++) all.forEach((p, i) => { if (p.kind === 'trainer') [...spots, ...names].forEach((q, j) => { const s = spots[i], dx = s[0] - q[0], dy = (s[1] - q[1]) * 0.75, d = Math.hypot(dx, dy), far = !all[j] ? 4.1 : all[j].kind === 'temple' || all[j].kind === 'museum' || all[j].kind === 'school' || all[j].kind === 'home' ? 6.2 : 5.2; if (i !== j && d < far) { const k = d > 0.01 ? (far - d) / d : 0; s[0] += k ? dx * k : far; s[1] += dy * k / 0.75; } }); });
+    for (let n = 0; n < 12; n++) all.forEach((p, i) => { if (p.kind === 'trainer') [...spots, ...names].forEach((q, j) => { const s = spots[i], dx = s[0] - q[0], dy = (s[1] - q[1]) * 0.75, d = Math.hypot(dx, dy), far = !all[j] ? 4.1 : all[j].kind === 'temple' || all[j].kind === 'museum' || all[j].kind === 'school' || all[j].kind === 'home' || all[j].kind === 'port' || all[j].kind === 'arcade' ? 6.2 : 5.2; if (i !== j && d < far) { const k = d > 0.01 ? (far - d) / d : 0; s[0] += k ? dx * k : far; s[1] += dy * k / 0.75; } }); });
     ui.dialog(screen, `<header><h2>${t('World Map')}</h2><p>${t('Tap a place to go there.')}</p><button class="shut" aria-label="${t('Close')}">✕</button></header><div class="sheetmap"><div class="island"><img src="img/worldmap.webp" alt="" width="2304" height="1728" draggable="false"><i class="here" style="left:${mx}%;top:${my}%" title="${t('You are here')}"></i>${all.map((p, i) => { const [x, y] = spots[i]; return `<button type="button" class="place at-${p.kind} ${p.won ? 'won' : ''} " data-place="${i}" ${p.el ? `data-el="${p.el}"` : ''} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${p.name}${p.note ? ', ' + p.note : ''}"><i>${p.pic}</i><span>${p.name}${p.note ? `<small>${p.note}</small>` : ''}</span></button>`; }).join('')}</div></div>
-      <footer><span class="at-home"><i>${icon('home')}</i>${t('Home')}</span><span class="at-museum"><i>${icon('museum')}</i>${t('Museum')}</span><span class="at-school"><i>${icon('school')}</i>${t('School')}</span><span class="at-temple"><i>${icon('medals')}</i>${t('Temples')}</span><span class="at-trainer"><i>${icon('person')}</i>${t('Trainers')}</span><span class="at-spring"><i>${icon('drop')}</i>${t('Springs')}</span><span><i class="here"></i>${t('You are here')}</span></footer>`, d => {
+      <footer><span class="at-home"><i>${icon('home')}</i>${t('Home')}</span><span class="at-museum"><i>${icon('museum')}</i>${t('Museum')}</span><span class="at-school"><i>${icon('school')}</i>${t('School')}</span><span class="at-arcade"><i>${icon('arcade')}</i>${t('Arcade')}</span><span class="at-port"><i>${icon('port')}</i>${t('Port')}</span><span class="at-temple"><i>${icon('medals')}</i>${t('Temples')}</span><span class="at-trainer"><i>${icon('person')}</i>${t('Trainers')}</span><span class="at-spring"><i>${icon('drop')}</i>${t('Springs')}</span><span><i class="here"></i>${t('You are here')}</span></footer>`, d => {
       d.classList.add('worldmap'); d.querySelectorAll('[data-place]').forEach(b => { b.onclick = () => { to = all[b.dataset.place]; d.close(); }; }); d.addEventListener('close', () => { if (to && this.open) this.jump(to); else this.go(); }); });
     const box = $('.worldmap .sheetmap', screen), w = $('.island', box); box.scrollLeft = w.offsetWidth * mx / 100 - box.clientWidth / 2; box.scrollTop = w.offsetHeight * my / 100 - box.clientHeight / 2; // on a phone the map is larger than the window
   }
   /** Out of the temple or the museum, if the player is in one, and off to another place. */
   jump(p) { if (this.hall) { this.leaveTemple(); if (!this.open) return; } sfx.whoosh(); this.world.jump(p.go); this.store(); this.go(); this.world.grace = 2; this.say(p.name, '', 1800); }
+
+  // ---------- the Arcade ----------
+  /** at: the game whose machine the player comes back to. */
+  enterArcade(at) {
+    if (this.fight || this.hall) return; const { world } = this; world.live = false; world.unwatch(); this.store(); sfx.door(); clearTimeout(this.quiet); ui.stage.world = null;
+    this.hall = new Arcade(ui.stage, { at, save: this.save, input: this.input, pool: ui.visible(), on: { near: id => this.say(t(GAMES.find(g => g.id === id).name), t('Press Use / Talk to play.'), 2200), play: id => this.playAt(id), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); this.say(t('Arcade'), t('Walk up to a machine and press Use / Talk.'), 3200);
+  }
+  /** Leaves Safari for a game and comes back to its machine. The Mok that walks along is the one that plays. */
+  playAt(id) {
+    const s = this.save; sfx.count(true); this.store(); this.close(); trip = null; ui.leave();
+    ui.playGame(id, s.team[0], () => start(s).then(() => trip?.enterArcade(id)));
+  }
+
+  // ---------- the port ----------
+  /** The lady at the ticket office: the boat does not sail yet. */
+  tickets() {
+    this.hold(); sfx.tap();
+    ui.dialog(screen, `<h2>${t('Ticket office')}</h2><p>${t('The boat to the new island is not available yet. It will come in April, with Mokomo V2.0.')}</p><button class="btn main">${t('See you in April!')}</button>`, d => { d.classList.add('talk', 'tickets'); d.addEventListener('close', () => this.go()); });
+  }
 
   // ---------- home ----------
   /** Into the house. at: where the player stands, after coming back from the mirror or the computer. */

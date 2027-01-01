@@ -226,6 +226,9 @@ export const PL = {
  
   // Moki Park and the second ten games
   'Surprise me': 'Zaskocz mnie',
+  'Arcade': 'Salon gier', 'Your Mok from Safari, the one walking with you.': 'Twój Mok z Safari, ten, który idzie z tobą.', 'Press Use / Talk to play.': 'Naciśnij Użyj / Zagadaj, żeby zagrać.', 'Walk up to a machine and press Use / Talk.': 'Podejdź do automatu i naciśnij Użyj / Zagadaj.',
+  'Port': 'Port', 'Tickets': 'Bilety', 'Ticket office': 'Kasa biletowa', 'See you in April!': 'Do zobaczenia w kwietniu!',
+  'The boat to the new island is not available yet. It will come in April, with Mokomo V2.0.': 'Statek na nową wyspę jeszcze nie kursuje. Przypłynie w kwietniu, razem z Mokomo V2.0.',
   'Moki Cup': 'Puchar Moki',
   'Experience': 'Doświadczenie',
   'Level': 'Poziom',

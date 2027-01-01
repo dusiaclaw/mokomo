@@ -20,6 +20,7 @@ import { sfx, rotateMusic, ARENA_SONGS, stopMusic, menuMusic } from '../audio.js
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle');
 const pause = ms => new Promise(r => setTimeout(r, ms));
 let ui, game = null, match = null;
+let arcade = null; // { cid, back, old } while a game is played from the Arcade in Safari
 export const playing = () => !!match;
 export const theMatch = () => match;
 /** ui: { stage, save, store, visible, thumbs, dialog, askSound, toast, full, leave } from main.js */
@@ -37,6 +38,7 @@ const card = g => `<button data-game="${g.id}"><img src="img/games/${g.id}.webp"
 export function drawGames() {
   ui.stage.hide(); spinning = false;
   if (online.guest()) return online.guestPage(page, ui.visible().sort(byNumber), numberText);
+  if (arcade && !game) return toArcade();
   if (picking && (game || cupOpen && cup)) return drawPick(); if (cupOpen && cup) return drawCup();
   if (game) return drawSetup();
   page.innerHTML = `<section id="friend"></section><div class="libtop"><h2>${t('Big games')}</h2></div>
@@ -51,6 +53,9 @@ export function drawGames() {
   page.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { if (spinning) return; sfx.tap(); open(of(b.dataset.game)); }; clipOn(b, b.dataset.game); });
   clipOn($('#safari'), 'safari'); $('#safari').onclick = () => { sfx.tap(); ui.safari(); }; $('#surprise').onclick = surprise; $('#cup').onclick = () => { sfx.tap(); if (cup) { cupOpen = true; drawCup(); } else open(CUP); scrollTo(0, 0); };
 }
+/** A machine of the Arcade: the page of its game, with the Mok from Safari. back() leads to the machine again. */
+export function openArcade(id, cid, back) { const old = choices().cids[0]; arcade = { cid, back, old }; game = of(id); cupOpen = picking = known = false; }
+function toArcade() { const { back } = arcade; leaveSetup(); setTimeout(back); } // after this page is done, or its music would start on the island
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function open(g) { game = g; picking = known = false; drawSetup(); scrollTo(0, 0); }
 /** Runs over the covers like a wheel of fortune, slower and slower, and opens the game where it stops. */
@@ -90,6 +95,7 @@ function cupResult(winner) { if (winner >= 0) cup.wins[winner]++; cup.log.push(w
 function choices() {
   const s = ui.save.party ??= {}, all = ui.visible();
   s.cids = [0, 1].map(i => (all.includes(s.cids?.[i]) ? s.cids[i] : i ? all.find(id => id !== s.cids?.[0] && id !== ui.save.active) ?? all[0] : ui.save.active));
+  if (arcade) s.cids[0] = arcade.cid;
   s.alone = !!s.alone; s.solo = !!s.solo; s.steps = [0, 1].map(i => ([0, 1, 2, 3, 4, 5, 6].includes(s.steps?.[i]) ? s.steps[i] : 2)); if (![3, 5, 7].includes(s.long)) s.long = 5; s.levels = [0, 1].map(i => ([0, 1, 2, 3].includes(s.levels?.[i]) ? s.levels[i] : 0)); if (!Object.hasOwn(SONGS, s.song)) s.song = Object.keys(SONGS)[0];
   if (!Object.hasOwn(CIRCUITS, s.track)) s.track = 'stadium'; s.records ??= {};
   for (const g of MATH.map(of)) if (!g.levels[s[g.keep]?.[0]]) s[g.keep] = [0, 0];
@@ -100,7 +106,7 @@ const levelNow = (g, s, i, solo) => (levelOf(g, s)[i] === g.alonely && !solo ? 3
 /** The window with one Mok: the chosen one, or the one that is pointed at. */
 const shows = id => `<img src="${ui.thumbs()[id] || ''}" alt=""><div><b>${MOKI[id].name}</b><span>${typesOf(MOKI[id]).map(ui.elChip).join(' ')}</span></div>`;
 const levelBar = (g, s, i, solo = false) => `<div class="seg" role="group" aria-label="${t('Difficulty')}">${g.levels.map((l, k) => (k === g.alonely && !solo ? '' : `<button data-level="${i},${k}" aria-pressed="${levelNow(g, s, i, solo) === k}">${t(l)}</button>`)).join('')}</div>`;
-export const leaveSetup = () => { game = null; picking = false; };
+export const leaveSetup = () => { game = null; picking = false; if (arcade) { ui.save.party.cids[0] = arcade.old; arcade = null; ui.store(); } };
 /** Games with songs or circuits ask for one first. */
 function pickOrPlay(g, s) { if (g.songs || g.tracks) { sfx.tap(); picking = true; drawPick(); scrollTo(0, 0); } else { sfx.count(true); play(g, s); } }
 function drawPick() {
@@ -116,9 +122,10 @@ function drawSetup() {
   const byLot = i => g.cup && i && s.alone; // in the cup the computer's Mok is drawn by lot
   const side = i => byLot(i) ? `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${t('Computer')}</h3></header><div class="mine" data-mine="${i}"><i class="lot" aria-hidden="true">🎲</i><div><b>?</b><span>${t('The computer gets a Mok by lot.')}</span></div></div></section>` : `<section class="panel side" style="--c:${COLORS[i]}"><header><h3>${i && s.alone ? t('Computer') : one ? t('You') : t('Player {0}', i + 1)}</h3>${i && s.alone ? '' : `<b class="keys">${keys(i)}</b>`}</header>
     <div class="mine" data-mine="${i}">${shows(s.cids[i])}</div>
-    <div class="faces" role="group" aria-label="${t('Choose a Mok')}">${(pal && i ? [] : all).map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>
+    ${arcade && !i ? `<p class="dim">${t('Your Mok from Safari, the one walking with you.')}</p>` : ''}
+    ${arcade && !i ? '' : `<div class="faces" role="group" aria-label="${t('Choose a Mok')}">${(pal && i ? [] : all).map(id => `<button data-face="${i},${id}" aria-pressed="${s.cids[i] === id}" aria-label="${MOKI[id].name}" title="${MOKI[id].name}"><img src="${ui.thumbs()[id] || ''}" alt=""></button>`).join('')}</div>`}
     ${g.levels && !(i && s.alone) ? levelBar(g, s, i, solo) : ''}</section>`;
-  page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${t('Games')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
+  page.innerHTML = `<div class="setup"><header><button class="btn" id="all">← ${arcade ? t('Arcade') : t('Games')}</button><h2>${t(g.name)}</h2></header><p>${t(g.how)}${g.best > 1 ? ' ' + t('Whoever wins {0} rounds first wins.', Math.ceil(g.best / 2)) : ''}</p>
     ${pal ? `<p>${t('Your friend plays on the other device.')}</p>` : g.one ? '' : `<div class="seg" role="group" aria-label="${t('Players')}">${g.solo ? `<button data-alone="2" aria-pressed="${solo}">${t('One player')}</button>` : ''}<button data-alone="0" aria-pressed="${!one}">${t('Two players')}</button><button data-alone="1" aria-pressed="${s.alone && !solo}">${g.coop ? t('With the computer') : t('Against the computer')}</button></div>`}
     ${g.cup ? `<div class="seg" role="group" aria-label="${t('How many games')}">${[3, 5, 7].map(n => `<button data-long="${n}" aria-pressed="${s.long === n}">${t('{0} games', n)}</button>`).join('')}</div>` : ''}
     <div class="sides">${side(0)}${solo ? '' : side(1)}</div>
@@ -207,7 +214,7 @@ class Match {
     const other = () => { sfx.tap(); picking = known = true; this.leave(); }, park = () => { sfx.tap(); game = null; this.leave(); }, change = () => { sfx.tap(); this.leave(); }, more = () => { sfx.count(true); play(g, s, { again: true }); };
     if (this.world.results) return this.window(winner, title, { other, park, change, more });
     if (this.inCup) { cupResult(winner); this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="on">${t('Go on')}</button></div>`, true); $('#on', this.box).onclick = () => { sfx.tap(); this.leave(); }; $('#on', this.box).focus({ preventScroll: true }); return; }
-    this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="again">${t('Play again')}</button>${g.tracks ? `<button class="btn" id="pick">${t('Another circuit')}</button>` : ''}<button class="btn" id="other">${t('Change')}</button><button class="btn" id="games">${t('All games')}</button></div>`, true);
+    this.banner(title, `<p>${text}</p><div class="acts"><button class="btn main" id="again">${t('Play again')}</button>${g.tracks ? `<button class="btn" id="pick">${t('Another circuit')}</button>` : ''}<button class="btn" id="other">${t('Change')}</button><button class="btn" id="games">${arcade ? t('Arcade') : t('All games')}</button></div>`, true);
     $('#again', this.box).onclick = more; $('#other', this.box).onclick = change; $('#games', this.box).onclick = park; if (g.tracks) $('#pick', this.box).onclick = other;
     $('#again', this.box).focus({ preventScroll: true });
   }
@@ -215,7 +222,7 @@ class Match {
   window(winner, title, { other, park, change, more }) {
     const { g, s, names, cpu } = this, list = this.world.results(), best = (s.records ??= {})[s.song] ??= {}, sides = list.map((r, i) => { const record = !cpu[i] && r.points > (best[r.level] || 0); if (record) best[r.level] = r.points; return { ...r, record, name: names[i], mok: MOKI[s.cids[i]].name, thumb: ui.thumbs()[s.cids[i]] || '', level: t(g.levels[r.level]) }; }); ui.store();
     if (this.inCup) cupResult(winner); this.banner('');
-    showResults(screen, { title, song: songName(s.song), winner, sides, esc: change, buttons: this.inCup ? [{ id: 'on', text: t('Go on'), main: true, go: change }] : [{ id: 'again', text: t('Play again'), main: true, go: more }, { id: 'pick', text: t('Another song'), go: other }, { id: 'other', text: t('Change'), go: change }, { id: 'games', text: t('All games'), go: park }] });
+    showResults(screen, { title, song: songName(s.song), winner, sides, esc: change, buttons: this.inCup ? [{ id: 'on', text: t('Go on'), main: true, go: change }] : [{ id: 'again', text: t('Play again'), main: true, go: more }, { id: 'pick', text: t('Another song'), go: other }, { id: 'other', text: t('Change'), go: change }, { id: 'games', text: arcade ? t('Arcade') : t('All games'), go: park }] });
   }
   askLeave() {
     this.hold(); ui.dialog(screen, `<h2>${t('Stop playing?')}</h2><div class="acts"><button class="btn main">${t('Keep playing')}</button><button class="btn" id="yes">${t('Leave')}</button></div>`, d => {
