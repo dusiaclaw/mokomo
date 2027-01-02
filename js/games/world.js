@@ -2,6 +2,7 @@
 // A game extends World and has: setup() before every round, step(dt) while the round runs, think(i) for the computer, and calls finish(winner) with 0, 1 or -1 (draw).
 import * as THREE from 'three';
 import { makeMok } from '../models.js';
+import { MOKI } from '../data.js';
 import { buildArena } from '../stage.js';
 import { FX } from '../fx.js';
 
@@ -13,11 +14,13 @@ const STEP = 1 / 60;
 
 /** A Mok in a game. All are made equally big and equally fast: only the player counts. */
 export class Actor {
-  constructor(world, cid, i, size = 1.75) {
+  // builder: true keeps the size set in the Moki-Builder (Safari); the games for two leave it out and make all Moki equally big.
+  constructor(world, cid, i, size = 1.75, builder = false) {
     Object.assign(this, { world, cid, i, pos: V(), vel: V(), face: 0, r: 0.62, down: false });
     const rig = this.rig = makeMok(cid); rig.root.scale.setScalar(1); rig.update(1, 0);
     const b = new THREE.Box3().setFromObject(rig.root), h = b.max.y - Math.min(0, b.min.y), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
-    this.scale = size / Math.max(h, w * 0.82); rig.root.scale.setScalar(this.scale);
+    // With the builder's size the Mok is drawn as in the Moki-Builder: its own proportions, the size it was given there.
+    this.scale = builder ? MOKI[cid].size || 1 : size / Math.max(h, w * 0.82); rig.root.scale.setScalar(this.scale);
     rig.pose = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, sy: 1, lift: 0, nod: 0 };
     world.scene.add(rig.root);
     if (i < 2) { // a ring in the colour of the player

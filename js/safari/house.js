@@ -100,7 +100,7 @@ export class Home {
       at(new THREE.Mesh(new THREE.CircleGeometry(0.31, 32), won ? new THREE.MeshStandardMaterial({ map: picture(medalOf(el)), alphaTest: 0.5, roughness: 0.4, metalness: 0.2 }) : new THREE.MeshStandardMaterial({ color: '#5f4630', roughness: 0.9 })), x, row ? 2.72 : 3.02 - 0.0); });
     o.badges.forEach((el, i) => { const x = 1.75 + (i - (o.badges.length - 1) / 2) * Math.min(0.42, 2.7 / o.badges.length), m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 6).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: ELEMENTS[el].color, roughness: 0.35, metalness: 0.45 })); at(m, x, 1.66); });
   }
-  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.1); this.pal.place(this.pos.x + 1.1, 0, this.pos.z + 0.3, PI); }
+  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.1, true); this.pal.place(this.pos.x + 1.1, 0, this.pos.z + 0.3, PI); }
   resume(o) { Object.assign(this.o, o); this.live = true; this.paused = false; }
   step(dt) {
     const p = this.pos, inp = this.o.input.read(0), go = Math.min(1, Math.hypot(inp.x, inp.y));

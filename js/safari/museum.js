@@ -170,7 +170,7 @@ export class Museum {
   act(what) { const { on } = this.o; if (what === 'lift') on.lift(); else if (what === 'desk') on.desk(); else if (what === 'up') on.floor(this.floor + 1, 'up'); else if (what === 'down') on.floor(this.floor - 1, 'down'); else { const [kind, id] = what.split(':'); id ? on[kind](id) : on.show(what); } }
   /** Coming close does the same as a tap, once until the player goes away again. */
   close(what, d, near, away = near + 1.1) { if (d > away) this.met.delete(what); else if (d < near && !this.met.has(what) && !this.paused) { this.met.add(what); this.act(what); } }
-  follow(cid) { if (this.pal?.cid === cid) return; const was = this.pal?.pos.clone(); this.pal?.rig.dispose(); if (this.pal?.ring) { this.scene.remove(this.pal.ring); } this.pal = new Actor(this, cid, 2, 1.25); const p = was || this.pos; this.pal.place(p.x, p.y, p.z, this.face); }
+  follow(cid) { if (this.pal?.cid === cid) return; const was = this.pal?.pos.clone(); this.pal?.rig.dispose(); if (this.pal?.ring) { this.scene.remove(this.pal.ring); } this.pal = new Actor(this, cid, 2, 1.25, true); const p = was || this.pos; this.pal.place(p.x, p.y, p.z, this.face); }
   high(p) { if (p.z >= FOOT) return 0; const k = clamp((FOOT - p.z) / (FOOT - BACK), 0, 1.4) * RISE; return this.up && p.x < -6 ? k : this.down && p.x >= -6 && p.x < -3 ? -k : 0; }
   step(dt) {
     const p = this.pos, inp = this.o.input.read(0), f = [Math.sin(this.yaw), Math.cos(this.yaw)], mx = f[0] * inp.y - f[1] * inp.x, mz = f[1] * inp.y + f[0] * inp.x, go = Math.min(1, Math.hypot(inp.x, inp.y)); if (go > 0.05) { this.face += turnTo(this.face, Math.atan2(mx, mz)) * (1 - Math.exp(-12 * dt)); this.yaw -= inp.x * dt * 1.5; } this.speed += (go - this.speed) * (1 - Math.exp(-10 * dt));

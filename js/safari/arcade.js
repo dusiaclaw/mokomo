@@ -58,7 +58,7 @@ export class Arcade {
     this.star = new THREE.Mesh(star(0.2), glow('#ffd75e', 0.9)); s.add(this.star);
     const was = MACHINES.find(m => m[0] === o.at); this.pos = was ? V(was[1], 0, was[2] + 1.15) : V(0, 0, LONG - 1); this.face = PI; this.speed = 0; this.kid = makePerson(o.save.look); s.add(this.kid.root); this.follow(o.save.team[0]); this.watch = this.unwatch = () => {};
   }
-  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.1); this.pal.place(this.pos.x + 0.9, 0, this.pos.z + 0.4, PI); }
+  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.1, true); this.pal.place(this.pos.x + 0.9, 0, this.pos.z + 0.4, PI); }
   resume(o) { Object.assign(this.o, o); this.live = true; this.paused = false; }
   /** The machine the player stands in front of, or null. */
   machine() { const p = this.pos; let best = null, d = 1.25; for (const m of MACHINES) { const e = Math.hypot(p.x - m[1], p.z - (m[2] + 1)); if (e < d && p.z > m[2]) { d = e; best = m; } } return best; }

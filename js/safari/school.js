@@ -62,7 +62,7 @@ export class Classroom {
     if (this.board) { this.scene.remove(this.board); this.board.geometry.dispose(); this.board.material.map.dispose(); this.board.material.dispose(); }
     this.board = sign([[t('Training points'), 0.3, 0.55], [String(this.o.save.points), 0.7, 1]], 5.6, 2.1, { ink: '#f4fbe8' }); this.board.position.set(0, 2.6, -LONG + 0.15); this.scene.add(this.board);
   }
-  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.1); this.pal.place(this.pos.x + 1.1, 0, this.pos.z + 0.3, PI); }
+  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.1, true); this.pal.place(this.pos.x + 1.1, 0, this.pos.z + 0.3, PI); }
   resume(o) { Object.assign(this.o, o); this.live = true; this.paused = false; }
   step(dt) {
     const p = this.pos, inp = this.o.input.read(0), go = Math.min(1, Math.hypot(inp.x, inp.y));

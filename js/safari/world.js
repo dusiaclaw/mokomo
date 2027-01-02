@@ -79,7 +79,7 @@ export class Safari {
   // ---------- the Mok that comes along ----------
   follow(cid) {
     if (this.pal?.cid === cid) return; if (this.pal) { this.pal.rig.dispose(); this.a = this.a.filter(a => a !== this.pal); }
-    this.pal = new Actor(this, cid, 2, 1.25); this.pal.r = 0.5; this.a.push(this.pal); this.beside(); this.fx.ring(this.pal.pos.clone().setY(this.pal.pos.y + 0.12), '#fff3d6', { r: 1.6 });
+    this.pal = new Actor(this, cid, 2, 1.25, true); this.pal.r = 0.5; this.a.push(this.pal); this.beside(); this.fx.ring(this.pal.pos.clone().setY(this.pal.pos.y + 0.12), '#fff3d6', { r: 1.6 });
   }
   beside() { const p = this.pos, x = p.x - Math.sin(this.face) * 1.7 + Math.cos(this.face) * 0.7, z = p.z - Math.cos(this.face) * 1.7 - Math.sin(this.face) * 0.7; this.pal.place(x, ground(x, z), z, this.face); }
   // ---------- trainers ----------
@@ -118,7 +118,7 @@ export class Safari {
       const a = rnd(0, 6.283), d = rnd(this.wild.length < 2 ? 15 : 22, 44), x = this.pos.x + Math.sin(a) * d, z = this.pos.z + Math.cos(a) * d, y = ground(x, z);
       if (y < 0.45 || onPier(x, z) || Math.hypot(PORT.at[0] - x, PORT.at[1] - z) < 10 || Math.hypot(ARCADE.at[0] - x, ARCADE.at[1] - z) < 10 || steep(x, z) > 0.7 || !this.land.open(x, z, 1.2) || SPRINGS.some(s => Math.hypot(s[0] - x, s[1] - z) < 9) || this.people.some(q => Math.hypot(q.x - x, q.z - z) < 7) || this.temples.some(q => Math.hypot(q.x - x, q.z - z) < 10)) continue;
       const region = regionAt(x, z); if (region !== this.region) continue; const { save, pool } = this.o, cid = pickWild(region, pool, save.caught, this.wild.map(w => w.cid)); if (!cid) return;
-      const lv = wildLevel(region, Math.max(...save.team.map(c => save.caught[c].lv)), cid), w = new Actor(this, cid, 2, 1.3 * Math.sqrt(MOKI[cid].size || 1)); w.place(x, y, z, rnd(0, 6.28));
+      const lv = wildLevel(region, Math.max(...save.team.map(c => save.caught[c].lv)), cid), w = new Actor(this, cid, 2, 1.3, true); w.place(x, y, z, rnd(0, 6.28));
       Object.assign(w, { lv, region, home: [x, z], mood: ['calm', 'calm', 'curious', 'shy'][Math.floor(rnd(0, 4))], goal: null, rest: rnd(0, 3), r: 0.6 });
       w.tag = document.createElement('div'); w.tag.className = 'wildtag'; w.tag.innerHTML = `<b>${MOKI[cid].name}</b><span></span>`; this.o.tags.append(w.tag); this.label(w); this.a.push(w); this.wild.push(w); return;
     }
@@ -216,7 +216,7 @@ export class Wardrobe {
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60); this.turn = 0.25; this.live = false; this.dress(look);
   }
   dress(look) { this.kid?.dispose(); this.kid = makePerson(look); this.scene.add(this.kid.root); }
-  friend(cid) { this.pal?.rig.dispose(); this.pal = null; if (cid) { this.pal = new Actor(this, cid, 2, 1.3); this.pal.place(0.75, 0, 0.35, 0.1); this.pal.rig.play('aura'); this.hello = 2; } }
+  friend(cid) { this.pal?.rig.dispose(); this.pal = null; if (cid) { this.pal = new Actor(this, cid, 2, 1.3, true); this.pal.place(0.75, 0, 0.35, 0.1); this.pal.rig.play('aura'); this.hello = 2; } }
   tick(raw) { const dt = Math.min(0.05, raw); this.t += dt; this.hello = (this.hello || 0) - dt; this.kid.root.position.x += ((this.pal ? -0.55 : 0) - this.kid.root.position.x) * 0.12; this.kid.root.rotation.y = this.turn + (this.pal ? 0.15 : Math.sin(this.t * 0.6) * 0.35); this.kid.update(this.t, dt, { wave: this.hello > 0 }); this.pal?.show(this.t, dt); }
   views(w, h) { const b = this.box.isConnected ? this.box.getBoundingClientRect() : { left: 0, bottom: 0, width: 1, height: 1 }, c = this.cam, W = Math.max(1, b.width), H = Math.max(1, b.height); c.aspect = W / H; const d = 4.9 * Math.max(1, 0.95 / c.aspect); c.position.set(0, 1.3, d); c.lookAt(0, 0.95, 0); return [{ cam: c, x: b.left, y: h - b.bottom, w: W, h: H }]; }
   dispose() { this.kid.dispose(); this.pal?.rig.dispose(); this.scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.shadow?.map?.dispose(); }); }

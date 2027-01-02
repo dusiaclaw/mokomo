@@ -126,7 +126,7 @@ export class Hall {
     if (el === 'ghost') { both((x, z) => { for (let i = 0; i < 3; i++) { const X = x + (i - 1) * 0.4, h = 0.6 + (i % 2) * 0.5; p.add(cyl(0.11, 0.13, h, 8), '#efe6d2', [X, h / 2, z + (i % 2) * 0.2]); const f = flame(0.32); f.position.set(X, h, z + (i % 2) * 0.2); this.scene.add(f); this.alive.push(t => { f.scale.set(1, 1 + Math.sin(t * 8 + i * 2 + x) * 0.2, 1); }); } }); float(new THREE.SphereGeometry(0.16, 10, 8), [glow('#8df0d0', 1)], 9, 3.4); }
     if (el === 'ember') both((x, z, s) => { p.add(cyl(0.75, 0.35, 0.8, 10), '#4c3a38', [x, 0.9, z]); p.add(cyl(0.2, 0.4, 0.6, 8), '#4c3a38', [x, 0.3, z]); const f = flame(1.25); f.position.set(x, 1.2, z); this.scene.add(f); this.alive.push(t => { f.scale.set(1, 1 + Math.sin(t * 9 + x + z) * 0.15, 1); f.rotation.y = t * 1.8; }); if (z > 0) { const l = new THREE.PointLight('#ff8a3a', 26, 13); l.position.set(x, 2.4, 0); this.scene.add(l); } });
   }
-  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.25); this.pal.place(this.pos.x + 1.1, 0, this.pos.z + 0.7, PI); }
+  follow(cid) { if (this.pal?.cid === cid) return; if (this.pal) this.pal.rig.dispose(); this.pal = new Actor(this, cid, 2, 1.25, true); this.pal.place(this.pos.x + 1.1, 0, this.pos.z + 0.7, PI); }
   resume(o) { Object.assign(this.o, o); this.live = true; this.paused = false; this.met = true; }
   step(dt) {
     const p = this.pos, inp = this.o.input.read(0), go = Math.min(1, Math.hypot(inp.x, inp.y)), a = this.pal; if (go > 0.05) this.face += turnTo(this.face, Math.atan2(inp.x, -inp.y)) * (1 - Math.exp(-12 * dt)); this.speed += (go - this.speed) * (1 - Math.exp(-10 * dt));
