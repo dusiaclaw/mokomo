@@ -19,7 +19,8 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
-  ['1.13', '2027-01-02', ['Improvement · The Moki in Safari have the sizes they have in the Moki-Builder: Tomoko is 1.7 m tall, Karan 2.5 m.'], ['Ulepszenie · Moki na Safari mają takie rozmiary, jakie mają w Moki-Builderze: Tomoko ma 1,7 m, Karan 2,5 m.']],
+  ['1.14', '2027-01-02', ['Improvement · In Safari the doors are 2 m tall, the trees are at least 3 m, also the dead ones.', 'New Look · The statues in the Moki Museum are bronze, gold or silver: shiny metal, no marble.'], ['Ulepszenie · W Safari drzwi mają 2 m wysokości, drzewa mają co najmniej 3 m, także martwe.', 'Nowy wygląd · Posągi w Muzeum Moki są z brązu, złota lub srebra: błyszczący metal, bez marmuru.']],
+  ['1.13', '2027-01-02',['Improvement · The Moki in Safari have the sizes they have in the Moki-Builder: Tomoko is 1.7 m tall, Karan 2.5 m.'], ['Ulepszenie · Moki na Safari mają takie rozmiary, jakie mają w Moki-Builderze: Tomoko ma 1,7 m, Karan 2,5 m.']],
   ['1.12', '2027-01-02',['Improvement · The island of Safari is bigger: there is more room to walk in every area.'], ['Ulepszenie · Wyspa na Safari jest większa: w każdej krainie jest więcej miejsca na spacery.']],
   ['1.11', '2027-01-02', ['New Feature · Safari has treasures to find: paint tubes and old sketchbook pages in every area.', 'New Feature · The people of Moki City ask for your help. Help them to get training points.', 'New Feature · Rudi, a young painter, wants to fight you, each time in another place.', 'New Feature · Your house has a poster: pin up the original drawings of the Moki you caught, and your own sketches.', 
     'Improvement · The buttons of the painters’ films are in the upper right corner, and the words sit lower.',

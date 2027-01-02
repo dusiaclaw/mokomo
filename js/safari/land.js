@@ -158,14 +158,14 @@ export function buildLand(scene) {
     const x = rnd(-128 * K, 128 * K), z = rnd(-118 * K, 118 * K), y = ground(x, z), r = regionAt(x, z), k = rnd(); if (r === 'city' || y < 0.35 || toPath(x, z) < 3) continue;
     if (r === 'meadow') {
       const wood = noise(x * 0.05 + 9, z * 0.05) > 0.25;
-      if (k < (wood ? 0.35 : 0.03) && free(x, z, 1.6)) { const h = rnd(3.2, 5.2); tree(at(x, z), x, z, h, ['#4f9440', '#61a549', '#7db24b'][i % 3], '#6b4a33', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
+      if (k < (wood ? 0.35 : 0.03) && free(x, z, 1.6)) { const h = rnd(5, 6.6); tree(at(x, z), x, z, h, ['#4f9440', '#61a549', '#7db24b'][i % 3], '#6b4a33', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
       else if (free(x, z, 0.2)) { if (i % 3) for (let q = 0; q < 4; q++) { const X = x + rnd(-0.8, 0.8), Z = z + rnd(-0.8, 0.8), Y = ground(X, Z); at(x, z).add(cyl(0.02, 0.03, 0.34, 4), '#4f9440', [X, Y + 0.16, Z]); at(x, z).add(rock(0.11, 0, 0, i + q), ['#ffffff', '#ffd23f', '#f27fa5', '#8f7be8', '#ff7a5a'][(i + (q >> 1)) % 5], [X, Y + 0.36, Z]); } else for (let q = 0; q < 5; q++) at(x, z).add(cone(0.07, rnd(0.35, 0.65), 4), '#5f9f42', [x + Math.cos(q * 1.3) * 0.2, y + 0.22, z + Math.sin(q * 1.3) * 0.2], [Math.sin(q * 1.3) * 0.35, 0, -Math.cos(q * 1.3) * 0.35]); }
     } else if (r === 'forest') {
-      if (k < 0.5 && free(x, z, 1.4)) { const h = rnd(4, 7); tree(at(x, z), x, z, h, ['#2f6f38', '#3f8445', '#2b6046'][i % 3], '#5a3f2c', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
+      if (k < 0.5 && free(x, z, 1.4)) { const h = rnd(5, 8); tree(at(x, z), x, z, h, ['#2f6f38', '#3f8445', '#2b6046'][i % 3], '#5a3f2c', i, y - 0.1); block(x, z, 0.5, h * 0.36 + 0.3); }
       else if (k < 0.58 && free(x, z, 1)) { const s = rnd(0.5, 1.4), p = at(x, z); p.add(cyl(0.14 * s, 0.2 * s, 0.8 * s, 8), '#f6ecd8', [x, y + 0.4 * s, z]); p.add(cone(0.62 * s, 0.55 * s, 10), i % 2 ? '#e4573d' : '#c78be0', [x, y + 0.98 * s, z]); block(x, z, 0.3 * s); }
       else if (k > 0.8 && free(x, z, 0.2)) for (let q = 0; q < 5; q++) at(x, z).add(cone(0.09, rnd(0.4, 0.8), 4), '#3f8445', [x + Math.cos(q * 1.3) * 0.25, y + 0.25, z + Math.sin(q * 1.3) * 0.25], [Math.sin(q * 1.3) * 0.5, 0, -Math.cos(q * 1.3) * 0.5]);
     } else if (r === 'hollow') {
-      if (k < 0.2 && free(x, z, 1.6)) { bare(at(x, z), x, z, rnd(2.6, 4.6), y, '#3a2c3f'); block(x, z, 0.4); }
+      if (k < 0.2 && free(x, z, 1.6)) { bare(at(x, z), x, z, rnd(5, 7), y, '#3a2c3f'); block(x, z, 0.4); }
       else if (k < 0.3 && free(x, z, 1.1)) { const p = at(x, z), a = rnd(-0.5, 0.5); p.add(box(0.75, 0.9, 0.2), '#c4bdd0', [x, y + 0.4, z], [0.06, a, 0.08]); p.add(new THREE.CylinderGeometry(0.375, 0.375, 0.2, 12).rotateX(PI / 2), '#c4bdd0', [x, y + 0.85, z], [0.06, a, 0.08]); block(x, z, 0.5); }
       else if (k > 0.94 && free(x, z, 1.4)) boulder(x, z, y, i, rnd(0.4, 1.1), ['#5d5370', '#6f6484']);
       else if (k > 0.86 && free(x, z, 0.4)) for (let q = 0; q < 3; q++) at(x, z).add(rock(0.12, 0, 0, i + q), '#ff8a1e', [x + rnd(-0.6, 0.6), y + 0.12, z + rnd(-0.6, 0.6)]);
@@ -178,7 +178,7 @@ export function buildLand(scene) {
       else if (k > 0.72) { const s = rnd(0.12, 0.22); at(x, z).add(cone(s, s * 2.2, 6), ['#f7b8a0', '#fff3d6', '#e99bb5'][i % 3], [x, y + 0.08, z], [1.4, rnd(6), 0]); } else if (k > 0.66 && free(x, z, 1.4)) { const s = rnd(0.5, 1.3); at(x, z).add(rock(s, 0, 0.3, i), '#c9bda2', [x, y + s * 0.25, z], [rnd(3), rnd(3), 0]); block(x, z, s * 0.9); }
     } else if (toPeak(x, z) > CRATER + 4) {
       if (k < 0.3 && free(x, z, 1.6)) boulder(x, z, y, i, rnd(0.5, 1.9), ['#3d3233', '#54433f', '#6d5550']);
-      else if (k < 0.36 && free(x, z, 1.4)) { bare(at(x, z), x, z, rnd(2, 3.4), y, '#2f2627'); block(x, z, 0.35); }
+      else if (k < 0.36 && free(x, z, 1.4)) { bare(at(x, z), x, z, rnd(5, 6.5), y, '#2f2627'); block(x, z, 0.35); }
       else if (k > 0.965 && free(x, z, 3) && steep(x, z) < 0.35) { const m = new THREE.Mesh(new THREE.CircleGeometry(rnd(1, 1.9), 14).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ff7a1e' })); m.position.set(x, y + 0.14, z); scene.add(m); glowing.push(m); for (let q = 0; q < 9; q++) at(x, z).add(rock(0.45, 0, 0.3, q), '#3d3233', [x + Math.cos(q * 0.7) * 1.9, y + 0.1, z + Math.sin(q * 0.7) * 1.9]); block(x, z, 2.1); }
     }
   }

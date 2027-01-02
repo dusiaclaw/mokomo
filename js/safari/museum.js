@@ -10,7 +10,7 @@ import { MOKI } from '../data.js';
 import { t } from '../i18n.js';
 import { sfx } from '../audio.js';
 import { makePerson } from './person.js';
-import { gable, glow, picture, star, doors } from './temples.js';
+import { gable, glow, picture, star, doors, DOOR_HEIGHT } from './temples.js';
 import { galleriesIn, newestIn, mastersIn } from './rules.js';
 import { buildPainters, roomFor } from './painters.js';
 import { CHANGES } from '../changelog.js';
@@ -44,7 +44,7 @@ export function buildMuseum(y) {
   // The dome of glass
   p.add(cyl(2.9, 3.05, 1.1, 20), cream, [0, 6.8, -0.8]); p.add(cyl(3.1, 3.1, 0.22, 20), gold, [0, 7.35, -0.8]); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; p.add(box(0.75, 0.65, 0.1), blue, [Math.sin(a) * 2.98, 6.8, -0.8 + Math.cos(a) * 2.98], [0, a, 0]); } for (let i = 0; i < 6; i++) p.add(new THREE.TorusGeometry(2.86, 0.07, 5, 18, PI), gold, [0, 7.4, -0.8], [0, i * PI / 6, 0]); p.add(cyl(0.42, 0.55, 0.5, 12), gold, [0, 10.35, -0.8]);
   for (const s of [-1, 1]) for (const [x, z] of [[2.7, 7.6], [7.2, 6.4]]) { p.add(cyl(0.5, 0.38, 0.7, 10), '#fffaf0', [s * x, 0.4, z]); p.add(rock(0.62, 1, 0.08, x), '#4f9440', [s * x, 1.2, z]); p.add(rock(0.42, 1, 0.08, z), '#61a549', [s * x, 1.95, z]); }
-  const house = p.mesh(null); g.add(house); const swing = doors(g, 2.4, 3.45, 1.8, 3.72, '#8a4f2a', gold);
+  const house = p.mesh(null); g.add(house); const swing = doors(g, 2.4, 3.45, 1.8, 3.72, '#8a4f2a', gold); g.scale.y = DOOR_HEIGHT / 3.45; // the door is 2 m tall, as in a town
   const glass = new THREE.Mesh(new THREE.SphereGeometry(2.8, 24, 10, 0, PI * 2, 0, PI / 2), new THREE.MeshStandardMaterial({ color: '#7fd6d0', emissive: '#2f8f96', emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.2 })); glass.position.set(0, 7.4, -0.8); glass.castShadow = true; g.add(glass);
   const top = new THREE.Mesh(star(0.95), glow('#ffd75e', 0.45)); top.position.set(0, 11.5, -0.8); g.add(top); const name = sign([[t('Moki Museum'), 0.52, 0.62]], 7.4, 0.72, { ink: '#8a5a12' }); name.position.set(0, 5.5, 5.78); g.add(name);
   const medal = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({ color: '#ffcf52', roughness: 0.3, metalness: 0.3 })); medal.position.set(0, 6.82, 5.95); g.add(medal); const brush = new THREE.Mesh(star(0.4), glow('#fff6dc', 0.3)); brush.position.set(0, 6.82, 5.98); g.add(brush);
@@ -52,8 +52,8 @@ export function buildMuseum(y) {
 }
 
 // ---------- statues ----------
-const STONE = { marble: { metalness: 0, roughness: 0.3, envMapIntensity: 0.55 }, bronze: { metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, gold: { metalness: 1, roughness: 0.2, envMapIntensity: 1.25 } }, KINDS = Object.keys(STONE);
-const SHADE = { marble: ['#6f7280', '#fbf7ef'], bronze: ['#1d3a30', '#c98048'], gold: ['#6e3c06', '#ffcb52'] }; // the dark and the light places
+const STONE = { bronze: { metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, gold: { metalness: 1, roughness: 0.2, envMapIntensity: 1.25 }, silver: { metalness: 1, roughness: 0.22, envMapIntensity: 1.1 } }, KINDS = Object.keys(STONE); // shiny metals only
+const SHADE = { bronze: ['#1d3a30', '#c98048'], gold: ['#6e3c06', '#ffcb52'], silver: ['#4a5058', '#e8edf2'] }; // the dark and the light places
 /** A Mok as a statue: all its parts in one piece. The colours of the Mok only stay as light and dark, so that eyes, mouths and patterns can still be seen. */
 export function statue(cid, kind, size = 2.2) { const rig = makeMok(cid); rig.root.scale.setScalar(1); rig.update(1, 0); const g = cast(rig.root, kind, (h, w) => size / Math.max(h, w * 0.95)); rig.dispose(); return g; }
 /** Any figure as a statue. fit(height, width) says how much larger it becomes. */
@@ -64,7 +64,7 @@ function cast(root, kind, fit) {
     o.skeleton?.update(); for (let i = 0; i + 2 < N; i += 3) { const first = pos.length;
       for (const k of flip ? [0, 2, 1] : [0, 1, 2]) { const e = at ? at.getX(i + k) : i + k; o.getVertexPosition(e, v); v.applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); if (!flat) { n.fromBufferAttribute(g.attributes.normal, e).applyMatrix3(way).normalize(); nor.push(n.x, n.y, n.z); }
         c.copy(m.color || c.set('#ffffff')); if (C) c.multiply(q.fromBufferAttribute(C, e)); let k2 = clamp(0.08 + 1.05 * Math.pow(Math.max(0, c.r * 0.3 + c.g * 0.55 + c.b * 0.15), 0.42), 0, 1);
-        if (kind === 'marble') { const w = Math.abs(Math.sin(v.x * 3.1 + v.y * 4.3 + Math.sin(v.y * 5 + v.z * 3) * 1.3 + Math.sin(v.x * 9 - v.z * 7) * 0.35)); k2 *= 0.8 + 0.2 * Math.min(1, w * 5); } q.copy(dark).lerp(light, k2); col.push(q.r, q.g, q.b); }
+        q.copy(dark).lerp(light, k2); col.push(q.r, q.g, q.b); }
       if (flat) { const a = V().fromArray(pos, first), b = V().fromArray(pos, first + 3).sub(a), d = V().fromArray(pos, first + 6).sub(a); b.cross(d).normalize(); for (let k = 0; k < 3; k++) nor.push(b.x, b.y, b.z); } }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -104,7 +104,7 @@ export class Museum {
     this.stairs(p, S); this.lift(p, S, add, touch); const plaque = (text, w, h, more) => sign([[text, 0.54, h * 0.66]], w, h, { ink: '#3a2412', paper: '#e9bf55', ...more });
     if (this.up) { add(plaque('↑ ' + this.label(n + 1), 2.8, 0.52), -7.5, 4.95, BACK + 0.04); touch(2.6, 4, 4, -7.5, 2, -5.2, 'up'); } if (this.down) { add(plaque('↓ ' + this.label(n - 1), 2.8, 0.52), -4.5, 2.95, BACK + 0.04); touch(2.6, 2.6, 3, -4.5, 1.2, -6, 'down'); }
     // Statues on plinths; behind each the drawing it was made from
-    const places = n ? all.map((c, i) => [c, i % 2 ? 1 : -1, 1.4 + Math.floor(i / 2) * BAY, KINDS[(i + at + 1) % 3]]) : all.map((c, i) => [c, i ? 1 : -1, 1.6, i ? 'gold' : 'marble']);
+    const places = n ? all.map((c, i) => [c, i % 2 ? 1 : -1, 1.4 + Math.floor(i / 2) * BAY, KINDS[(i + at + 1) % 3]]) : all.map((c, i) => [c, i ? 1 : -1, 1.6, i ? 'gold' : 'silver']);
     for (const [c, s, z, kind] of places) {
       const x = s * (n ? 6.1 : 5.6), g = statue(c, kind, n ? 2.2 : 2.7), m = new THREE.Mesh(g, this.mats[kind]), h = n ? 0.95 : 0.8, r = n ? 0.95 : 1.25; m.castShadow = !this.low; m.receiveShadow = !this.low; add(m, x, h + 0.1, z, -s * PI / 2); this.works.push({ cid: c, x, z, r, m, k: this.works.length * 1.3 }); this.solid.push([x, z, r + 0.3]);
       p.add(cyl(r * 0.86, r * 0.92, h, 24), '#f1eadc', [x, h / 2, z]); p.add(cyl(r, r * 1.04, 0.16, 24), S.trim, [x, 0.08, z]); p.add(cyl(r * 0.95, r * 0.9, 0.14, 24), '#e6b33f', [x, h, z]); const nm = plaque(MOKI[c].name, 1.5, 0.36); add(nm, x - s * (r * 0.95 + 0.03), h * 0.52, z, -s * PI / 2); touch(r * 2, 3.6, r * 2, x, 1.8, z, c);

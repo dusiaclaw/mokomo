@@ -7,7 +7,7 @@ import { Actor } from '../games/world.js';
 import { ELEMENTS } from '../data.js';
 import { t } from '../i18n.js';
 import { makePerson } from './person.js';
-import { gable, glow, star, doors, medalOf, picture } from './temples.js';
+import { gable, glow, star, doors, medalOf, picture, DOOR_HEIGHT } from './temples.js';
 import { sign } from './museum.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -26,7 +26,7 @@ export function buildHome(y, name) {
     p.add(box(1.3, 0.26, 0.3), wood, [s * 1.85, 1.14, 2.2]); for (let i = 0; i < 4; i++) p.add(rock(0.13, 0, 0, i), ['#f27fa5', '#ffd23f', '#e4573d', '#ffffff'][i], [s * 1.85 - 0.45 + i * 0.3, 1.36, 2.24]);
     p.add(box(0.12, 1, 1.1), '#bfe6f2', [s * 2.72, 1.9, 0]);
   }
-  const house = p.mesh(null); g.add(house); const swing = doors(g, 1.4, 2.3, 1.18, 2.22, wood, gold);
+  const house = p.mesh(null); g.add(house); const swing = doors(g, 1.4, 2.3, 1.18, 2.22, wood, gold); g.scale.y = DOOR_HEIGHT / 2.3; // the door is 2 m tall, as in a town
   const plate = sign([[name, 0.52, 0.72]], 3, 0.66, { paper: '#fff8e8', frame: '#d2503c' }); plate.position.set(0, 3.25, 2.19); g.add(plate);
   return { g, update(time, d) { swing(d, time); } };
 }
