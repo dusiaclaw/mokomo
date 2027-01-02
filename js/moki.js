@@ -28,9 +28,9 @@ export const MOKI = {
     "build": {
       "skills": {"hp":28,"atk":27,"def":18,"spd":14,"luk":13},
       "moves": [
-        {"id":"haymaker","p":0,"a":1,"u":0},
-        {"id":"bellybump","p":1,"a":0,"u":0},
-        {"id":"tailsweep","p":0,"a":0,"u":0},
+        {"id":"haymaker","p":1,"a":1,"u":0},
+        {"id":"cinderspit","p":1,"a":0,"u":0},
+        {"id":"shouldercrash","p":0,"a":0,"u":0},
         {"id":"pawjab","p":1,"a":0,"u":0}
       ]
     }
@@ -54,7 +54,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.426,
     "build": {
-      "skills": {"hp":24,"atk":24,"def":14,"spd":22,"luk":16},
+      "skills": {"hp":8,"atk":48,"def":14,"spd":8,"luk":22},
       "moves": [
         {"id":"fireattack","p":0,"a":0,"u":0},
         {"id":"wingpower","p":0,"a":0,"u":0},
@@ -108,7 +108,7 @@ export const MOKI = {
     "glb": null,
     "paint": {"face":"#f58a1f","shirt":"#ffdd00","hem":"#ffdd00"},
     "build": {
-      "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
+      "skills": {"hp":20,"atk":38,"def":14,"spd":8,"luk":20},
       "moves": [
         {"id":"morningalarm","p":0,"a":0,"u":0},
         {"id":"haymaker","p":0,"a":0,"u":0},
@@ -189,7 +189,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.091,
     "build": {
-      "skills": {"hp":32,"atk":24,"def":20,"spd":10,"luk":14},
+      "skills": {"hp":24,"atk":24,"def":12,"spd":10,"luk":30},
       "moves": [
         {"id":"waterfall","p":0,"a":0,"u":0},
         {"id":"undertow","p":0,"a":0,"u":0},
@@ -220,8 +220,8 @@ export const MOKI = {
       "moves": [
         {"id":"minimouse","p":0,"a":0,"u":1},
         {"id":"saproot","p":0,"a":0,"u":0},
-        {"id":"creeperlash","p":1,"a":0,"u":0},
-        {"id":"pollenhaze","p":0,"a":0,"u":0}
+        {"id":"shouldercrash","p":0,"a":0,"u":0},
+        {"id":"oinkcroak","p":0,"a":0,"u":0}
       ]
     }
   },
@@ -246,9 +246,9 @@ export const MOKI = {
     "build": {
       "skills": {"hp":20,"atk":28,"def":12,"spd":24,"luk":16},
       "moves": [
-        {"id":"nobodysees","p":0,"a":0,"u":0},
-        {"id":"kilnblast","p":0,"a":0,"u":0},
-        {"id":"wingpower","p":0,"a":0,"u":0},
+        {"id":"firepunch","p":1,"a":0,"u":0},
+        {"id":"coalrush","p":1,"a":0,"u":0},
+        {"id":"highthree","p":0,"a":0,"u":0},
         {"id":"sparknip","p":1,"a":0,"u":0}
       ]
     }
@@ -274,8 +274,8 @@ export const MOKI = {
     "build": {
       "skills": {"hp":20,"atk":24,"def":14,"spd":32,"luk":10},
       "moves": [
-        {"id":"ultraspeed","p":1,"a":0,"u":0},
-        {"id":"ownssacycios","p":2,"a":0,"u":0},
+        {"id":"ultraspeed","p":2,"a":0,"u":0},
+        {"id":"featherdart","p":1,"a":0,"u":0},
         {"id":"ownszarza","p":1,"a":0,"u":0},
         {"id":"ownunik","p":0,"a":0,"u":0}
       ]
@@ -302,9 +302,9 @@ export const MOKI = {
     "build": {
       "skills": {"hp":24,"atk":26,"def":35,"spd":12,"luk":3},
       "moves": [
-        {"id":"swordattack","p":2,"a":0,"u":1},
+        {"id":"cloggedtoilet","p":2,"a":0,"u":0},
         {"id":"ownobrona","p":0,"a":0,"u":0},
-        {"id":"ownssacycios","p":0,"a":0,"u":0},
+        {"id":"ownssacycios","p":1,"a":0,"u":0},
         {"id":"warcry","p":0,"a":0,"u":0}
       ]
     }
@@ -333,7 +333,7 @@ export const MOKI = {
         {"id":"stoneavalanche","p":0,"a":0,"u":0},
         {"id":"ownkamiennystrzal","p":0,"a":0,"u":0},
         {"id":"ownuzdrawianie","p":0,"a":0,"u":0},
-        {"id":"ownobrona","p":0,"a":0,"u":0}
+        {"id":"secondbreakfast","p":0,"a":0,"u":0}
       ]
     }
   },
@@ -384,7 +384,7 @@ export const MOKI = {
     "build": {
       "skills": {"hp":26,"atk":26,"def":20,"spd":14,"luk":14},
       "moves": [
-        {"id":"tipbarrage","p":0,"a":0,"u":0},
+        {"id":"secondbreakfast","p":1,"a":0,"u":0},
         {"id":"rolling","p":0,"a":0,"u":0},
         {"id":"polskiesmaki","p":0,"a":0,"u":0},
         {"id":"ownobrona","p":0,"a":0,"u":0}
@@ -435,7 +435,7 @@ export const MOKI = {
     "glb": null,
     "size": 0.802,
     "build": {
-      "skills": {"hp":26,"atk":24,"def":18,"spd":18,"luk":14},
+      "skills": {"hp":10,"atk":40,"def":10,"spd":18,"luk":22},
       "moves": [
         {"id":"slipperymud","p":0,"a":0,"u":0},
         {"id":"glitterflick","p":0,"a":0,"u":0},
@@ -516,7 +516,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.477,
     "build": {
-      "skills": {"hp":20,"atk":30,"def":14,"spd":24,"luk":12},
+      "skills": {"hp":20,"atk":38,"def":14,"spd":8,"luk":20},
       "moves": [
         {"id":"bigbang","p":0,"a":0,"u":0},
         {"id":"cinderspit","p":0,"a":0,"u":0},
@@ -545,9 +545,9 @@ export const MOKI = {
     "build": {
       "skills": {"hp":26,"atk":20,"def":22,"spd":14,"luk":18},
       "moves": [
-        {"id":"hypnosis","p":0,"a":0,"u":0},
+        {"id":"hypnosis","p":1,"a":0,"u":0},
         {"id":"saproot","p":0,"a":0,"u":0},
-        {"id":"barkbreaker","p":0,"a":0,"u":0},
+        {"id":"herbaltea","p":0,"a":0,"u":0},
         {"id":"pollenhaze","p":0,"a":0,"u":0}
       ]
     }
@@ -570,7 +570,7 @@ export const MOKI = {
     "glb": null,
     "size": 0.864,
     "build": {
-      "skills": {"hp":24,"atk":28,"def":16,"spd":20,"luk":12},
+      "skills": {"hp":8,"atk":28,"def":8,"spd":8,"luk":48},
       "moves": [
         {"id":"kick","p":0,"a":0,"u":0},
         {"id":"glitterflick","p":0,"a":0,"u":0},
@@ -598,7 +598,7 @@ export const MOKI = {
     "glb": null,
     "size": 0.687,
     "build": {
-      "skills": {"hp":26,"atk":24,"def":22,"spd":14,"luk":14},
+      "skills": {"hp":8,"atk":38,"def":8,"spd":38,"luk":8},
       "moves": [
         {"id":"sweetblaster","p":0,"a":0,"u":0},
         {"id":"rolling","p":1,"a":0,"u":0},
@@ -682,10 +682,10 @@ export const MOKI = {
     "build": {
       "skills": {"hp":24,"atk":26,"def":18,"spd":18,"luk":14},
       "moves": [
-        {"id":"burp","p":0,"a":0,"u":0},
+        {"id":"burp","p":1,"a":0,"u":0},
         {"id":"chomp","p":0,"a":0,"u":0},
-        {"id":"quickpunch","p":0,"a":0,"u":0},
-        {"id":"fart","p":0,"a":0,"u":0}
+        {"id":"oinkcroak","p":0,"a":0,"u":0},
+        {"id":"saproot","p":0,"a":0,"u":0}
       ]
     }
   },
@@ -711,9 +711,9 @@ export const MOKI = {
     "build": {
       "skills": {"hp":30,"atk":18,"def":32,"spd":10,"luk":10},
       "moves": [
-        {"id":"pounce","p":0,"a":0,"u":0},
+        {"id":"shouldercrash","p":1,"a":0,"u":0},
         {"id":"ownunik","p":0,"a":0,"u":0},
-        {"id":"ownobrona","p":0,"a":0,"u":0},
+        {"id":"saproot","p":1,"a":0,"u":0},
         {"id":"fart","p":0,"a":0,"u":0}
       ]
     }
@@ -764,7 +764,7 @@ export const MOKI = {
     "glb": null,
     "size": 0.6,
     "build": {
-      "skills": {"hp":30,"atk":22,"def":24,"spd":10,"luk":14},
+      "skills": {"hp":14,"atk":34,"def":8,"spd":36,"luk":8},
       "moves": [
         {"id":"pebbletoss","p":0,"a":0,"u":0},
         {"id":"boulderbash","p":0,"a":0,"u":0},
@@ -819,7 +819,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.1,
     "build": {
-      "skills": {"hp":26,"atk":22,"def":26,"spd":10,"luk":16},
+      "skills": {"hp":26,"atk":22,"def":18,"spd":18,"luk":16},
       "moves": [
         {"id":"ownatakskrupa","p":0,"a":0,"u":0},
         {"id":"ownpsychicznycios","p":0,"a":0,"u":0},
@@ -874,7 +874,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.358,
     "build": {
-      "skills": {"hp":24,"atk":28,"def":18,"spd":20,"luk":10},
+      "skills": {"hp":24,"atk":36,"def":10,"spd":12,"luk":18},
       "moves": [
         {"id":"flamesword","p":0,"a":0,"u":0},
         {"id":"nightgallop","p":0,"a":0,"u":0},
@@ -956,7 +956,7 @@ export const MOKI = {
     "also": "candycannon",
     "glb": null,
     "build": {
-      "skills": {"hp":22,"atk":24,"def":18,"spd":22,"luk":14},
+      "skills": {"hp":8,"atk":8,"def":32,"spd":22,"luk":30},
       "moves": [
         {"id":"chickenalarm","p":0,"a":0,"u":0},
         {"id":"surpriseegg","p":0,"a":0,"u":0},
@@ -1011,7 +1011,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.233,
     "build": {
-      "skills": {"hp":24,"atk":24,"def":22,"spd":14,"luk":16},
+      "skills": {"hp":8,"atk":16,"def":38,"spd":14,"luk":24},
       "moves": [
         {"id":"candycannon","p":0,"a":0,"u":0},
         {"id":"chickenalarm","p":0,"a":0,"u":0},
@@ -1038,7 +1038,7 @@ export const MOKI = {
     "extra": "ownunik",
     "glb": null,
     "build": {
-      "skills": {"hp":20,"atk":28,"def":10,"spd":28,"luk":14},
+      "skills": {"hp":20,"atk":28,"def":10,"spd":12,"luk":30},
       "moves": [
         {"id":"poisonray","p":0,"a":0,"u":0},
         {"id":"nosedive","p":0,"a":0,"u":0},
@@ -1066,7 +1066,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.401,
     "build": {
-      "skills": {"hp":30,"atk":22,"def":20,"spd":12,"luk":16},
+      "skills": {"hp":30,"atk":14,"def":20,"spd":12,"luk":24},
       "moves": [
         {"id":"injection","p":0,"a":0,"u":0},
         {"id":"bitterpills","p":0,"a":0,"u":0},
@@ -1096,10 +1096,10 @@ export const MOKI = {
     "build": {
       "skills": {"hp":28,"atk":24,"def":14,"spd":18,"luk":16},
       "moves": [
-        {"id":"polskiesmaki","p":0,"a":0,"u":0},
-        {"id":"firstspark","p":0,"a":0,"u":0},
-        {"id":"grandhug","p":0,"a":0,"u":0},
-        {"id":"thunderheart","p":0,"a":0,"u":0}
+        {"id":"warcry","p":0,"a":0,"u":0},
+        {"id":"firstspark","p":1,"a":0,"u":0},
+        {"id":"candleout","p":0,"a":0,"u":0},
+        {"id":"thunderheart","p":1,"a":0,"u":0}
       ]
     }
   },
@@ -1121,7 +1121,7 @@ export const MOKI = {
     "extra": "giantpaw",
     "glb": null,
     "build": {
-      "skills": {"hp":24,"atk":28,"def":16,"spd":20,"luk":12},
+      "skills": {"hp":8,"atk":36,"def":16,"spd":12,"luk":28},
       "moves": [
         {"id":"venomclaws","p":0,"a":0,"u":0},
         {"id":"highthree","p":0,"a":0,"u":0},
@@ -1151,10 +1151,10 @@ export const MOKI = {
     "build": {
       "skills": {"hp":22,"atk":28,"def":14,"spd":22,"luk":14},
       "moves": [
-        {"id":"correfoc","p":0,"a":0,"u":0},
+        {"id":"fireshield","p":0,"a":0,"u":0},
         {"id":"tramuntana","p":0,"a":0,"u":0},
-        {"id":"saintjohn","p":0,"a":0,"u":0},
-        {"id":"siesta","p":0,"a":0,"u":0}
+        {"id":"sunfall","p":0,"a":0,"u":0},
+        {"id":"candleout","p":0,"a":0,"u":0}
       ]
     }
   },
@@ -1177,7 +1177,7 @@ export const MOKI = {
     "glb": null,
     "size": 1.251,
     "build": {
-      "skills": {"hp":24,"atk":28,"def":20,"spd":16,"luk":12},
+      "skills": {"hp":8,"atk":50,"def":14,"spd":8,"luk":20},
       "moves": [
         {"id":"flarewave","p":0,"a":0,"u":0},
         {"id":"fireshield","p":0,"a":0,"u":0},
@@ -1233,7 +1233,7 @@ export const MOKI = {
     "glb": null,
     "size": 0.849,
     "build": {
-      "skills": {"hp":26,"atk":28,"def":16,"spd":18,"luk":12},
+      "skills": {"hp":16,"atk":28,"def":10,"spd":38,"luk":8},
       "moves": [
         {"id":"flyingcutlery","p":0,"a":0,"u":0},
         {"id":"cheesetangle","p":0,"a":0,"u":0},
@@ -1289,7 +1289,7 @@ export const MOKI = {
     "glb": null,
     "size": 0.843,
     "build": {
-      "skills": {"hp":30,"atk":24,"def":22,"spd":14,"luk":10},
+      "skills": {"hp":22,"atk":32,"def":14,"spd":22,"luk":10},
       "moves": [
         {"id":"ownarmatkawodna","p":0,"a":0,"u":0},
         {"id":"ownobrona","p":0,"a":0,"u":0},
