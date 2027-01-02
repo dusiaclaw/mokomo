@@ -22,13 +22,15 @@ import { Museum, MUSEUM } from './museum.js';
 import { Home, HOME } from './house.js';
 import { ARTISTS, floorName } from './painters.js';
 import { hasFilm, playFilm } from './film.js';
+import { RIVAL, rivalAt, tidyStrokes } from './quests.js';
+import { initPlay, treasure, talkFolk, errandChip, talkRival, openPoster } from './play.js';
 
 const $ = (q, el = document) => el.querySelector(q), page = $('#page'), screen = $('#battle'), pause = ms => new Promise(r => setTimeout(r, ms));
 let ui, trip = null, making = null, WildFight = null; // trip: the adventure that is being played; making: a new player, or new looks for an old one (edit: the adventure, back: what comes after)
 export const exploring = () => trip;
 export const leaveSafari = () => { making = null; };
 /** ui: helpers from main.js, with the class Fight and begin(fight) */
-export function initSafari(helpers) { ui = helpers; WildFight = wild(ui.Fight); }
+export function initSafari(helpers) { ui = helpers; initPlay(helpers); WildFight = wild(ui.Fight); }
 const thumb = id => ui.thumbs()[id] || '', slots = () => S.loadAll(), total = s => new Set([...ui.visible(), ...Object.keys(s.caught)]).size, count = s => Object.keys(s.caught).length, best = s => Math.max(...s.team.map(c => s.caught[c].lv));
 const keep = s => { s.last = Date.now(); const all = slots(), i = all.findIndex(x => x.id === s.id); i < 0 ? all.push(s) : (all[i] = s); if (!S.storeAll(all)) { if (!keep.warned) ui.toast(t('This browser does not let the game save. Download your adventure as a file.')); keep.warned = true; } };
 
@@ -139,15 +141,15 @@ function zoomMap(box, island, buttons) {
 class Trip {
   constructor(save) {
     this.save = save; this.open = true; this.since = 0; this.build();
-    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { museum: () => this.enterMuseum(), school: () => this.enterSchool(), port: () => this.tickets(), arcade: () => this.enterArcade(), home: () => this.enterHome(), temple: q => this.enterTemple(q), meet: w => this.meet(w), region: r => this.enter(r), spring: (i, asked) => this.spring(i, asked), nothing: () => this.say(t('There is nothing to use here.'), '', 1200), trainer: q => this.talk(q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
-    ui.stage.startGame(this.world); this.enter(this.world.region); this.team();
+    this.world = new Safari(ui.stage, { save, input: this.input, pool: ui.visible(), many: matchMedia('(hover: none)').matches ? 4 : 6, box: this.box, tags: this.tags, on: { museum: () => this.enterMuseum(), school: () => this.enterSchool(), port: () => this.tickets(), arcade: () => this.enterArcade(), home: () => this.enterHome(), temple: q => this.enterTemple(q), meet: w => this.meet(w), region: r => this.enter(r), spring: (i, asked) => this.spring(i, asked), nothing: () => this.say(t('There is nothing to use here.'), '', 1200), trainer: q => q.tr.folk ? talkFolk(this, q) : q.tr.rival ? talkRival(this, q) : this.talk(q), treasure: q => treasure(this, q), crater: () => this.say(t('Inside the crater'), t('Climb the ladder to get out.'), 3200), step: (dt, go) => this.step(dt, go), shown: () => this.shown() } });
+    ui.stage.startGame(this.world); this.enter(this.world.region); this.team(); errandChip(this);
     this.away = () => { if (document.hidden) this.store(); }; document.addEventListener('visibilitychange', this.away);
     navigator.wakeLock?.request('screen').then(w => { this.open ? this.wake = w : w.release(); }).catch(() => {});
   }
   build() {
     screen.innerHTML = `<div class="game trip"><div class="tags"></div><div class="mine"></div><button class="map" id="mini" title="${t('World Map')}" aria-label="${t('World Map')}"><canvas></canvas><span></span><i class="me"></i></button><div class="tools icons">${[['world', 'World Map'], ['book', 'Sketchbook'], ['medals', 'Medals'], ['gear', 'Settings'], ['quit', 'Leave']].map(([id, n]) => `<button id="${id}" title="${t(n)}">${icon(id)}<span>${t(n)}</span></button>`).join('')}</div><div class="banner" aria-live="polite"></div></div>`;
     this.box = $('.game', screen); this.tags = $('.tags', this.box); this.me = $('.map .me', this.box); this.spot = drawMap($('.map canvas', this.box));
-    $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + (([x, y]) => `<i class="museum" style="left:${x}%;top:${y}%"></i>`)(this.spot(...MUSEUM.at)) + (([x, y]) => `<i class=\"home\" style=\"left:${x}%;top:${y}%\"></i>`)(this.spot(...HOME.at)) + (([x, y]) => `<i class="school" style="left:${x}%;top:${y}%"></i>`)(this.spot(...SCHOOL.at)) + (([x, y]) => `<i class="port" style="left:${x}%;top:${y}%"></i>`)(this.spot(...PORT.at)) + (([x, y]) => `<i class="arcade" style="left:${x}%;top:${y}%"></i>`)(this.spot(...ARCADE.at));
+    $('.map span', this.box).innerHTML = S.trainersIn(ui.visible()).map(tr => { const [x, y] = this.spot(...tr.at); return `<i data-el="${tr.el}" class="${this.save.badges[tr.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + S.mastersIn(ui.visible()).map(q => { const [x, y] = this.spot(...q.at); return `<i data-el="${q.el}" class="temple ${this.save.medals[q.el] ? 'beaten' : ''}" style="left:${x}%;top:${y}%"></i>`; }).join('') + (([x, y]) => `<i class="museum" style="left:${x}%;top:${y}%"></i>`)(this.spot(...MUSEUM.at)) + (([x, y]) => `<i class=\"home\" style=\"left:${x}%;top:${y}%\"></i>`)(this.spot(...HOME.at)) + (([x, y]) => `<i class="rival" style="left:${x}%;top:${y}%"></i>`)(this.spot(...rivalAt(this.save).at)) + (([x, y]) => `<i class="school" style="left:${x}%;top:${y}%"></i>`)(this.spot(...SCHOOL.at)) + (([x, y]) => `<i class="port" style="left:${x}%;top:${y}%"></i>`)(this.spot(...PORT.at)) + (([x, y]) => `<i class="arcade" style="left:${x}%;top:${y}%"></i>`)(this.spot(...ARCADE.at));
     this.input?.close(); this.input = new Input(this.box, { alone: true, pad: 'stick', act: t('Use / Talk') });
     if (!matchMedia('(hover: none)').matches) { // on a PC the button stands on the screen too; on a phone it is one of the pads
       this.box.insertAdjacentHTML('beforeend', `<button class="usebtn">${t('Use / Talk')} <kbd>${sign(0, 'act')}</kbd></button>`);
@@ -217,7 +219,7 @@ class Trip {
     this.hall = new Home(ui.stage, { at, save, input: this.input, pool: ui.visible(), temples: S.mastersIn(ui.visible()).map(q => ({ el: q.el, won: !!save.medals[q.el] })), badges: S.trainersIn(ui.visible()).map(x => x.el).filter(el => save.badges[el]), on: {
       mirror: () => this.ask(t('Mirror'), t('Do you want to change your looks?'), () => this.away_(change, 'mirror')),
       pc: () => this.ask('Mokopedia', t('Do you want to read the Mokopedia on your computer?'), () => this.away_(ui.openDex, 'pc')),
-      shelf: () => { this.hold(); sfx.tap(); medalPage(screen, save, t('Back'), () => this.go()); }, leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); this.say(t('Home'), t('Your own room: the mirror, the computer and your medals.'), 3200);
+      shelf: () => { this.hold(); sfx.tap(); medalPage(screen, save, t('Back'), () => this.go()); }, board: () => openPoster(this), leave: () => this.leaveTemple() } }); this.inside(); ui.stage.startGame(this.hall); this.say(t('Home'), t('Your own room: the mirror, the computer, your medals and your poster.'), 3200);
   }
   ask(title, text, yes) {
     this.hold(); sfx.tap(); let ok = false;
@@ -277,7 +279,7 @@ class Trip {
   }
   inside() { this.box.classList.toggle('inside', !!this.hall); }
   leaveTemple() {
-    const { q } = this.hall; sfx.door(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); this.store(); if (this.world.detail.id !== ui.stage.detail) this.again();
+    const { q } = this.hall; sfx.door(); this.hall = null; this.inside(); ui.stage.startGame(this.world); this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.world.outside(q); this.lead(); this.team(); errandChip(this); this.store(); if (this.world.detail.id !== ui.stage.detail) this.again();
   }
   /** The painter tells the story and offers a battle. */
   challenge(q) {
@@ -323,7 +325,7 @@ class Trip {
     if (this.hall) { this.inside(); ui.stage.startGame(this.hall); this.hall.resume({ input: this.input }); this.lead(); this.team(); this.tune(this.world.region); this.store(); return after(); }
     lost &&= !w.tr; ui.stage.startGame(this.world);
     if (lost) { for (const m of Object.values(this.save.caught)) m.hp = 1; this.world.toSpring(this.save.spring); this.world.region = 'city'; }
-    this.world.resume({ box: this.box, tags: this.tags, input: this.input }); this.lead(); this.team(); this.world.other = 0; this.tune(this.world.region); this.store();
+    this.world.resume({ box: this.box, tags: this.tags, input: this.input }); if (w.tr?.rival) this.world.placeRival(); this.lead(); this.team(); errandChip(this); this.world.other = 0; this.tune(this.world.region); this.store();
     if (lost) { sfx.heal(); this.say(t('Back at the spring'), t('Everybody is fit again!'), 2800); } else after();
   }
   lead() { if (this.hall) this.hall.follow(this.save.team[0]); else this.world.follow(this.save.team[0]); }
@@ -443,6 +445,7 @@ const wild = Fight => class extends Fight {
     stage.between(); const dock = $('.dock', screen), mine = this.plates[0], room = d => { const r = d.getBoundingClientRect(), under = r.width > innerWidth * 0.7; stage.bottom = under ? innerHeight - r.top : 0; stage.side = under ? 0 : innerWidth - r.left; }; dock.hidden = mine.hidden = true; // only the small page and the arena
     const src = stage.portraits([foe.cid], 660, 540)[foe.cid]; let strokes = []; const drawn = await sketch(screen, { name, src, room, keep: s => { strokes = s; } }); stage.side = 0; if (this.open) { dock.hidden = mine.hidden = false; this.fit(); } if (!this.open) return; if (drawn === null) { this.busy = false; return this.choose(); }
     this.say(t('{0} looks at your drawing…', name)); const yes = Math.random() < S.catchChance(foe, this.me.lv, drawn);
+    const lines = tidyStrokes(strokes); if (yes && lines.length) this.save.sketches[foe.cid] = lines;
     for (let k = 0; k < 3; k++) { await pause(650); if (!this.open) return; sfx.count(false); stage.wonder(1); if (!yes && k === 1 && Math.random() < 0.5) break; } await pause(700); if (!this.open) return;
     if (!yes) { stage.dodge(1); this.pop(1, t('No!'), 'miss'); this.say(t('{0} does not want to be in the book yet.', name)); await pause(1500); if (this.open) this.pass(); return; }
     sfx.heal(); this.pop(1, t('Yes!'), 'crit'); ui.toast(t('{0} likes the picture and turns into a page!', name)); const page = await pagePicture({ name, src, strokes }); if (!this.open) return;
@@ -466,9 +469,10 @@ const wild = Fight => class extends Fight {
       const had = s.caught[cid]; if (had && !had.grown) { const xp = Math.round(S.xpWon(had.lv, lv) * S.AGAIN); news.unshift(t('You know {0} already. Your friend gets {1} points more.', name, xp)); learn(cid, xp); } else { s.caught[cid] = { ...S.newMok(lv), hp: Math.max(0.3, this.foe.hp / this.foe.max) }; if (s.team.length < S.TEAM) { s.team.push(cid); news.unshift(t('{0} comes along with you.', name)); } else news.unshift(t('{0} waits in the sketchbook.', name)); }
       page.push(`<div class="newpage"><img src="${thumb(cid)}" alt=""><b>${name}</b><small>${t('{0} of {1} Moki', count(s), total(s))}</small></div>`);
     }
-    if (!lost) { s.wins++; w.won = true; if (w.master) { const had = s.medals[tr.el]; s.medals[tr.el] = { n: (had?.n || 0) + 1, day: had?.day || S.today() }; w.crowned = !s.crowned && S.medalsWon(s, ui.visible()) === S.mastersIn(ui.visible()).length; page.push(`<div class="bigmedal">${medal(tr, true)}<b>${had ? t('Won {0} times', s.medals[tr.el].n) : t('A new medal!')}</b></div>`); } else if (tr) { const first = !s.badges[tr.el]; s.badges[tr.el] = (s.badges[tr.el] || 0) + 1; w.crowned = first && !!tr.last; page.push(`<div class="newpage medal" data-el="${tr.el}"><i>🏅</i><b>${ui.elChip(tr.el)}</b><small>${first ? t('A new badge!') : t('Won {0} times', s.badges[tr.el])}</small></div>`); } ui.stage.victory(0); sfx.win(); } else { sfx.lose(); if (tr) ui.stage.victory(1); }
+    if (tr?.rival) { s.rival[lost ? 'lost' : 'won']++; news.push(`${t('You against {0}: {1} to {2}.', tr.name, s.rival.won, s.rival.lost)} ${t('Next time {0} will wait here: {1}.', tr.name, t(S.REGIONS[rivalAt(s).region].name))}`); }
+    if (!lost) { s.wins++; w.won = true; if (w.master) { const had = s.medals[tr.el]; s.medals[tr.el] = { n: (had?.n || 0) + 1, day: had?.day || S.today() }; w.crowned = !s.crowned && S.medalsWon(s, ui.visible()) === S.mastersIn(ui.visible()).length; page.push(`<div class="bigmedal">${medal(tr, true)}<b>${had ? t('Won {0} times', s.medals[tr.el].n) : t('A new medal!')}</b></div>`); } else if (tr && !tr.rival) { const first = !s.badges[tr.el]; s.badges[tr.el] = (s.badges[tr.el] || 0) + 1; w.crowned = first && !!tr.last; page.push(`<div class="newpage medal" data-el="${tr.el}"><i>🏅</i><b>${ui.elChip(tr.el)}</b><small>${first ? t('A new badge!') : t('Won {0} times', s.badges[tr.el])}</small></div>`); } ui.stage.victory(0); sfx.win(); } else { sfx.lose(); if (tr) ui.stage.victory(1); }
     if (points) news.push(`★ ${t('You got a training point! Use it at the School.')}`);
-    if (lost && tr) this.trip.restore(w); this.trip.store(); const title = lost ? tr ? t('Not this time') : t('All tired out') : caught ? t('Caught!') : t('You win!'), first = lost ? tr ? [t('{0} wins. You have lost nothing: train a little and come back!', tr.name)] : [t('Your Moki need a rest. You go back to the spring.')] : caught ? [] : [w.master ? t('{0} gives you the medal of this temple: {1}.', tr.name, t(tr.temple)) : tr ? t('{0} gives you the badge.', tr.name) : t('{0} runs home.', name)];
+    if (lost && tr) this.trip.restore(w); this.trip.store(); const title = lost ? tr ? t('Not this time') : t('All tired out') : caught ? t('Caught!') : t('You win!'), first = lost ? tr ? [t('{0} wins. You have lost nothing: train a little and come back!', tr.name)] : [t('Your Moki need a rest. You go back to the spring.')] : caught ? [] : tr?.rival ? [t('You beat {0}!', tr.name)] : [w.master ? t('{0} gives you the medal of this temple: {1}.', tr.name, t(tr.temple)) : tr ? t('{0} gives you the badge.', tr.name) : t('{0} runs home.', name)];
     const rows = [...got].map(([c, r]) => { const now = s.caught[c].lv; return `<tr><th scope="row"><img src="${thumb(c)}" alt=""><b>${MOKI[c].name}</b></th><td class="num">+${r.xp}</td><td class="num ${now > r.from ? 'up' : ''}">${now > r.from ? `${r.from} → ${now}` : now}</td><td class="${r.attacks.length ? 'up' : ''}">${r.attacks.join(', ') || '–'}</td></tr>`; }).join('');
     const table = rows ? `<table><thead><tr><th scope="col">Mok</th><th scope="col">${t('Experience')}</th><th scope="col">${t('Level')}</th><th scope="col">${t('New attack')}</th></tr></thead><tbody>${rows}</tbody></table>` : '';
     this.banner(title, `<div class="result">${page.length ? `<div class="prize">${page.join('')}</div>` : ''}<div class="tale"><p>${[...first, ...news].join('<br>')}</p>${table}<div class="acts"><button class="btn main" id="on">${t('Go on')}</button></div></div></div>`, true); $('#on', screen).onclick = () => { sfx.tap(); this.trip.back(w, lost); }; $('#on', screen).focus({ preventScroll: true });

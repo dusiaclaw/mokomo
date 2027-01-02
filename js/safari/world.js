@@ -14,6 +14,7 @@ import { SCHOOL } from './school.js';
 import { HOME, buildHome } from './house.js';
 import { PORT, onPier } from './port.js';
 import { ARCADE } from './arcade.js';
+import { TREASURES, FOLK, RIVAL, rivalAt } from './quests.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const AIR = { meadow: ['#d3ebf2', '#8ec9ec', '#3f8fd2', '#fff3d8', 2.7], beach: ['#dff3f4', '#7fd0ee', '#2c86cf', '#fff6dc', 3], city: ['#d6eaf4', '#93c9ee', '#3f86cf', '#fff3d8', 2.7], forest: ['#cfe6d2', '#86bcc8', '#37709f', '#eaf6cf', 2.3], hollow: ['#a99fbf', '#6f6798', '#2c2650', '#d9ccff', 2], mountain: ['#eef6fb', '#b9d9f2', '#6aa3d8', '#eef6ff', 2.6], volcano: ['#c98468', '#8a5560', '#38304a', '#ffc79a', 2.4] }; // haze, sky, top of the sky, sunlight and its strength
@@ -44,6 +45,9 @@ export class Safari {
     { const m = this.land.school, tag = document.createElement('div'); tag.className = 'wildtag temple school'; o.tags.append(tag); this.school = { school: true, x: m.x, y: m.y + 7, z: m.z, door: doorOf(SCHOOL, SCHOOL.door), tag }; this.points(); }
     { const tag = document.createElement('div'); tag.className = 'wildtag temple port'; tag.innerHTML = `<b>${t('Port')}</b>`; o.tags.append(tag); const [x, z] = PORT.at; this.port = { port: true, x, y: ground(x, z) + 4.6, z, door: doorOf(PORT, PORT.door), tag, told: false }; }
     { const m = this.land.arcade, tag = document.createElement('div'); tag.className = 'wildtag temple arcade'; tag.innerHTML = `<b>${t('Arcade')}</b>`; o.tags.append(tag); this.arcade = { arcade: true, x: m.x, y: m.y + 7, z: m.z, door: doorOf(ARCADE, ARCADE.door), tag }; }
+    this.treasures = TREASURES.filter(q => !o.save.found.includes(q.id)).map(q => this.drop(q));
+    for (const f of FOLK) this.people.push(this.stand({ ...f, folk: true }));
+    this.placeRival();
     this.follow(o.save.team[0]); this.region = regionAt(p.x, p.z); this.breathe(1); this.watch(); this.ready();
   }
   /** The sign above the School also says when there are training points to use. */
@@ -86,6 +90,27 @@ export class Safari {
   crowd(dt) { // they turn to the player and wave; coming close starts a talk
     for (const q of this.people) { const dx = this.pos.x - q.x, dz = this.pos.z - q.z, d = Math.hypot(dx, dz) || 0.01; q.far = d; if (d < 0.85) { this.pos.x = q.x + dx / d * 0.85; this.pos.z = q.z + dz / d * 0.85; } if (d < 12) q.face += turnTo(q.face, Math.atan2(dx, dz)) * (1 - Math.exp(-6 * dt)); if (d > 3.6) q.met = false; if (d < 1.9 && !q.met && this.live && this.grace <= 0) { q.met = true; this.o.on.trainer(q); return; } }
   }
+  /** The rival waits in another place after every battle. */
+  placeRival() {
+    const old = this.rival; if (old) { old.tag.remove(); old.kid.dispose(); this.scene.remove(old.kid.root); this.people = this.people.filter(q => q !== old); }
+    const { at } = rivalAt(this.o.save); this.rival = this.stand({ ...RIVAL, at }); this.rival.met = true; this.people.push(this.rival);
+  }
+  /** The player has new clothes. */
+  redress() { this.scene.remove(this.kid.root); this.kid.dispose(); this.kid = makePerson(this.o.save.look); this.scene.add(this.kid.root); }
+  // ---------- treasures ----------
+  /** A tube of paint or a page, turning above a golden ring. */
+  drop(q) {
+    const [x, z] = q.at, g = new THREE.Group(), y = ground(x, z), paint = (geo, color, at, turn) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color, emissiveIntensity: 0.25 })); m.position.set(...at); if (turn) m.rotation.set(...turn); g.add(m); return m; };
+    if (q.kind === 'tube') { const c = ['#e4573d', '#2f8fd0', '#4fa85a', '#a462d0'][Math.abs(Math.round(x + z)) % 4]; paint(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 14), '#f4f1ea', [0, 0, 0]); paint(new THREE.CylinderGeometry(0.25, 0.25, 0.3, 14), c, [0, -0.04, 0]); paint(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 10), c, [0, 0.45, 0]); paint(new THREE.BoxGeometry(0.5, 0.08, 0.1), '#c9d2d6', [0, -0.4, 0]); }
+    else { paint(new THREE.BoxGeometry(0.62, 0.78, 0.05), '#fff3d6', [0, 0, 0]); for (let i = 0; i < 3; i++) paint(new THREE.BoxGeometry(0.4, 0.04, 0.07), '#7c6a45', [0, 0.18 - i * 0.18, 0]); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); ring.rotation.x = Math.PI / 2; ring.position.set(x, y + 0.12, z); this.scene.add(ring); g.position.set(x, y + 0.9, z); this.scene.add(g); return { q, g, ring, y };
+  }
+  pick(dt) {
+    const p = this.pos; for (const it of this.treasures) {
+      const [x, z] = it.q.at, d = Math.hypot(x - p.x, z - p.z); it.g.visible = it.ring.visible = d < this.detail.haze[1]; if (!it.g.visible) continue; it.g.rotation.y = this.t * 1.6; it.g.position.y = it.y + 0.95 + Math.sin(this.t * 2.4 + x) * 0.14;
+      if (d < 1.3 && Math.abs(it.y - p.y) < 2) { this.treasures = this.treasures.filter(o => o !== it); for (const m of [it.g, it.ring]) { this.scene.remove(m); m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } this.fx.ring(V(x, it.y + 0.15, z), '#ffd75e', { r: 2.2, life: 0.9 }); this.fx.burst(V(x, it.y + 1, z), 'heart', { n: 18, speed: 2 }); return this.o.on.treasure(it.q); }
+    }
+  }
   // ---------- wild Moki ----------
   spawn() {
     for (let k = 0; k < 14; k++) {
@@ -121,6 +146,7 @@ export class Safari {
     // The Mok keeps up: slowly when it is near, faster when it falls behind
     const a = this.pal, side = this.face + 1.9, tx = p.x + Math.sin(side) * 1.35, tz = p.z + Math.cos(side) * 1.35, dx = tx - a.pos.x, dz = tz - a.pos.z, d = Math.hypot(dx, dz); if (d > 15) this.beside(); else { const want = d > (this.chase ? 0.3 : 1.5) ? Math.min(RUN * 1.3, d * 5) : 0; this.chase = want > 0; a.moving = Math.min(1, want / 4); if (want) { a.pos.x += dx / d * want * dt; a.pos.z += dz / d * want * dt; a.face = Math.atan2(dx, dz); } else if (!go) a.face = Math.atan2(p.x - a.pos.x, p.z - a.pos.z); const q = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (q < 0.95 && q > 0.01) { a.pos.x = p.x + (a.pos.x - p.x) / q * 0.95; a.pos.z = p.z + (a.pos.z - p.z) / q * 0.95; } this.land.push(a.pos, 0.3); a.pos.y = ground(a.pos.x, a.pos.z); }
     if (inp.hit && this.climb === undefined && this.use()) return;
+    this.pick(dt); if (this.paused) return;
     this.crowd(dt); if (this.paused) return;
     for (const w of [...this.wild]) { this.roam(w, dt); if (!this.live) return; }
     if (this.wild.length < this.o.many && (this.wait = (this.wait || 0) - dt) < 0) { this.wait = 0.9; this.spawn(); }

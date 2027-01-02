@@ -1,4 +1,5 @@
 // The rules of Safari: regions, levels, wild Moki, catching and the saved adventures. No screen code here, so it can be tested on its own (tests/safari.test.mjs).
+import { cleanQuests } from './quests.js';
 import { MOKI, MOVES, BOXES, UPGRADE_MAX, typesOf } from '../data.js';
 import { newBattle, resolveTurn, cpuPick, canUpgrade } from '../rules.js';
 
@@ -208,7 +209,7 @@ export function clean(s) {
   const caught = {}; let back = 0; for (const [id, m] of Object.entries(s.caught)) if (Object.hasOwn(MOKI, id) && m && typeof m === 'object') { const lv = whole(m.lv, 1, TOP, 1); const u = cleanUp(id, m.up); back += u.back; caught[id] = { ...(u.up && { up: u.up }), lv, xp: Math.min(whole(m.xp, 0, 1e6, 0), xpFor(lv) - 1), hp: part(m.hp, 1), day: day(m.day), ...(m.grown === true && { grown: true }) }; }
   if (!Object.values(caught).some(m => !m.grown)) caught[STARTERS[0]] = newMok(3);
   let team = Array.isArray(s.team) ? [...new Set(s.team)].filter(c => Object.hasOwn(caught, c) && !caught[c].grown).slice(0, TEAM) : []; if (!team.length) team = Object.keys(caught).filter(c => !caught[c].grown).slice(0, 1);
-  return { name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
+  return { ...cleanQuests(s), name: s.name.trim().slice(0, 14), look: cleanLook(s.look), caught, team, starter: Object.hasOwn(MOKI, s.starter) ? s.starter : team[0], begun: day(s.begun),
     at: Array.isArray(s.at) && s.at.length === 2 && s.at.every(v => Number.isFinite(v) && Math.abs(v) < 160) && s.island === ISLAND ? [...s.at] : null, island: ISLAND, spring: whole(s.spring, 0, 9, 0), wins: whole(s.wins, 0, 1e6, 0), levels: whole(s.levels, 0, 1e6, 0), points: whole(s.points, 0, 999, 0) + back, badges: Object.fromEntries(TRAINERS.map(tr => [tr.el, whole(s.badges?.[tr.el], 0, 999, 0)]).filter(b => b[1])), medals: Object.fromEntries(MASTERS.filter(q => whole(s.medals?.[q.el]?.n, 1, 999, 0)).map(q => [q.el, { n: s.medals[q.el].n, day: day(s.medals[q.el].day) }])), crowned: s.crowned === true, legend: s.legend === true, films: Object.fromEntries(MASTERS.filter(q => s.films?.[q.el] === true).map(q => [q.el, true])), told: s.told === true, done: s.done === true, last: whole(s.last, 0, 1e15, 0) };
 }
 const KEY = 'mokomo-safari-1';

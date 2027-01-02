@@ -34,7 +34,7 @@ export function buildHome(y, name) {
 const LONG = 5, BROAD = 6; // half the length and width of the room
 const MIRROR = { x: -1.3, w: 1.5, h: 2.5 };
 /** The three things to walk up to: where the star floats, and where one stands to use it. */
-const STATIONS = { mirror: [MIRROR.x, -LONG + 1.25], pc: [-4.45, 1.4], shelf: [1.75, -LONG + 1.35] };
+const STATIONS = { mirror: [MIRROR.x, -LONG + 1.25], pc: [-4.45, 1.4], shelf: [1.75, -LONG + 1.35], board: [4.9, -0.9] };
 /** What nobody walks through: [x, z, half width, half depth]. */
 const SOLID = [[-4.3, -4.45, 1.75, 0.6], [4.75, -3.55, 1.25, 1.5], [2.7, 1.6, 1.25, 0.55], [2.7, -0.1, 0.65, 0.4], [-5.45, 1.4, 0.55, 1], [5.6, 0.7, 0.4, 1.2]];
 
@@ -76,6 +76,9 @@ export class Home {
     p.add(box(MIRROR.w + 2, 0.1, 3), '#bb8b4e', [MIRROR.x, 0.1, -LONG - 1.9]); p.add(box(MIRROR.w + 2, H, 0.1), '#dceaf0', [MIRROR.x, H / 2, -LONG - 3.4]); for (const k of [-1, 1]) p.add(box(0.1, H, 3), '#cfe0e8', [MIRROR.x + k * (MIRROR.w / 2 + 1), H / 2, -LONG - 1.9]);
     // The shelf for the medals: two boards in a frame
     p.add(box(3, 2.1, 0.08), '#8a5a2c', [1.75, 2.35, -LONG + 0.04]); for (const y of [1.45, 2.35, 3.38]) p.add(box(3.1, 0.09, 0.42), wood, [1.75, y, -LONG + 0.2]); for (const x of [0.23, 3.27]) p.add(box(0.1, 2.05, 0.4), wood, [x, 2.4, -LONG + 0.2]);
+    // The pin board for the poster, on the right wall, with a few papers on it
+    p.add(box(0.1, 1.6, 2.2), '#8a5a2c', [5.96, 2.75, -0.9]); p.add(box(0.12, 1.42, 2.02), '#c99a63', [5.93, 2.75, -0.9]);
+    for (const [q, y, k, c] of [[-1.55, 3.05, 0.1, '#fff8e8'], [-0.95, 2.6, -0.08, '#fff8e8'], [-0.35, 3.0, 0.12, '#eaf4ff']]) { p.add(box(0.04, 0.6, 0.5), c, [5.85, y, q], [k, 0, 0]); p.add(rock(0.06, 0, 0, 1), '#d93a34', [5.82, y + 0.24, q]); }
     // The door mat: the way out
     p.add(box(1.8, 0.05, 0.9), '#8a5a2c', [0, 0.04, LONG - 0.1]); p.add(box(1.5, 0.06, 0.65), '#c98a4a', [0, 0.05, LONG - 0.1]);
     const room = p.mesh(null); s.add(room);
@@ -83,7 +86,7 @@ export class Home {
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.66), glow('#57c7ff', 0.55)); screen.rotation.y = PI / 2; screen.position.set(-5.665, 1.62, 1.4); s.add(screen);
     this.medals(o);
     const label = (text, x, y, z2, w, turn = 0) => { const m = sign([[text, 0.52, 0.62]], w, 0.4, { paper: '#fff8e8', frame: '#7c4d22' }); m.position.set(x, y, z2); m.rotation.y = turn; s.add(m); };
-    label(t('Mirror'), MIRROR.x, 3.25, -LONG + 0.06, 1.3); label(t('Medals'), 1.75, 3.8, -LONG + 0.06, 1.6); label('Mokopedia', -5.95, 2.45, 1.4, 1.6, PI / 2);
+    label(t('Mirror'), MIRROR.x, 3.25, -LONG + 0.06, 1.3); label(t('Medals'), 1.75, 3.8, -LONG + 0.06, 1.6); label(t('Poster'), 5.9, 3.8, -0.9, 1.5, -PI / 2); label('Mokopedia', -5.95, 2.45, 1.4, 1.6, PI / 2);
     this.stars = Object.values(STATIONS).map(([x, q]) => { const m = new THREE.Mesh(star(0.18), glow('#ffd75e', 0.8)); m.position.set(x, 2, q); s.add(m); return m; });
     const [sx, sz] = STATIONS[o.at] || [0, LONG - 1]; this.pos = V(sx, 0, sz); this.face = PI; this.speed = 0; this.kid = makePerson(o.save.look); s.add(this.kid.root);
     this.twin = makePerson(o.save.look); this.twin.root.scale.x *= -1; s.add(this.twin.root); // the reflection
@@ -104,8 +107,8 @@ export class Home {
     p.x = clamp(p.x + inp.x * 4.6 * dt, -BROAD + 0.4, BROAD - 0.4); p.z = clamp(p.z - inp.y * 4.6 * dt, -LONG + 0.6, LONG + 0.6);
     for (const [x, z, w, d] of SOLID) { const dx = p.x - x, dz = p.z - z, ox = w + 0.3 - Math.abs(dx), oz = d + 0.3 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += Math.sign(dx || 1) * ox; else p.z += Math.sign(dz || 1) * oz; } }
     if (this.met && Math.hypot(p.x - STATIONS[this.met][0], p.z - STATIONS[this.met][1]) > 1.6) this.met = null;
-    if (inp.hit) { const [name, [x, z]] = Object.entries(STATIONS).sort(([, a], [, b]) => Math.hypot(p.x - a[0], p.z - a[1]) - Math.hypot(p.x - b[0], p.z - b[1]))[0]; if (Math.hypot(p.x - x, p.z - z) < 2.2) { this.met = name; this.speed = 0; this.face = name === 'pc' ? -PI / 2 : PI; return this.o.on[name](); } }
-    for (const [name, [x, z]] of Object.entries(STATIONS)) if (this.met !== name && Math.hypot(p.x - x, p.z - z) < 0.85) { this.met = name; this.speed = 0; this.face = name === 'pc' ? -PI / 2 : PI; return this.o.on[name](); }
+    if (inp.hit) { const [name, [x, z]] = Object.entries(STATIONS).sort(([, a], [, b]) => Math.hypot(p.x - a[0], p.z - a[1]) - Math.hypot(p.x - b[0], p.z - b[1]))[0]; if (Math.hypot(p.x - x, p.z - z) < 2.2) { this.met = name; this.speed = 0; this.face = name === 'pc' ? -PI / 2 : name === 'board' ? PI / 2 : PI; return this.o.on[name](); } }
+    for (const [name, [x, z]] of Object.entries(STATIONS)) if (this.met !== name && Math.hypot(p.x - x, p.z - z) < 0.85) { this.met = name; this.speed = 0; this.face = name === 'pc' ? -PI / 2 : name === 'board' ? PI / 2 : PI; return this.o.on[name](); }
     if (p.z > LONG + 0.3) this.o.on.leave();
   }
   tick(raw) {
