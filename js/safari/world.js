@@ -1,4 +1,5 @@
 // Walking around the island: the player, the Mok that comes along, the wild Moki and the camera. The stage draws it like one of the park games.
+import { K } from './scale.js';
 import * as THREE from 'three';
 import { Actor } from '../games/world.js';
 import { FX } from '../fx.js';
@@ -36,7 +37,7 @@ export class Safari {
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(240, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vWay; uniform vec3 low, mid, top; void main() { float h = normalize(vWay).y; vec3 c = mix(mix(low, mid, smoothstep(0.0, 0.28, h)), top, smoothstep(0.2, 0.9, h)); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.sky.renderOrder = -1; s.add(this.sky);
     this.clouds = new THREE.Group(); const puff = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, fog: false }); for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(5, 9), 1), puff); m.position.set(k * 7 - 10, Math.sin(k * 1.3) * 2, rnd(-3, 3)); m.scale.y = 0.55; g.add(m); } const a = i / 9 * 6.283; g.position.set(Math.cos(a) * 180, rnd(55, 95), Math.sin(a) * 180); g.rotation.y = -a + Math.PI / 2; this.clouds.add(g); } s.add(this.clouds);
     this.land = buildLand(s); if (!D.trees) this.land.things.forEach(m => { m.castShadow = false; }); if (D.hide) this.land.things.forEach(m => m.geometry.computeBoundingSphere()); this.fx = new FX(s);
-    const p = this.pos = V(...(o.save.at ? [o.save.at[0], 0, o.save.at[1]] : [2.5, 0, 12])); p.y = ground(p.x, p.z); if (p.y < -0.3 || !this.land.open(p.x, p.z, 0.2)) this.toSpring(0);
+    const p = this.pos = V(...(o.save.at ? [o.save.at[0], 0, o.save.at[1]] : [2.5, 0, 12 * K])); p.y = ground(p.x, p.z); if (p.y < -0.3 || !this.land.open(p.x, p.z, 0.2)) this.toSpring(0);
     this.kid = makePerson(o.save.look); s.add(this.kid.root); this.face = Math.PI; this.yaw = Math.PI; this.pitch = 0.3; this.far = 7; this.vy = 0; this.speed = 0;
     this.people = trainersIn(o.pool).map(tr => this.stand(tr));
     const open = mastersIn(o.pool); this.temples = this.land.temples.filter(s => open.includes(s.q)).map(s => { const tag = document.createElement('div'); tag.className = 'wildtag temple'; tag.dataset.el = s.q.el; tag.innerHTML = `<b>${t(s.q.temple)}</b>`; tag.classList.toggle('have', !!o.save.medals[s.q.el]); o.tags.append(tag); return { temple: s.q, x: s.x, y: s.y + 7, z: s.z, door: s.door, tag }; });

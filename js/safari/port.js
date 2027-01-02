@@ -1,4 +1,5 @@
 // The port on the south beach: a pier into the sea and the ticket office. The boat to the new island does not sail yet.
+import { spread } from './scale.js';
 import * as THREE from 'three';
 import { Pile } from '../arenas.js';
 import { cyl, box } from '../stadiums.js';
@@ -7,10 +8,10 @@ import { makePerson } from './person.js';
 import { sign } from './museum.js';
 
 const PI = Math.PI;
-/** The pier runs south from the sand: its middle line, both ends, half its width and the height of its planks. */
-export const PIER = { x: 24, from: 95, to: 115, half: 1.8, y: 0.85 };
-/** The ticket office beside it. turn: where the window looks, out: where the player stands to talk. */
-export const PORT = { at: [19.2, 93.5], turn: -2.75, door: 2.2, out: 3.6 };
+/** The ticket office on the shore. turn: where the window looks, out: where the player stands to talk. */
+export const PORT = { at: spread([19.2, 93.5]), turn: -2.75, door: 2.2, out: 3.6 };
+/** The pier beside it runs south from the sand: its middle line, both ends, half its width and the height of its planks. */
+export const PIER = { x: PORT.at[0] + 4.8, from: PORT.at[1] + 1.5, to: PORT.at[1] + 21.5, half: 1.8, y: 0.85 };
 export const onPier = (x, z) => Math.abs(x - PIER.x) < (z > PIER.to - 4 ? PIER.half + 1.4 : PIER.half) && z > PIER.from && z < PIER.to;
 /** Where nothing else grows or lies. */
 export const nearPort = (x, z) => Math.hypot(x - PORT.at[0], z - PORT.at[1]) < 6 || (Math.abs(x - PIER.x) < 6 && z > PIER.from - 5);

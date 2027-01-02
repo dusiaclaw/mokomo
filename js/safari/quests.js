@@ -1,4 +1,5 @@
 // What there is to do besides battles: treasures lying around, errands for the townspeople, a rival painter, and the poster in the house. Only the facts and the rules; js/safari/play.js shows them.
+import { spread } from './scale.js';
 import { MOKI, typesOf } from '../data.js';
 
 // ---------- treasures ----------
@@ -6,12 +7,12 @@ import { MOKI, typesOf } from '../data.js';
 const SPOTS = {
   meadow: [[42, 42], [-8, 70.5], [49, 68], [-28.5, 29], [-35, 62]],
   forest: [[-92.5, 22.5], [-44, 33.5], [-82, -8], [-56.5, 65.5], [-103.5, -21.5]],
-  beach: [[31, 80], [6.5, 83.5], [-25, 90.5], [-55, 74], [68.5, 70.5]],
+  beach: [[31, 80], [6.5, 83.5], [-25, 90.5], [-55, 74], [60, 77]],
   hollow: [[52, 24], [99.5, 45], [83.5, 26], [105, -27], [85.5, 63]],
   mountain: [[38.5, -20], [42.5, -60.5], [52.5, -84], [89, -53], [14, -38]],
   volcano: [[-13, -84], [-12.5, -48.5], [-89.5, -37.5], [-56.5, -60.5], [-54.5, -26]],
 };
-export const TREASURES = Object.entries(SPOTS).flatMap(([region, at]) => at.map((p, i) => ({ id: `${region}${i}`, region, at: p, kind: i === 1 || i === 3 ? 'tube' : 'page' })));
+export const TREASURES = Object.entries(SPOTS).flatMap(([region, at]) => at.map((p, i) => ({ id: `${region}${i}`, region, at: spread(p), kind: i === 1 || i === 3 ? 'tube' : 'page' })));
 export const SET_BONUS = 2; // training points for all five of an area
 export const foundIn = (s, region) => TREASURES.filter(q => q.region === region && s.found?.includes(q.id)).length;
 export const inArea = region => TREASURES.filter(q => q.region === region).length;
@@ -20,10 +21,10 @@ export const GOLD = '#e6b33f';
 // ---------- errands ----------
 /** Townspeople of Moki City. els: the types they ask for, one after the other; each asks once a day. */
 export const FOLK = [
-  { id: 'baker', name: 'Bruno', el: 'ember', at: [-12, 13], els: ['ember', 'ground', 'electric'], look: { hair: 4, hairColor: 0, skin: 1, shirt: 6, legs: 0, legsColor: 1, cap: 2, capColor: 6 } },
-  { id: 'gardener', name: 'Flora', el: 'bloom', at: [13, -11], els: ['bloom', 'bug', 'poison'], look: { hair: 5, hairColor: 2, skin: 2, shirt: 2, legs: 1, legsColor: 3, cap: 0 } },
-  { id: 'fisher', name: 'Olek', el: 'tide', at: [-14, -12], els: ['tide', 'sky', 'ice'], look: { hair: 1, hairColor: 1, skin: 3, shirt: 3, legs: 0, legsColor: 0, cap: 1 } },
-  { id: 'librarian', name: 'Nela', el: 'psychic', at: [10, 10], els: ['ghost', 'psychic', 'fairy', 'dark'], look: { hair: 3, hairColor: 5, skin: 0, shirt: 4, legs: 1, legsColor: 1, cap: 0 } },
+  { id: 'baker', name: 'Bruno', el: 'ember', at: spread([-12, 13]), els: ['ember', 'ground', 'electric'], look: { hair: 4, hairColor: 0, skin: 1, shirt: 6, legs: 0, legsColor: 1, cap: 2, capColor: 6 } },
+  { id: 'gardener', name: 'Flora', el: 'bloom', at: spread([13, -11]), els: ['bloom', 'bug', 'poison'], look: { hair: 5, hairColor: 2, skin: 2, shirt: 2, legs: 1, legsColor: 3, cap: 0 } },
+  { id: 'fisher', name: 'Olek', el: 'tide', at: spread([-14, -12]), els: ['tide', 'sky', 'ice'], look: { hair: 1, hairColor: 1, skin: 3, shirt: 3, legs: 0, legsColor: 0, cap: 1 } },
+  { id: 'librarian', name: 'Nela', el: 'psychic', at: spread([10, 10]), els: ['ghost', 'psychic', 'fairy', 'dark'], look: { hair: 3, hairColor: 5, skin: 0, shirt: 4, legs: 1, legsColor: 1, cap: 0 } },
 ];
 export const ERRAND_POINTS = 3;
 /** The type a townsperson asks for now: one that a Mok of the game has. */
@@ -35,10 +36,10 @@ export const brings = (s, el) => !!s.team[0] && typesOf(MOKI[s.team[0]]).include
 
 // ---------- the rival ----------
 export const RIVAL = { el: 'drake', name: 'Rudi', rival: true, force: 0.88, look: { hair: 1, hairColor: 4, skin: 0, shirt: 0, legs: 0, legsColor: 1, cap: 1, capColor: 4 } };
-const HIDEOUTS = [['meadow', [4, 40]], ['forest', [-47.5, 8]], ['beach', [25.5, 113]], ['hollow', [64.5, -21]], ['mountain', [6.5, -88.5]], ['volcano', [-86.5, -53]]];
+const HIDEOUTS = [['meadow', [4, 40]], ['forest', [-47.5, 8]], ['beach', [12, 98]], ['hollow', [64.5, -21]], ['mountain', [6.5, -88.5]], ['volcano', [-86.5, -53]]];
 export const rivalGames = s => (s.rival?.won || 0) + (s.rival?.lost || 0);
 /** Where the rival waits now: in another area after every battle. */
-export const rivalAt = s => { const [region, at] = HIDEOUTS[rivalGames(s) % HIDEOUTS.length]; return { region, at }; };
+export const rivalAt = s => { const [region, at] = HIDEOUTS[rivalGames(s) % HIDEOUTS.length]; return { region, at: spread(at) }; };
 /** Three Moki a little under the player's own level, one level stronger for every time the player has won. */
 export function rivalTeam(s, pool) {
   const list = pool.filter(c => c !== s.team[0]), n = rivalGames(s), mean = Math.round(s.team.reduce((a, c) => a + s.caught[c].lv, 0) / s.team.length), lv = Math.max(2, Math.min(45, mean - 1 + Math.min(4, s.rival?.won || 0)));

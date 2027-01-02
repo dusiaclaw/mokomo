@@ -1,4 +1,5 @@
 // The player's own house in the village, with the name over the door, and the one room inside: kitchen, bed, living room, a mirror for new looks, a computer with the Mokopedia and a shelf for the medals.
+import { spread } from './scale.js';
 import * as THREE from 'three';
 import { Pile } from '../arenas.js';
 import { rock, cyl, box } from '../stadiums.js';
@@ -11,7 +12,7 @@ import { sign } from './museum.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** Where it stands, on the village square: at = its middle, turn = where the door looks, door = where one walks in, out = where the player stands after leaving. */
-export const HOME = { at: [12, 21], turn: -2.62, door: 2.9, out: 4.8 };
+export const HOME = { at: spread([12, 21]), turn: -2.62, door: 2.9, out: 4.8 };
 
 // ---------- the house on the island ----------
 export function buildHome(y, name) {

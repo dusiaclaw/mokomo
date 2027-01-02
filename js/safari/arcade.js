@@ -1,4 +1,5 @@
 // The Arcade in the village: its house, and the hall inside, with one machine for every game. Use in front of a machine opens that game (js/games/party.js).
+import { spread } from './scale.js';
 import * as THREE from 'three';
 import { Pile } from '../arenas.js';
 import { rock, cyl, box } from '../stadiums.js';
@@ -11,7 +12,7 @@ import { sign } from './museum.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** Where it stands: at = its middle, turn = where the door looks, out = where the player stands after leaving. */
-export const ARCADE = { at: [21, 2], turn: -1.47, door: 3.9, out: 6.2 };
+export const ARCADE = { at: spread([21, 2]), turn: -1.47, door: 3.9, out: 6.2 };
 export const ARCADE_WIDE = 3.6; // how much room its walls take
 export const nearArcade = (x, z) => Math.hypot(x - ARCADE.at[0], z - ARCADE.at[1]) < 7.5;
 

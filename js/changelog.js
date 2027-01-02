@@ -19,6 +19,7 @@ export const KINDS = {
   'First Version': 'Pierwsza wersja',
 };
 export const CHANGES = [
+  ['1.12', '2027-01-02', ['Improvement · The island of Safari is bigger: there is more room to walk in every area.'], ['Ulepszenie · Wyspa na Safari jest większa: w każdej krainie jest więcej miejsca na spacery.']],
   ['1.11', '2027-01-02', ['New Feature · Safari has treasures to find: paint tubes and old sketchbook pages in every area.', 'New Feature · The people of Moki City ask for your help. Help them to get training points.', 'New Feature · Rudi, a young painter, wants to fight you, each time in another place.', 'New Feature · Your house has a poster: pin up the original drawings of the Moki you caught, and your own sketches.', 
     'Improvement · The buttons of the painters’ films are in the upper right corner, and the words sit lower.',
   ], ['Nowa funkcja · Na Safari są skarby: tubki farby i kartki ze starego szkicownika w każdej krainie.', 'Nowa funkcja · Mieszkańcy Moki City proszą o pomoc. Pomóż im i zdobądź punkty treningowe.', 'Nowa funkcja · Rudi, młody malarz, chce z tobą walczyć, za każdym razem w innym miejscu.', 'Nowa funkcja · W twoim domu jest plakat: przypinaj oryginalne rysunki złapanych Moki i własne szkice.', 
