@@ -47,6 +47,12 @@
 #page h3{font-size:18px}
 .stats .skill{grid-template-columns:92px 1fr 28px;gap:8px;padding:0}.stats .skill label,.tune label{white-space:nowrap}.stats input[type=range],.tune input[type=range]{height:24px}.stats output,.tune output{font-size:17px}.gift{color:#a9f08a;font-size:14px}.stats .naming{margin-top:6px}
 .looks{display:flex;flex-direction:column;min-height:0}.sizing{display:flex;align-items:center;gap:9px;margin:7px 0 5px;font-weight:700;font-size:15px;color:var(--dim)}.sizing label{white-space:nowrap}.sizing b{color:var(--sand);font-size:17px}.sizing input{flex:1;min-width:0}#page .sizing .x:disabled{opacity:.3}
+#page .sizing .madeof{display:flex;align-items:center;gap:7px;white-space:nowrap;min-width:0}#page .sizing .madeof select{width:auto;max-width:210px;height:32px;min-height:0;font-size:15px;padding-block:1px}
+/* Materials tab: a log scale of densities, the dashed line is water */
+.scale{--water:0%;display:grid;gap:9px;align-content:start}
+.mat{display:grid;grid-template-columns:minmax(110px,170px) minmax(120px,1fr) 118px 34px;align-items:center;gap:2px 12px;font-size:16px}.mat b{font-size:17px}.mat output{font-size:16px}.mat>span{color:var(--dim);font-size:14px;cursor:help}
+.mat .bar{position:relative;height:18px;background:#172126;border-radius:9px}.mat .bar i{display:block;height:100%;background:var(--torch);border-radius:9px}.mat .bar::after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--water);border-left:2px dashed #8fc8ff}
+.mat small{grid-column:1/-1;color:var(--dim);font-size:13px;line-height:1.2}
 #page input[type=number]{font:inherit;font-size:17px;font-weight:700;color:var(--sand);background:#172126;border:2px solid var(--line);border-radius:9px;padding:4px 9px;width:100%;height:38px}
 .fight{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;min-height:0}
 .state{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:800;font-size:14px;margin-right:5px}.state.draft{background:#4b5a61;color:#ffd98f}.state.final{background:#2f5b3a;color:#c9f5b8}
@@ -104,7 +110,7 @@
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header id="top"><h1>Moki-Builder</h1><button class="verno" id="ver"></button>
-  <nav aria-label="Tabs"><button data-tab="moki">Moki</button><button data-tab="sizes">Sizes</button><button data-tab="attacks">New attacks</button></nav>
+  <nav aria-label="Tabs"><button data-tab="moki">Moki</button><button data-tab="sizes">Sizes</button><button data-tab="materials">Materials</button><button data-tab="attacks">New attacks</button></nav>
   <div class="lang" role="group" aria-label="Language / Język"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div></header>
 <main id="page"></main>
 <button class="btn main" id="stop"></button>

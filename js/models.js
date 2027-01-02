@@ -3402,6 +3402,8 @@ const isStored = cid => STORED[cid]?.[0] === shapeKey(cid);
 export const pictureOf = cid => (isStored(cid) && STORED[cid][1] === paintKey(MOKI[cid].paint) ? `img/moki/${cid}.webp?v=${SOURCE}-${STORED[cid][1]}` : null);
 /** Can this Mok be made right away? */
 export const isHere = cid => here.has(cid) || !isStored(cid);
+/** A fingerprint of the code that makes a Mok: it changes whenever that code changes. */
+export const codeKey = cid => shapeKey(cid);
 const load = cid => coming[cid] ??= isHere(cid) ? Promise.resolve() : readShapes(new URL(`../img/moki/${cid}.bin?v=${SOURCE}`, import.meta.url))
   .then(shapes => { for (const name in shapes) made[name] ??= shapes[name]; }, e => console.warn('Made from the code instead:', cid, e.message)).then(() => { here.add(cid); });
 /** Fetches the shapes of these Moki. Never fails and never waits longer than `most` ms: what is missing then is made from the code. */

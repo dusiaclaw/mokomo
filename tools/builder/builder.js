@@ -18,6 +18,7 @@ import { attacks, statusChip } from './attacks.js';
 import { sizes as lineup, metres, kilosOf, percentOf, sizeFor } from './sizes.js';
 import * as win from './winrate.js';
 import { MATERIALS } from './materials.js';
+import { drawMaterials } from './materialtab.js';
 import { recommend, balance, fits, off, GOAL } from './advice.js';
 
 const $ = q => document.querySelector(q), page = $('#page'), msg = $('#msg'), go = $('#build'), undo = $('#undo');
@@ -44,12 +45,12 @@ const told = () => {
   return [say('{0} is built and saved ({1}). It wins {2}% of test battles.', name, commit, w), say(w > GOAL[1] ? 'That is strong: try “Recommended”.' : w < GOAL[0] ? 'That is a little weak: try “Recommended”.' : 'Nicely balanced.'), again].join(' ');
 };
 function status() {
-  const forge = tab === 'attacks', row = tab === 'sizes', list = tab === 'moki' && home, ch = forge ? attacks.changed() : row ? lineup.changed() : changed(), bad = forge ? (ch ? attacks.problems() : []) : row ? [] : problems(id, e, MOKI, say);
+  const forge = tab === 'attacks', row = tab === 'sizes', mats = tab === 'materials', list = tab === 'moki' && home, ch = forge ? attacks.changed() : row ? lineup.changed() : mats ? false : changed(), bad = forge ? (ch ? attacks.problems() : []) : row || mats ? [] : problems(id, e, MOKI, say);
   if (list && $('#balance')) $('#balance').disabled = busy || !!blocked;
   undo.disabled = busy || !(row ? lineup.moved() : ch); undo.textContent = say('Undo my changes');
   go.disabled = busy || !!blocked || !ch || bad.length > 0;
   go.textContent = say('Build'); document.body.classList.toggle('atlist', list); showWin();
-  const idle = forge ? 'Make a new attack or open one of yours, then press Build.' : row ? 'Move the sliders until the sizes fit together, then press Build.' : 'Change the looks, stats or attacks, then press Build.';
+  const idle = forge ? 'Make a new attack or open one of yours, then press Build.' : row ? 'Move the sliders until the sizes fit together, then press Build.' : mats ? 'Here you see how heavy each material is. Change it in the tab Moki, under Looks.' : 'Change the looks, stats or attacks, then press Build.';
   const [text, cls] = blocked ? [sayLines(blocked), 'err'] : note ? [told(), note.good ? 'good' : 'err'] : list ? [say('Choose a Mok to change it.'), ''] : bad.length ? [bad.join('\n'), 'err'] : ch ? [row && !lineup.moved() ? say('The metres and kilograms of {0} Moki do not fit the scale yet. Build saves the new ones.', lineup.wrong()) : say('Ready to build.'), ''] : [say(idle), ''];
   msg.textContent = text; msg.className = cls;
 }
@@ -217,12 +218,13 @@ function numbers() {
 }
 function draw(focus) {
   e.keep = e.moves.map(m => m.id).filter(k => e.keep.includes(k)); // an attack that is gone is not locked any more
-  document.querySelectorAll('[data-tab]').forEach(b => { b.textContent = say({ moki: 'Moki', sizes: 'Sizes', attacks: 'New attacks' }[b.dataset.tab]); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-tab]').forEach(b => { b.textContent = say({ moki: 'Moki', sizes: 'Sizes', materials: 'Materials', attacks: 'New attacks' }[b.dataset.tab]); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (tab === 'attacks') {
     drawn = null; attacks.lang = getLang();
     return attacks.draw(page, { chip, busy: () => busy, touched: () => { if (attacks.changed()) note = null; status(); }, remove: bad => { if (bad) { note = { good: false, text: bad.join('\n') }; status(); } else send(attacks.order(true)); }, preview });
   }
   if (tab === 'sizes') { drawn = null; stage.hide(); lineup.draw(page, { stage, busy: () => busy, touched: first => { if (!first) note = null; status(); } }); return status(); }
+  if (tab === 'materials') { drawn = null; stage.hide(); drawMaterials(page); return status(); }
   if (home) { list(); if (focus) $(focus)?.focus(); return; }
   const y = scrollY, slid = [...page.querySelectorAll('.slides')].map(l => l.scrollTop), who = e.name || say('the Mok'), left = ATTACK_POINTS - total(), pool = canLearn(e.el, e.el2, e.extra, MOKI[id].also).filter(x => !e.moves.some(m => m.id === x));
   const types = (sel, list) => list.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${say(ELEMENTS[t].name)}</option>`).join('');
@@ -234,9 +236,9 @@ function draw(focus) {
         <div class="naming"><label>${say('Type')}<select id="type" data-el="${e.el}">${types(e.el, TYPES)}</select></label>
         <label>${say('Second type')}<select id="second" ${e.el2 ? `data-el="${e.el2}"` : ''}><option value="">${say('None')}</option>${types(e.el2, TYPES.filter(t => t !== e.el))}</select></label></div>${advice('stats', say('Changes only the five skills until the Mok wins {0}% to {1}%.', ...GOAL))}</section></div>
     <section class="panel looks"><div class="headline"><h2>${say('Looks')}</h2></div>
-      <div class="naming"><label class="wide">${say('Name')}<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
-        <label class="wide">${say('Made of')}<select id="material">${Object.entries(MATERIALS).map(([k, [n, d]]) => `<option value="${k}" ${k === e.material ? 'selected' : ''}>${say(n)} (${d} kg/m³)</option>`).join('')}</select></label></div>
-      <div class="sizing" title="${say('How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.', who)}"><label for="size">${say('Size')} <b class="num" id="sizeis"></b></label><input type="range" id="size" min="${TALL.min}" max="${TALL.max}" step="${TALL.step}"><b class="num" id="tall"></b><button class="x" id="size1" title="${say('100% is 1 metre')}" aria-label="${say('100% is 1 metre')}">↺</button></div>
+      <div class="naming"><label class="wide">${say('Name')}<input type="text" id="name" maxlength="12" autocomplete="off" spellcheck="false"></label></div>
+      <div class="sizing" title="${say('How big {0} is in battles and in the Mokopedia. In the games for two all Moki stay equally big.', who)}"><label for="size">${say('Size')} <b class="num" id="sizeis"></b></label><input type="range" id="size" min="${TALL.min}" max="${TALL.max}" step="${TALL.step}"><b class="num" id="tall"></b><button class="x" id="size1" title="${say('100% is 1 metre')}" aria-label="${say('100% is 1 metre')}">↺</button>
+        <label class="madeof">${say('Made of')}<select id="material">${Object.entries(MATERIALS).map(([k, [n, d]]) => `<option value="${k}" ${k === e.material ? 'selected' : ''}>${say(n)} (${d} kg/m³)</option>`).join('')}</select></label></div>
       <div class="headline"><h3>${say('Colours')}</h3><button class="btn" id="plain">${say('Original colours')}</button></div>
       <div class="slides"><div class="paints" title="${say('Tap a part of {0} or choose it here. Drag to turn it round.', who)}">${partsOf(id).map(p => `<div class="paint" data-part="${p.key}"><label><input type="color" value="${e.paint[p.key] || p.color}"><span>${say(p.name)}</span></label><button class="x" data-reset="${p.key}" aria-label="${say('Original colour: {0}', say(p.name))}" title="${say('Original colour')}">↺</button></div>`).join('')}</div></div></section>
     <section class="panel fight"><div class="own"><div class="headline"><h2>${say('Attacks')}</h2><div class="bar"><i style="width:${Math.min(100, 100 - left)}%"></i></div><b class="num">${left < 0 ? say('{0} too many', -left) : say('{0} left', left)}</b></div>
@@ -278,7 +280,7 @@ function takeOver(r, order) {
     attacks.open(m ? k : null); win.restart(); return rateThem();
   }
   if (order.all) { for (const [k, m] of Object.entries(r.all)) MOKI[k].build = m.build; e = fresh(id); return rateThem(); } // the rates of the plan are known already
-  if (order.sizes) { for (const [k, { size: v, height: tall, weight }] of Object.entries(order.sizes)) { if (k === id) { if (e.size === (MOKI[k].size || 1)) e.size = v; if (e.height === MOKI[k].height) e.height = tall; if (e.weight === MOKI[k].weight) e.weight = weight; } MOKI[k].height = tall; MOKI[k].weight = weight; if (v === 1) delete MOKI[k].size; else MOKI[k].size = v; } return lineup.undo(); } // the win rates stay the same
+  if (order.sizes) { for (const [k, { size: v, height: tall, weight, material }] of Object.entries(order.sizes)) { if (k === id) { if (e.size === (MOKI[k].size || 1)) e.size = v; if (e.height === MOKI[k].height) e.height = tall; if (e.weight === MOKI[k].weight) e.weight = weight; if (e.material === MOKI[k].material) e.material = material; } MOKI[k].height = tall; MOKI[k].weight = weight; MOKI[k].material = material; if (v === 1) delete MOKI[k].size; else MOKI[k].size = v; } return lineup.undo(); } // the win rates stay the same
   const m = MOKI[id], repainted = paintKey(m.paint) !== paintKey(r.mok.paint);
   for (const k of Object.keys(m)) delete m[k]; Object.assign(m, r.mok);
   if (repainted) { thumbs[id] = 'data:image/webp;base64,' + order.picture; if (STORED[id]) STORED[id][1] = paintKey(m.paint); }

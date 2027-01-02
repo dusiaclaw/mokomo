@@ -88,10 +88,10 @@ async function balanced(list) {
 /** New sizes for many Moki at once (tab "Sizes"): { id: { size, height, weight } }. The page has measured height and weight on the 3D model. */
 async function sized(list) {
   const next = { ...MOKI }, before = await readFile(path.join(ROOT, FILES[0]), 'utf8'), what = []; let tall = 0;
-  for (const [id, { size, height, weight }] of Object.entries(list)) {
-    const old = Object.hasOwn(MOKI, id) ? MOKI[id] : {}, wrong = problems(id, { ...old, ...old.build, size, height, weight }, MOKI); if (wrong.length) return { ok: false, problems: wrong.map(w => (old.name ? `${old.name}: ${w}` : w)) };
-    const { size: was = 1, paint, keep, build, ...rest } = old; if (size === was && height === old.height && weight === old.weight) continue;
-    next[id] = { ...rest, height, weight, ...(size !== 1 && { size }), ...(paint && { paint }), ...(keep && { keep }), build }; if (size !== was) what.push(`${old.name} ${height}`); else tall++;
+  for (const [id, { size, height, weight, material }] of Object.entries(list)) {
+    const old = Object.hasOwn(MOKI, id) ? MOKI[id] : {}, wrong = problems(id, { ...old, ...old.build, size, height, weight, material }, MOKI); if (wrong.length) return { ok: false, problems: wrong.map(w => (old.name ? `${old.name}: ${w}` : w)) };
+    const { size: was = 1, paint, keep, build, ...rest } = old; if (size === was && height === old.height && weight === old.weight && material === old.material) continue;
+    next[id] = { ...rest, height, weight, material, ...(size !== 1 && { size }), ...(paint && { paint }), ...(keep && { keep }), build }; if (size !== was) what.push(`${old.name} ${height}`); else tall++;
   }
   if (tall) what.push(`${tall} other heights and weights`);
   if (!what.length) return { ok: false, problems: ['Nothing has changed.'] };

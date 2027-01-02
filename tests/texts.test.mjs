@@ -37,12 +37,12 @@ setLang('pl'); assert.equal(t('Less {0}', 'X'), 'Mniej: X'); setLang('xx'); asse
 {
   const file = f => readFileSync(new URL(`../tools/builder/${f}`, import.meta.url), 'utf8'), want = new Set();
   for (const f of ['builder.js', 'attacks.js', 'sizes.js', 'check.mjs', 'polish.js']) for (const m of file(f).matchAll(/\bsay\(([^`]*?)\)/g)) for (const q of m[1].matchAll(/'((?:[^'\\]|\\.)+)'/g)) want.add(q[1]);
-  for (const f of ['builder.js', 'attacks.js', 'sizes.js', 'check.mjs']) for (const m of file(f).matchAll(/\bsay\('((?:[^'\\]|\\.)+)'/g)) want.add(m[1]); // texts with brackets inside
+  for (const f of ['builder.js', 'attacks.js', 'sizes.js', 'materialtab.js', 'check.mjs']) for (const m of file(f).matchAll(/\bsay\('((?:[^'\\]|\\.)+)'/g)) want.add(m[1]); // texts with brackets inside
   for (const m of file('builder.js').matchAll(/(?:problems: |\|\| )\['([^']+)'\]|: '(An old copy[^']+)'/g)) want.add(m[1] || m[2]);
   for (const f of ['build.mjs', 'server.mjs']) for (const m of file(f).matchAll(/(?:problems: \[|blocked: |Error\(|dirty \? |e\.message, )'([A-Z][^'\\]+|js[^']+)/g)) want.add(m[1]);
   { const form = file('attacks.js'), lists = form.slice(form.indexOf('const DO ='), form.indexOf('export const statusChip')); for (const m of lists.matchAll(/: '([^']+)'/g)) want.add(m[1]); // the choices of the form, and its labels
     for (const m of form.matchAll(/(?:field|slide)\('\w+', '([^']+)'/g)) want.add(m[1]); for (const l of ['English', 'Polish']) want.add(`Name in ${l}`).add(`What it does, in ${l}`); }
-  for (const m of file('builder.js').matchAll(/idle = forge \? '([^']+)' : row \? '([^']+)' : '([^']+)'/g)) want.add(m[1]).add(m[2]).add(m[3]);
+  for (const m of file('builder.js').matchAll(/idle = forge \? '([^']+)' : row \? '([^']+)' : mats \? '([^']+)' : '([^']+)'/g)) want.add(m[1]).add(m[2]).add(m[3]).add(m[4]);
   for (const id of Object.keys(D.MOKI)) for (const p of partsOf(id)) want.add(p.name);
   for (const set of Object.values(ANIMATIONS)) for (const n of Object.values(set)) want.add(n);
   for (const [n] of Object.values((await import('../tools/builder/densities.mjs')).MATERIALS)) want.add(n);
