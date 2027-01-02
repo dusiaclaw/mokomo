@@ -695,8 +695,8 @@ export const MOKI = {
     "el": "bloom",
     "el2": "bug",
     "title": "The Shy Cocoon",
-    "height": "1.3 m",
-    "weight": "62 kg",
+    "height": "1.5 m",
+    "weight": "96 kg",
     "material": "plant",
     "look": "A dark blue cocoon, wrapped in ribbons from the pointed tip down to a foot like an anchor. He holds his hands before his mouth.",
     "text": "He is very shy and would like to stay in his cocoon for ever. When something smells strange, he holds his hands before his mouth and looks away.",
@@ -707,7 +707,7 @@ export const MOKI = {
     "extra": "ownunik",
     "also": "ownobrona",
     "glb": null,
-    "size": 1.083,
+    "size": 1.25,
     "build": {
       "skills": {"hp":30,"atk":18,"def":32,"spd":10,"luk":10},
       "moves": [
@@ -861,8 +861,8 @@ export const MOKI = {
     "el": "dark",
     "el2": "ghost",
     "title": "The Midnight Knight",
-    "height": "1.9 m",
-    "weight": "126 kg",
+    "height": "2.0 m",
+    "weight": "146 kg",
     "material": "bone",
     "look": "A skeleton cat on a skeleton horse with a red saddle. Blue fire burns on both tails, in the eyes and in the mouth of the horse, and the blade of his sword is made of it too.",
     "text": "He gallops through the night and rattles so loudly that everybody hears him three streets away. He calls it a surprise attack.",
@@ -872,7 +872,7 @@ export const MOKI = {
     "gift": {"atk":8},
     "extra": "kick",
     "glb": null,
-    "size": 1.29,
+    "size": 1.358,
     "build": {
       "skills": {"hp":24,"atk":28,"def":18,"spd":20,"luk":10},
       "moves": [
@@ -1275,9 +1275,8 @@ export const MOKI = {
     "by": ["c2"],
     "el": "tide",
     "title": "The Hat Tadpole",
-    "height": "0.8 m",
-    "weight": "17 kg",
-    "size": 0.674,
+    "height": "1.0 m",
+    "weight": "33 kg",
     "material": "animal",
     "look": "A big green head under a wide olive hat, a round little belly and two webbed feet. A leaf stands on the hat, with blue tentacles going up and hanging down.",
     "text": "It has legs now, but no arms yet, so it cannot take its hat off. It practises jumping all day and lands in the mud every time.",
@@ -1288,6 +1287,7 @@ export const MOKI = {
     "extra": "ownunik",
     "also": ["ownobrona","ultraspeed","fart"],
     "glb": null,
+    "size": 0.843,
     "build": {
       "skills": {"hp":30,"atk":24,"def":22,"spd":14,"luk":10},
       "moves": [
@@ -1303,9 +1303,8 @@ export const MOKI = {
     "by": ["c2"],
     "el": "tide",
     "title": "The Fountain Frog",
-    "height": "1.2 m",
-    "weight": "45 kg",
-    "size": 0.945,
+    "height": "1.4 m",
+    "weight": "71 kg",
     "material": "animal",
     "look": "A green frog-like creature made of three round parts, with an olive hat, two long feelers, three blue tentacles, big webbed hands and feet and slanted white eyes.",
     "text": "It looks after its pond and counts every drop. If one is missing, it pumps until the pond is full again.",
@@ -1316,6 +1315,7 @@ export const MOKI = {
     "extra": "ownuzdrawianie",
     "also": ["ownobrona","ultraspeed","fart","ownunik"],
     "glb": null,
+    "size": 1.103,
     "build": {
       "skills": {"hp":28,"atk":28,"def":24,"spd":12,"luk":8},
       "moves": [
