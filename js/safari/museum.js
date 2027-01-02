@@ -55,7 +55,7 @@ export function buildMuseum(y) {
 const STONE = { bronze: { metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }, gold: { metalness: 1, roughness: 0.2, envMapIntensity: 1.25 }, silver: { metalness: 1, roughness: 0.22, envMapIntensity: 1.1 } }, KINDS = Object.keys(STONE); // shiny metals only
 const SHADE = { bronze: ['#1d3a30', '#c98048'], gold: ['#6e3c06', '#ffcb52'], silver: ['#4a5058', '#e8edf2'] }; // the dark and the light places
 /** A Mok as a statue: all its parts in one piece. The colours of the Mok only stay as light and dark, so that eyes, mouths and patterns can still be seen. */
-export function statue(cid, kind, size = 2.2) { const rig = makeMok(cid); rig.root.scale.setScalar(1); rig.update(1, 0); const g = cast(rig.root, kind, (h, w) => size / Math.max(h, w * 0.95)); rig.dispose(); return g; }
+export function statue(cid, kind) { const rig = makeMok(cid); rig.root.scale.setScalar(1); rig.update(1, 0); const g = cast(rig.root, kind, () => MOKI[cid].size || 1); rig.dispose(); return g; } // the same size as the Mok in Safari (Actor in games/world.js)
 /** Any figure as a statue. fit(height, width) says how much larger it becomes. */
 function cast(root, kind, fit) {
   const pos = [], nor = [], col = [], v = V(), n = V(), c = new THREE.Color(), dark = new THREE.Color(SHADE[kind][0]), light = new THREE.Color(SHADE[kind][1]), q = new THREE.Color(); root.updateMatrixWorld(true);
@@ -106,7 +106,7 @@ export class Museum {
     // Statues on plinths; behind each the drawing it was made from
     const places = n ? all.map((c, i) => [c, i % 2 ? 1 : -1, 1.4 + Math.floor(i / 2) * BAY, KINDS[(i + at + 1) % 3]]) : all.map((c, i) => [c, i ? 1 : -1, 1.6, i ? 'gold' : 'silver']);
     for (const [c, s, z, kind] of places) {
-      const x = s * (n ? 6.1 : 5.6), g = statue(c, kind, n ? 2.2 : 2.7), m = new THREE.Mesh(g, this.mats[kind]), h = n ? 0.95 : 0.8, r = n ? 0.95 : 1.25; m.castShadow = !this.low; m.receiveShadow = !this.low; add(m, x, h + 0.1, z, -s * PI / 2); this.works.push({ cid: c, x, z, r, m, k: this.works.length * 1.3 }); this.solid.push([x, z, r + 0.3]);
+      const x = s * (n ? 6.1 : 5.6), g = statue(c, kind), m = new THREE.Mesh(g, this.mats[kind]), h = n ? 0.95 : 0.8, r = n ? 0.95 : 1.25; m.castShadow = !this.low; m.receiveShadow = !this.low; add(m, x, h + 0.1, z, -s * PI / 2); this.works.push({ cid: c, x, z, r, m, k: this.works.length * 1.3 }); this.solid.push([x, z, r + 0.3]);
       p.add(cyl(r * 0.86, r * 0.92, h, 24), '#f1eadc', [x, h / 2, z]); p.add(cyl(r, r * 1.04, 0.16, 24), S.trim, [x, 0.08, z]); p.add(cyl(r * 0.95, r * 0.9, 0.14, 24), '#e6b33f', [x, h, z]); const nm = plaque(MOKI[c].name, 1.5, 0.36); add(nm, x - s * (r * 0.95 + 0.03), h * 0.52, z, -s * PI / 2); touch(r * 2, 3.6, r * 2, x, 1.8, z, c);
       if (n) this.hang(c, s, z + BAY * 0.47, p, plaque, add, touch); else { const w = sign([[t(s < 0 ? 'The first Mok' : 'The newest Mok'), 0.55, 0.36]], 4, 0.6, { ink: S.trim }); add(w, s * (HALF - 0.12), 4.6, z, -s * PI / 2); }
       await new Promise(ok => setTimeout(ok)); if (this.gone || this.room !== room) return false; // the elevator keeps moving while the statues are made
