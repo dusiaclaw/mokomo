@@ -41,8 +41,8 @@ export const MOKI = {
     "el": "sky",
     "el2": "drake",
     "title": "The Fan-Winged Dragon",
-    "height": "2.05 m",
-    "weight": "691 kg",
+    "height": "2.1 m",
+    "weight": "743 kg",
     "material": "animal",
     "look": "A blue dragon with wings like yellow fans, a wide orange mouth and red spikes on its back. Its feet are brown and very fluffy.",
     "text": "Its big eyes notice everything around it. It lands only when its fluffy feet get cold.",
@@ -52,7 +52,7 @@ export const MOKI = {
     "gift": {"spd":8},
     "extra": "undertow",
     "glb": null,
-    "size": 1.392,
+    "size": 1.426,
     "build": {
       "skills": {"hp":24,"atk":24,"def":14,"spd":22,"luk":16},
       "moves": [
